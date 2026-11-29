@@ -96,3 +96,14 @@ Gotchas:
 5. Scripted `text` breaks on spaces (they act as Enter): use `execute text` with JSON. Set the current layer with `execute layer.current`. `new_drawing` can lose its reply (broken pipe): check the result with `inspect_drawing`.
 6. **Reading DXF in Python:** ezdxf is *not* in the venv. For one-off reads: `uv run --no-project --with ezdxf python -I script.py file.dxf` on a DXF copy made with `cadcraft-cli convert`.
 7. **Open question:** the app updates itself (`~/Library/Application Support/CADCraft/self-update.txt`; it went from 0.18.0 to 0.19.0 on first launch). It's not known yet whether that can be turned off, or what else the app sends over the network.
+
+## 6. Moving or renaming the repo folder
+
+Done once on 2026-11-29 (`~/GitHub/ifcopenshell-playground` → `~/GitHub/design-build-lab`, with the GitHub repo renamed the same day; GitHub redirects the old URL). After a move:
+
+1. `rm -rf .venv && uv sync`: the venv stores absolute paths.
+2. Open new terminals. A shell started before the move still exports the old `VIRTUAL_ENV`; uv warns about it and ignores it.
+3. Reopen VS Code at the new path and reselect the `.venv` kernel in each notebook.
+4. Claude Code may ask to approve `.mcp.json` again: approvals are kept per folder path.
+5. Claude Code keeps session transcripts and memory per folder path (`~/.claude/projects/<path>/`). Sessions before the move are under the old path's folder (`...-GitHub-ifcopenshell-playground`); the memory folder there was empty, so nothing was carried over.
+6. The links into `local/` are relative and survive a move of the whole repo.

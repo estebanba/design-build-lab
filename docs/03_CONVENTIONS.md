@@ -21,7 +21,8 @@ Rules of thumb:
 1. **Sandbox or project?** A project has a goal outside the repo (something to build, design or decide). Everything else is sandbox. When a sandbox experiment turns into real work, move it into a new project with `git mv`.
 2. **Used by two projects → `src/lab`.** Copy-paste between projects is the signal to move a helper into the package.
 3. **Inputs from outside go to `reference/`,** with a line in [00_OVERVIEW.md](00_OVERVIEW.md) section 3 saying where they came from.
-4. **Names:** folders in kebab-case (`niche-shelving`), Python modules in snake_case, a project's main generator is `build.py`, its doc is `README.md`. Sandbox notebooks are numbered `NN-topic.ipynb`; drafts get the next free number, not `XX`.
+4. **Files with real names** stay in `local/<project>/` under their real name; the project folder links to them with a relative symlink under its neutral name (`ln -s ../../../local/<project>/<real> drawings/<neutral>`). Anything generated from them must take its names from the link, not from metadata inside the file (a DWG stores its own title). Some programs replace a link with a file on save (ifcopenshell's `write` does): generate such outputs in the project folder, and if an editor turns a link into a file, move the file back into `local/` and recreate the link.
+5. **Names:** folders in kebab-case (`niche-shelving`), Python modules in snake_case, a project's main generator is `build.py`, its doc is `README.md`. Sandbox notebooks are numbered `NN-topic.ipynb`; drafts get the next free number, not `XX`.
 
 ## 2. A project folder
 
