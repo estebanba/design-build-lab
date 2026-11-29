@@ -4,8 +4,10 @@ By default it reads the drawing open in the running app, which must be started
 with `open -a CADCraft --args --control 7979`. With --file it reads a drawing
 headlessly instead.
 
-    python3 scripts/cadcraft_read.py drawings/sample_apartment.entities.json
-    python3 scripts/cadcraft_read.py out.json --file drawings/plan.dwg
+    uv run python -m lab.cadcraft projects/sample-apartment/drawings/sample_apartment.entities.json
+    uv run python -m lab.cadcraft out.json --file path/to/plan.dwg
+
+It uses only the standard library, so `python3 src/lab/cadcraft.py ...` works too.
 
 The output holds the drawing summary (no entities) and the full entity list, as
 returned by the MCP tools `inspect_drawing` and `query_entities`.
@@ -26,7 +28,7 @@ class Mcp:
         self.n = 0
         self._rpc("initialize", {
             "protocolVersion": "2025-06-18", "capabilities": {},
-            "clientInfo": {"name": "cadcraft_read", "version": "1"},
+            "clientInfo": {"name": "lab.cadcraft", "version": "1"},
         })
         self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 

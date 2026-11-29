@@ -1,9 +1,10 @@
 """Execute notebooks in memory and report errors/stderr. Files are not modified.
 
-Usage: uv run python scripts/check_notebooks.py notebooks/*.ipynb
-Note: notebooks run with cwd=notebooks/ and may (re)write files in data/ and models/.
+Usage: uv run python scripts/check_notebooks.py sandbox/notebooks/*.ipynb projects/*/*.ipynb
+Each notebook runs with its own folder as cwd and may (re)write files next to it (data/, models/).
 """
 import sys
+from pathlib import Path
 
 import nbformat
 from nbclient import NotebookClient
@@ -12,7 +13,7 @@ failed = False
 for path in sys.argv[1:]:
     nb = nbformat.read(path, as_version=4)
     NotebookClient(nb, timeout=300, kernel_name="python3", allow_errors=True,
-                   resources={"metadata": {"path": "notebooks"}}).execute()
+                   resources={"metadata": {"path": str(Path(path).parent)}}).execute()
     outputs = [(i, o) for i, c in enumerate(nb.cells) if c.cell_type == "code" for o in c.get("outputs", [])]
     errors = [(i, o) for i, o in outputs if o.get("output_type") == "error"]
     stderr = [(i, o) for i, o in outputs if o.get("name") == "stderr"]

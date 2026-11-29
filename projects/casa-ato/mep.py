@@ -1,4 +1,4 @@
-"""Schematic MEP for the Casa ATO model (called from build_casa_ato.py).
+"""Schematic MEP for the Casa ATO model (called from build.py).
 
 This is a DESIGN PROPOSAL, not an as-built record. No MEP is visible in the photos. The
 project text names these systems: a groundwater (geothermal) heat pump, photovoltaics,

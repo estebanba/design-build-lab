@@ -1,9 +1,10 @@
 # Casa ATO: IFC model from photos, with a schematic MEP
 
-Status: **architecture and MEP built** (2026-11-09/10). `scripts/build_casa_ato.py` writes `models/casa-ato.ifc` (IFC4, metres). It calls `scripts/casa_ato_mep.py` for the MEP. The architecture is reconstructed from photos and the dimensions are estimates. The MEP is a design proposal: none of it is visible in the sources.
+Status: **architecture and MEP built** (2026-11-09/10). `build.py` writes `models/casa-ato.ifc` (IFC4, metres). It calls `mep.py` for the MEP. The architecture is reconstructed from photos and the dimensions are estimates. The MEP is a design proposal: none of it is visible in the sources.
 
 ```bash
-uv run python scripts/build_casa_ato.py      # writes models/casa-ato.ifc and prints a count of MEP elements
+uv run python projects/casa-ato/build.py      # from the repo root; writes models/casa-ato.ifc, prints the MEP counts
+uv run python -m lab.ifc check projects/casa-ato/models/casa-ato.ifc
 ```
 
 ## Sources
@@ -31,7 +32,7 @@ Coordinates in the model: x runs along the street, y runs from the front facade 
 
 ## Estimated dimensions
 
-These are scaled from people in the photos and from known elements (roughly ±15 %). They are named constants at the top of `build_casa_ato.py`. All heights derive from `FFL_UP`, `CEIL` and the roof build-up, so changing one level keeps the rest consistent.
+These are scaled from people in the photos and from known elements (roughly ±15 %). They are named constants at the top of `build.py`. All heights derive from `FFL_UP`, `CEIL` and the roof build-up, so changing one level keeps the rest consistent.
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -115,7 +116,7 @@ How it's modelled:
 bpy.ops.bim.load_project(filepath=".../models/casa-ato.ifc", should_start_fresh_session=True)
 ```
 
-To inspect the MEP, run `scripts/blender_arch_transparency.py` in Blender (Text Editor → Run Script, or over MCP):
+To inspect the MEP, run `src/lab/blender/transparency.py` in Blender (Text Editor → Run Script, or over MCP):
 
 - **What it does:** sets every non-MEP object to 12 % opacity and hides spaces, openings and shading devices.
 - **Viewport only:** the IFC is untouched. Re-run it after every load.
@@ -124,6 +125,8 @@ To inspect the MEP, run `scripts/blender_arch_transparency.py` in Blender (Text 
 Bonsai notes:
 - Swept-disk pipes, cables and the railing load as **CURVE** objects, not meshes.
 - In solid shading, dark materials look light grey under studio lighting. Use material preview to judge colours.
+
+Build gotcha: a radiant serpentine needs an even number of passes, or its return lane overlaps the last pass and the loop fails to triangulate (`mep.py` enforces it).
 
 ## Known limits
 
@@ -137,7 +140,7 @@ Bonsai notes:
 
 1. **Real dimensions.** The most useful inputs are the overall width and depth, the floor-to-floor heights and the wall spacing. Any drawings would help too. A rebuild with them takes minutes.
 2. **The real MEP.** The MEP is a proposal. Replace it with the installed systems, equipment sizes and routes if they're known.
-3. **Stable GlobalIds.** They are random on every build, so anything added in Bonsai is lost on a rebuild. Derive them from stable keys with UUID5, as `build_sample_apartment.py` does.
+3. **Stable GlobalIds.** They are random on every build, so anything added in Bonsai is lost on a rebuild. Derive them from stable keys with UUID5 (`lab.ifc.stable_guid`), as the sample apartment's `build.py` does.
 4. **Quantities.** No element or space has `Qto_*` sets yet.
 5. **Penetrations and clashes.** Add openings or sleeves where the MEP crosses walls and slabs, then run a clash check.
 6. **Drain falls.** Slope the gravity drains if the model is to be used beyond visualisation.

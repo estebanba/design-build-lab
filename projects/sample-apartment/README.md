@@ -1,9 +1,12 @@
-# CADCraft → Blender interior workflow
+# Sample apartment: the CADCraft → Blender interior workflow
 
-Status: **first model built** (2026-11-10). `scripts/cadcraft_read.py` reads the live drawing and `scripts/build_sample_apartment.py` turns it into `models/sample_apartment.ifc`, which loads in Bonsai. The sample doesn't follow the conventions below yet, so the build script has small per-handle tables (`NOT_WALL`, `FURNITURE`, `ROOM_SEEDS`). Agreed conventions would replace them.
+Status: **first model built** (2026-11-10). `lab.cadcraft` reads the live drawing and `build.py` turns it into `models/sample_apartment.ifc`, which loads in Bonsai. The sample doesn't follow the conventions below yet, so the build script has small per-handle tables (`NOT_WALL`, `FURNITURE`, `ROOM_SEEDS`). Agreed conventions would replace them.
+
+Files: `drawings/sample_apartment.dwg` and `drawings/sample_apartment.entities.json` are links into `local/sample-apartment/`, where the files keep their real names (they carry the address). Open the drawing in CADCraft through the link. If a save replaces the link with a file, move the file back into `local/` and recreate the link. `models/sample_apartment.ifc` is generated here: `build.py` names the drawing after the link, so the address never reaches the model. The `.blend` link holds viewport state only; after loading it, reload the IFC from its new path.
 
 ```bash
-uv run python scripts/build_sample_apartment.py --live    # read CADCraft, write models/sample_apartment.ifc
+uv run python projects/sample-apartment/build.py --live    # from the repo root: read CADCraft, write models/sample_apartment.ifc
+uv run python -m lab.ifc check projects/sample-apartment/models/sample_apartment.ifc
 ```
 
 How the plan is read: the wall linework is polygonized after closing each door gap between its two jambs. Faces are then sorted by thickness (2·area/perimeter): rooms, walls and openings. A swing arc hinged on an opening, whose radius matches the opening width, makes it a door; the other openings are windows. Details are in the script's docstring.
@@ -80,7 +83,7 @@ Rules:
 
 ## The model: `models/sample_apartment.ifc`
 
-Built by `scripts/build_sample_apartment.py` from the JSON that `scripts/cadcraft_read.py` writes. IFC4, metres, one storey ("Apartment"). x and y equal the drawing's coordinates divided by 1000, so any point in the model can be traced back to the drawing.
+Built by `build.py` from the JSON that `lab.cadcraft` (`src/lab/cadcraft.py`) writes. IFC4, metres, one storey ("Apartment"). x and y equal the drawing's coordinates divided by 1000, so any point in the model can be traced back to the drawing.
 
 | Drawing | IFC |
 | --- | --- |
@@ -104,6 +107,7 @@ The project pset `SampleApartment_Provenance` records the source drawing, the me
 **Known limits.**
 - Walls show seams where each opening's wall piece meets the main wall.
 - Door leaves are drawn closed. `OperationType` is generic (`SINGLE_SWING_LEFT`, or `DOUBLE_DOOR_SINGLE_SWING`) and doesn't follow the real hand of each door.
+- A hinge arc can sit on a neighbouring pier's edge, so a face is only a door if its width equals the sum of its leaf radii.
 - The chairs block `78B` nests four chairs that MCP doesn't return. The script rebuilds them around table `732`, using offsets read once from a DXF copy.
 - The kitchen counter `56D` is a single line. The script offsets it 600 mm into the room.
 
@@ -120,12 +124,13 @@ A fresh session replaces the open project. Before loading, check `IfcStore.histo
 
 ## Open items
 
-1. **Edit-and-rebuild round trip.** Change the drawing, run `build_sample_apartment.py --live`, reload, and check that only the changed elements have new GlobalIds. This is the main promise of the workflow, and it's still untested.
+1. **Edit-and-rebuild round trip.** Change the drawing, run `build.py --live`, reload, and check that only the changed elements have new GlobalIds. This is the main promise of the workflow, and it's still untested.
 2. **Heights.** Confirm the real ceiling, door and window heights. They are now assumptions.
 3. **Drawing conventions.** Agree on the `ROOM` / `FURN` / `DOOR` layers, named blocks and room-name text (see above). They would replace `NOT_WALL`, `FURNITURE` and `ROOM_SEEDS`, so new drawings need no per-handle tables.
 4. **Furniture guesses.** Confirm the items marked "?": the L-shape in bedroom 1, the 150×800 item ("radiator?"), the 700×1600 and 1600×700 units in the main bedroom, and the 2700×2000 "bed with side tables".
 5. **Room-outline-only drawings.** Build thin wall shells outward from closed `ROOM` outlines, for drawings without walls.
-6. **The CADCraft questions below:** handles, dimensions and the updater.
+6. **What line `56D` is.** The script reads it as the front edge of a 600 mm counter. But the kitchen in the real flat has a stepped wall with a shallow niche and furniture only 150–400 mm deep (see [niche-shelving](../niche-shelving/README.md)), and the plan shows neither the step nor the niche. Find out whether the plan is out of date or `56D` is something else. Then fix the counter in `FURNITURE` and update the plan.
+7. **The CADCraft questions below:** handles, dimensions and the updater.
 
 ## Open questions
 

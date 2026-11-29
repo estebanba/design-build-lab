@@ -2,14 +2,14 @@
 
 Status: **done** (2026-11-09). The first Blender MCP + IFC test passed, followed by a larger geometry edit: a barrel roof, with the roof structure and walls adapted to it. Everything was done **interactively** through `execute_blender_code`. No script reproduces it (see [Open items](#open-items)).
 
-- Input: `models/AC20-FZK-Haus.ifc` (KIT FZK-Haus, IFC4, ArchiCAD export).
+- Input: `reference/fzk-haus/AC20-FZK-Haus.ifc` (repo root, git-ignored) (KIT FZK-Haus, IFC4, ArchiCAD export).
 - Output: `models/blender_edit.ifc`.
-- Check: `notebooks/03-blender-edit-check.ipynb`.
+- Check: `check.ipynb` in this folder.
 
 ## 1. First test: read, compare, edit, verify
 
 1. **Load:** Bonsai opened FZK-Haus with `bpy.ops.bim.load_project(..., should_start_fresh_session=True)` in about 0.6 s: IFC4, 13 walls.
-2. **Compare:** I read every wall's psets and quantity sets in Blender, using Bonsai's IfcOpenShell 0.9.1a, and compared them with `data/walls_structured.csv` from the venv's 0.9.0. All 13 GlobalIds and all **1,326 values match**, with the same columns on both sides. (`ArchiCADProperties.Geschützt` is a boolean in IFC and the text `"False"` in the CSV. Compare those as strings.)
+2. **Compare:** I read every wall's psets and quantity sets in Blender, using Bonsai's IfcOpenShell 0.9.1a, and compared them with `sandbox/data/walls_structured.csv` from the venv's 0.9.0. All 13 GlobalIds and all **1,326 values match**, with the same columns on both sides. (`ArchiCADProperties.Geschützt` is a boolean in IFC and the text `"False"` in the CSV. Compare those as strings.)
 3. **Edit:** I set `Pset_WallCommon.ThermalTransmittance` on `Wand-Ext-ERDG-1` from 0.4 to 0.28 with `ifcopenshell.api.run("pset.edit_pset", ...)`, then saved with `bpy.ops.bim.save_project(filepath=..., should_save_as=True)`.
 4. **Verify:** `03-blender-edit-check.ipynb` opens both files with the venv's ifcopenshell and asserts that this is the only change to any wall property.
 

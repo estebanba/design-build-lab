@@ -1,7 +1,7 @@
 [project]
-name = "ifcopenshell-playground"
+name = "design-build-lab"
 version = "0.1.0"
-description = "Playground for exploring IFC (BIM) models with IfcOpenShell, ifccsv and pandas"
+description = "Design-build lab: openBIM, CAD and 3D, LLMs and MCP, for construction and DIY projects"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -10,7 +10,15 @@ dependencies = [
     "numpy>=2.5",
     "openpyxl>=3.1.5",
     "pandas>=3.1",
+    "shapely>=2.2",
 ]
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "lab"
 
 [dependency-groups]
 dev = [

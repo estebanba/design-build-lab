@@ -1,20 +1,48 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
 *.egg-info
-
-# Virtual environments
 .venv
-
-# IFC models (large binaries, kept locally)
-models/
-drawings/
-
-# Jupyter
 .ipynb_checkpoints/
+
+# Node (apps/)
+node_modules/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Models and drawings: large binaries, kept next to their project but never committed
+*.ifc
+*.ifczip
+*.ifcxml
+*.bcf
+*.bcfzip
+*.ids
+*.blend
+*.blend1
+*.dwg
+*.dxf
+*.bak
+*.3dm
+*.skp
+*.stl
+*.obj
+*.glb
+*.gltf
+*.fbx
+# drawing renders and exports (PDF and PNG of a drawing live next to it)
+projects/*/drawings/*.pdf
+projects/*/drawings/*.png
+# entity dumps read from CADCraft
+*.entities.json
+
+# Outside material and sensitive files: never committed, copied by hand
+reference/
+local/
 
 # Local Claude Code settings
 .claude/settings.local.json

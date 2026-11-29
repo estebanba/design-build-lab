@@ -1,10 +1,10 @@
 """Build an IFC4 interior model of the Sample apartment from its CADCraft drawing.
 
-    python3 scripts/cadcraft_read.py drawings/sample_apartment.entities.json   # read the live drawing
-    uv run python scripts/build_sample_apartment.py                               # writes models/sample_apartment.ifc
-    uv run python scripts/build_sample_apartment.py --live                        # both steps in one
+    uv run python -m lab.cadcraft projects/sample-apartment/drawings/sample_apartment.entities.json   # read the live drawing
+    uv run python projects/sample-apartment/build.py                                # writes models/sample_apartment.ifc
+    uv run python projects/sample-apartment/build.py --live                         # both steps in one
 
-Input is the JSON written by scripts/cadcraft_read.py (every model-space entity, with its handle
+Input is the JSON written by lab.cadcraft (every model-space entity, with its handle
 and geometry). The drawing is in millimetres, the model in metres, and the drawing's coordinates
 are kept, so x/y in the model equal the drawing's x/y divided by 1000.
 
@@ -50,13 +50,14 @@ import ifcopenshell.api.root  # noqa: F401
 import ifcopenshell.api.spatial  # noqa: F401
 import ifcopenshell.api.style  # noqa: F401
 import ifcopenshell.api.unit  # noqa: F401
-import ifcopenshell.guid
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 
-ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "drawings" / "sample_apartment.entities.json"
-OUT = ROOT / "models" / "sample_apartment.ifc"
+from lab.ifc import stable_guid
+
+HERE = Path(__file__).resolve().parent
+SRC = HERE / "drawings" / "sample_apartment.entities.json"
+OUT = HERE / "models" / "sample_apartment.ifc"
 
 # ---------------------------------------------------------------- assumed heights (m), not in the plan
 CEIL = 2.70          # clear ceiling height
@@ -260,7 +261,7 @@ NS = uuid.UUID("5b0b6c2e-8f1e-4c55-9a43-6f0e6d1c2a10")
 
 
 def gid(key):
-    return ifcopenshell.guid.compress(uuid.uuid5(NS, key).hex)
+    return stable_guid(NS, key)
 
 
 def m(p):
@@ -312,6 +313,14 @@ def make(ifc_class, name, key, polys, z0, z1, mat, predefined=None, object_type=
     return el
 
 
+def drawing_name(src):
+    """The drawing's name as the project sees it: the JSON's own file name, not the title stored in the DWG.
+
+    The real file lives in local/ under its real name (it carries the address); the project folder only
+    links to it as sample_apartment.*, and only that name may reach the model."""
+    return Path(src).name.replace(".entities.json", ".dwg")
+
+
 def build(entities, title):
     global f, body, storey
     E, rooms, walls, openings = read_plan(entities)
@@ -319,7 +328,7 @@ def build(entities, title):
     f = api.project.create_file(version="IFC4")
     project = api.root.create_entity(f, ifc_class="IfcProject", name="Sample apartment")
     project.GlobalId = gid("project")
-    project.Description = f"Interior model generated from the CADCraft drawing {title} by scripts/build_sample_apartment.py"
+    project.Description = f"Interior model generated from the CADCraft drawing {title} by projects/sample-apartment/build.py"
     api.unit.assign_unit(f, length={"is_metric": True, "raw": "METERS"},
                          area={"is_metric": True, "raw": "SQUARE_METERS"},
                          volume={"is_metric": True, "raw": "CUBIC_METERS"})
@@ -502,7 +511,7 @@ def build(entities, title):
     pset = api.pset.add_pset(f, product=project, name="SampleApartment_Provenance")
     api.pset.edit_pset(f, pset=pset, properties={
         "SourceDrawing": title,
-        "Method": "Plan read from CADCraft over MCP (scripts/cadcraft_read.py); walls, rooms and openings derived "
+        "Method": "Plan read from CADCraft over MCP (lab.cadcraft); walls, rooms and openings derived "
                   "by polygonizing the wall linework; furniture classified by entity handle.",
         "AssumedHeights": f"ceiling {CEIL} m, door head {DOOR_H} m, window sill {WIN_SILL} m, window head {WIN_HEAD} m",
     })
@@ -516,9 +525,9 @@ def main():
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
     if a.live:
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "cadcraft_read.py"), a.src], check=True)
+        subprocess.run([sys.executable, "-m", "lab.cadcraft", a.src], check=True)
     data = json.loads(Path(a.src).read_text())
-    report, n_walls, openings, counts, unclassified = build(data["entities"], data["drawing"].get("title", "?"))
+    report, n_walls, openings, counts, unclassified = build(data["entities"], drawing_name(a.src))
     Path(a.out).parent.mkdir(exist_ok=True)
     f.write(a.out)
 

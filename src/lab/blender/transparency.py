@@ -1,6 +1,7 @@
 """Toggle see-through architecture in Bonsai so MEP can be inspected (viewport only; the IFC is untouched).
 
-Run inside Blender (Text Editor > Run Script, or via the MCP `execute_blender_code` tool).
+Run inside Blender: open src/lab/blender/transparency.py in the Text Editor > Run Script, or send its
+content through the MCP `execute_blender_code` tool.
 Set ALPHA to 1.0 to restore the original look. Original material alphas are remembered in a
 custom property on each material, so glass and water keep their own transparency on restore.
 
