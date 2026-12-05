@@ -11,7 +11,7 @@ Stand: 2026-11-29. Where things go, how a project is documented, and how models 
 | `src/lab/` | Python tooling shared by projects (installed by `uv sync`, imported as `lab`) | Yes |
 | `src/lab/blender/` | Scripts that run inside Blender, with Bonsai's IfcOpenShell | Yes |
 | `apps/<name>/` | Node apps: Vite front end, Express back end, TypeScript | Yes, except `node_modules`, `dist`, `.env` |
-| `scripts/` | Repo maintenance only (notebook check, later `dev.sh`). Project scripts live in the project | Yes |
+| `scripts/` | Repo maintenance only (notebook check, `sync_ignored.sh`, later `dev.sh`). Project scripts live in the project | Yes |
 | `docs/` | Lab-wide docs, numbered | Yes |
 | `reference/` | Outside material: sample models (FZK-Haus), standards, vendor docs, PDFs | No, copied by hand |
 | `local/` | Files with real names or addresses, private notes | No, copied by hand |

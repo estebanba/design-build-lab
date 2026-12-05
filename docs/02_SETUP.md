@@ -107,3 +107,15 @@ Done once on 2026-11-29 (`~/GitHub/ifcopenshell-playground` → `~/GitHub/design
 4. Claude Code may ask to approve `.mcp.json` again: approvals are kept per folder path.
 5. Claude Code keeps session transcripts and memory per folder path (`~/.claude/projects/<path>/`). Sessions before the move are under the old path's folder (`...-GitHub-ifcopenshell-playground`); the memory folder there was empty, so nothing was carried over.
 6. The links into `local/` are relative and survive a move of the whole repo.
+
+## 7. Second clone on the home server, for the phone (set up 2026-12-03)
+
+A clone on the home server lets Claude Code sessions run from the phone, through the Claude app's Remote Control.
+
+1. **Where:** `~/workspace/design-build-lab` on the server. The server's own `~/workspace/CLAUDE.md` sets its rules: work on a branch and push it, never push to `main`, and the developer merges the pull request. The server already runs `claude remote-control` in tmux. On the phone, pick that machine, then this folder. Shell access works too: SSH over Tailscale (Termius), then `tmux` and `claude`.
+2. **Git access:** HTTPS with a fine-grained token limited to selected repos. Add `design-build-lab` to the token before the first push.
+3. **Attribution (A5):** the server's `~/.claude/settings.json` doesn't turn it off, so the clone carries its own `.claude/settings.local.json` with `attribution` empty. It's git-ignored: recreate it on a new clone.
+4. **Python:** uv and `uv sync`, like the Mac. Both models rebuild on the server and pass `lab.ifc check` (Casa ATO 527, sample apartment 106, 0 issues), and the notebooks run with 0 errors (checked 2026-12-03). The notebook exports differ only in line endings and the xlsx timestamp: restore them with `git checkout -- sandbox/data`.
+5. **Git-ignored files** (models, drawings, `local/`, `reference/`) don't travel through git. From the Mac: `scripts/sync_ignored.sh <ssh-host>` copies them one way, with no deletes (`--dry-run` first). It skips caches, `.bak` files and `.claude/`. Run it after drawing or modelling on the Mac. Files made on the server stay there until copied back by hand.
+6. **What doesn't work there:** Blender MCP, Bonsai and CADCraft run on the Mac only. A server session can edit docs and scripts, run builds and checks, and read the synced PDFs. It can't open or change drawings. `build.py --live` needs CADCraft; without `--live`, the sample apartment builds from the synced entities JSON.
+7. **Privacy:** Remote Control transcripts are stored at Anthropic, like any Claude Code session. `local/` (real names) is synced to the server, so the public-repo rules (A3, A4) still apply to everything committed from there.

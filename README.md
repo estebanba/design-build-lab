@@ -8,7 +8,7 @@ A lab for design, openBIM, CAD and 3D, LLMs and MCP, applied to construction and
 | --- | --- | --- |
 | [casa-ato](projects/casa-ato/README.md) | Built | Casa ATO (IR arquitectura, 2016–2020) rebuilt as IFC from photos, with a schematic MEP. Dimensions are estimates; the MEP is a proposal |
 | [sample-apartment](projects/sample-apartment/README.md) | First model | The CADCraft → Blender interior workflow: a plan read live over MCP and built as IFC. The round trip is untested |
-| [niche-shelving](projects/niche-shelving/README.md) | Design stage | Built-in shelving for a stepped kitchen wall (DIY). Wall dimensions, plinth, top line and board still open |
+| [niche-shelving](projects/niche-shelving/README.md) | Design stage | Built-in shelving for a stepped kitchen wall (DIY). Shelves: 3-Schichtplatte 19 mm, 50 mm standoff. Some wall dimensions, plinth, top line and base material still open |
 | [fzk-haus-edits](projects/fzk-haus-edits/README.md) | Done | First Bonsai-over-MCP test on the KIT FZK-Haus: compare, edit a value, barrel roof. Made interactively, so not reproducible |
 
 Each project's README ends with its open items. The lab-wide docs are in [docs/](docs/00_OVERVIEW.md): overview, decisions, setup, conventions, milestone, working preferences.

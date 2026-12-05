@@ -36,7 +36,7 @@ local/             files with real names or addresses (git-ignored)
 | --- | --- | --- |
 | [casa-ato](../projects/casa-ato/README.md) | Built (2026-11-10) | Casa ATO (IR arquitectura) rebuilt as IFC from photos, with a schematic MEP of 15 systems |
 | [sample-apartment](../projects/sample-apartment/README.md) | First model (2026-11-10) | The CADCraft → Blender interior workflow: an apartment plan read live over MCP and built as IFC |
-| [niche-shelving](../projects/niche-shelving/README.md) | Design stage (2026-11-29) | Built-in shelving for a stepped kitchen wall (DIY), carried over from claude.ai web chats |
+| [niche-shelving](../projects/niche-shelving/README.md) | Design stage (2026-12-03) | Built-in shelving for a stepped kitchen wall (DIY), carried over from claude.ai web chats. Shelf board and standoff decided |
 | [fzk-haus-edits](../projects/fzk-haus-edits/README.md) | Done (2026-11-09) | First Bonsai-over-MCP test on FZK-Haus: compare, edit, barrel roof |
 
 Sandbox notebooks (`sandbox/notebooks/`):

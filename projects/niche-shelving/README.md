@@ -1,6 +1,6 @@
 # Niche shelving: built-in furniture for the stepped kitchen wall
 
-Status: **design stage** (2026-11-29). The shelves are being reworked first (proposal below). The design was worked out in claude.ai web chats from 9 to 13 November 2026 and is carried over here. The front elevation is drawn in CADCraft as `drawings/niche_shelving_elevation.dwg`, with a PDF next to it. Four wall dimensions are still read off photos, not measured.
+Status: **design stage** (2026-12-03). Shelf board and standoff decided (3-Schichtplatte 19 mm, 50 mm standoff) and redrawn; the rest of the shelf geometry and the base are still open. The design was worked out in claude.ai web chats from 9 to 13 November 2026 and is carried over here. The front elevation is drawn in CADCraft as `drawings/niche_shelving_elevation.dwg`, with a PDF next to it. The niche width (2305) is checked; three wall dimensions are still read off photos, not measured.
 
 ## Sources (claude.ai artifacts, private to the account)
 
@@ -19,7 +19,7 @@ The repo keeps only a summary. The cut list, prices and build sequence stay in t
 | --- | --- | --- | --- |
 | Main wall | continues left | 0 | |
 | Step | 800 | −150 | The tray bay sits here |
-| Niche | 2305 | −400 | Gypsum board over brick; both side reveals stand 250 from the back wall |
+| Niche | 2305 | −400 | Checked (2026-12-03). Gypsum board over brick; both side reveals stand 250 from the back wall |
 | Return | 150 | −150 | **To measure** |
 | Window wall | perpendicular | | Full-height recess 1200 wide × 350 deep, sill 880, head 2500, radiator in the pocket below |
 
@@ -35,26 +35,30 @@ The ceiling is at 3000.
 | Counter | 1200 × 150, plus a 400 × 250 corner infill | Top at **869** | Two pieces; the joint is hidden inside the tower |
 | Bench | 1805 long × 400 deep, seat at 450 | Rest of the niche, to 100 before the right reveal | Three lift-up lids, 601 each, with soft-close stays (required: there's a small child) |
 | Back blade S | 1805 × 489 | From 380 to **869** | Its top edge lines up with the counter: one line across the whole 3005 |
-| Shelves 2–4 | 2105 × 250 × 19 each | Undersides at 1650 / 2080 / 2510 | 100 standoff from each reveal, so the bare-wall slots at the ends read as deliberate |
-| Brackets | 18 steel L, 225 arm, 4–5 mm | 6 per shelf, legs up | 150 in from each standoff, then 361 centres |
+| Shelves 2–4 | 2205 × 250 × 19 each (240 deep proposed) | Undersides at 1650 / 2080 / 2510 | **Changed 2026-12-03:** 3-Schichtplatte 19 mm, 50 standoff from each reveal (was 100 and 2105 long) |
+| Brackets | 18 steel L, 225 arm, 4–5 mm | 6 per shelf, legs up | **Changed 2026-12-03:** 100 in from each shelf end, then 401 centres (was 150 in, 361 centres) |
 | Panel | 700 × 700 | Top at 1650 | Loose item, not part of the build |
 
 The board is 19 mm. The base stands straight on the floor, as drawn; a recessed plinth is still open. The table (1200 × 800, pushed up to the bench) and the chairs are loose.
 
 Two lines carry the design and must be exact: the 450 line (the fronts of the bay, the tower and the bench in one plane) and the 869 line (the counter and the back blade level across 3 m).
 
-## Shelves: structure and board (proposal, 2026-11-29)
+## Shelves: structure and board (2026-11-29, decided in part 2026-12-03)
 
-Worked out in a Claude Code session after the carry-over. **Nothing here is decided**; the drawing still shows the 13 Nov design (100 standoff, 2105 long, 250 deep).
+Worked out in a Claude Code session after the carry-over.
+
+**Decided (2026-12-03):** board 3-Schichtplatte 19 mm; standoff 50 from each reveal, so the shelves are 2205 long (the niche width, 2305, was checked); 6 brackets per shelf at about 400 centres. The elevation is redrawn to match.
+
+**Still proposed:** 240 deep with a 10 mm wall gap (the elevation doesn't show depth, so it's unaffected).
 
 ### Proposed changes to the 13 Nov design
 
 | Item | 13 Nov design | Proposal |
 | --- | --- | --- |
-| Standoff from each reveal | 100 | 50 (the developer is considering it). Structurally it changes nothing; visually 50 reads more like a shadow gap than a deliberate bare-wall slot |
-| Shelf length | 2105 | about 2205 (2305 − 2 × 50), provisional until the niche is measured at all three heights; the narrowest wins |
+| Standoff from each reveal | 100 | **50, decided 2026-12-03**. Structurally it changes nothing; visually 50 reads more like a shadow gap than a deliberate bare-wall slot |
+| Shelf length | 2105 | **2205** (2305 − 2 × 50), decided 2026-12-03; the niche width is checked |
 | Shelf depth | 250 against the wall | 240, with a 10 mm gap to the wall: the wall isn't flat, and a constant gap hides that better than a shelf pressed against it. The front stays flush with the reveals |
-| Brackets | 6 per shelf | 6 per shelf, about 400 centres, 100 overhang at each end (the developer agreed 6 "sound good") |
+| Brackets | 6 per shelf | 6 per shelf, 401 centres, 100 overhang at each end (drawn 2026-12-03) |
 
 ### Sag check
 
@@ -78,7 +82,7 @@ Continuous beam on 6, 5 or 4 brackets, shelf 2205 long, 250 deep, 19 mm. Books a
 
 | Board | What it is | Verdict |
 | --- | --- | --- |
-| **3-Schichtplatte 19 mm**, 2500 × 1250 | Three-layer solid wood panel: faces along the length, core across. About 95 % of solid wood's stiffness; sag on 6 brackets about 0.1 mm | **Recommended.** Stays flat, can be cut anywhere, matches the 19 mm base; the edge shows three bands and looks fine untreated |
+| **3-Schichtplatte 19 mm**, 2500 × 1250 | Three-layer solid wood panel: faces along the length, core across. About 95 % of solid wood's stiffness; sag on 6 brackets about 0.1 mm | **Chosen (2026-12-03).** Stays flat, can be cut anywhere, matches the 19 mm base; the edge shows three bands and looks fine untreated |
 | Leimholzplatte 27 mm, 2500 × 1210 | Edge-glued solid panel, one layer, strips (lamellae) 40–100 mm wide | Strong (about 3× the stiffness of 19 mm), but reads as a chunky plank, and a 240 strip ripped from a wide panel can bow or cup |
 | Multiplex Birke 18 mm | Birch plywood | Flattest and stiffest, fine striped edge; not every Baumarkt stocks 2500 lengths (try OBI, Hornbach) |
 | Leimholz Buche / Eiche 18–20 mm | Beech or oak edge-glued panel | Hardwood look, harder surface, dearer; same bowing caveat |
@@ -87,7 +91,7 @@ Continuous beam on 6, 5 or 4 brackets, shelf 2205 long, 250 deep, 19 mm. Books a
 Notes for buying and cutting:
 
 1. **Label:** at a Baumarkt both panels are usually Fichte (spruce), sometimes Kiefer (pine): pale, soft, knotty, and oil turns it honey-coloured. It won't read as oak. Check that the face grain runs along the 2500 side, and the grade (A/B: one good face, put it up).
-2. **Cut list:** one sheet, ripped by the store's cutting service (Zuschnitt) along the 2500 length into 3 shelves plus a spare. Leave them at 2500 and cut to length only after measuring.
+2. **Cut list:** one sheet, ripped by the store's cutting service (Zuschnitt) along the 2500 length into 3 shelves plus a spare. Cut to 2205 (the niche width is checked); trimming on site from 2500 is the fallback if the store can't cross-cut.
 3. **Ripping Leimholz to 240:**
    - A narrow glued-in sliver isn't a structural problem: the glue joint is stronger than the wood.
    - The risks are looks, a thin sliver (under about 10 mm) splitting near screws, and a slight bow.
@@ -118,7 +122,7 @@ The build plan doc (11 Nov) predates the model (13 Nov) and differs in two place
   - `TEXT`.
 - **Dimensions:**
   - the run (800 · 400 · 1805 · 100 · 150, and 3005 overall);
-  - the shelf length and standoffs (100 · 2105 · 100);
+  - the shelf length and standoffs (50 · 2205 · 50; redrawn 2026-12-03, brackets at 401 centres);
   - the heights 450 / 869 / 1650 / 2080 / 2510 / 3000, both chained and from the floor.
 
 ## Relation to the sample apartment plan
@@ -128,13 +132,12 @@ The CADCraft plan (`projects/sample-apartment/drawings/sample_apartment.dwg`) sh
 ## Open items
 
 1. **Measure:**
-   - the niche width at 1650, 2080 and 2510 (the narrowest sets the shelf and bench lengths);
    - the return (drawn 150; below 100 the standoff detail fails);
    - the window reveal (350) and the sill (880);
    - the ceiling (3000);
    - the cavity behind the gypsum board, with a 6 mm test hole (it sets the anchor length).
 2. **Plinth:** straight to the floor (drawn) or recessed. A plinth shortens every side and front panel and adds rails, so decide before ordering.
 3. **Top line:** confirm 869 and update the build plan's cut list (which still uses 880). Or go back to 880 and update the drawing.
-4. **Material:** oak veneer, as the doc recommends, or birch ply, as the model's subtitle says. For the shelves, the proposal is a 19 mm 3-Schichtplatte (see above); the base material may differ.
-5. **Shelf geometry:** confirm the 50 mm standoff, 240 depth with a 10 mm wall gap and 6 brackets. Then redraw the shelves and brackets in the elevation, which still shows 100 / 2105 / 250.
+4. **Material:** oak veneer, as the doc recommends, or birch ply, as the model's subtitle says. The shelves are 19 mm 3-Schichtplatte (decided 2026-12-03); the base material may differ.
+5. **Shelf depth:** confirm 240 deep with a 10 mm wall gap (standoff, length, board and brackets are decided and drawn, 2026-12-03).
 6. **Plan and model:** draw the step and the niche in the CADCraft plan, then model this furniture in the IFC as `IfcFurniture`, replacing the 600 mm counter.
