@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2620 1520" width="1200" height="696" font-family="Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="60" y="50" font-size="40" fill="#222">Niche shelving: shelves, cutting plan</text>
+<text x="60" y="120" font-size="26" fill="#444">Sheet 1: 19 x 1250 x 2500 mm, grade B/C, face grain along 2500 (grain →)</text>
+<rect x="60" y="135" width="2500" height="1250" fill="#eee" stroke="#999" stroke-width="3" stroke-dasharray="12 8"/>
+<rect x="65" y="140" width="2205" height="238" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1167.5" y="273.7" font-size="42" text-anchor="middle" fill="#3a2a10">S  2205 × 238</text>
+<rect x="65" y="382" width="2205" height="238" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1167.5" y="515.7" font-size="42" text-anchor="middle" fill="#3a2a10">S  2205 × 238</text>
+<rect x="65" y="624" width="2205" height="238" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1167.5" y="757.7" font-size="42" text-anchor="middle" fill="#3a2a10">S  2205 × 238</text>
+<text x="2417" y="267" font-size="22" text-anchor="middle" fill="#777">offcut 286</text>
+<text x="2417" y="509" font-size="22" text-anchor="middle" fill="#777">offcut 286</text>
+<text x="2417" y="751" font-size="22" text-anchor="middle" fill="#777">offcut 286</text>
+<text x="1310" y="1135.5" font-size="28" text-anchor="middle" fill="#777">offcut 2500 × 519</text>
+<text x="60" y="1500" font-size="22" fill="#555">Kerf 4 mm, edge trim 5 mm, 8 cuts, waste 50%. Rip the strips first, then crosscut.</text>
+</svg>
