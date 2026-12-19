@@ -64,41 +64,69 @@ def shopping_md(lines) -> tuple[str, dict[str, float]]:
 
 def write_cutting_svg(layout: Layout, path: Path, title: str) -> None:
     """One sheet under the other, in mm (viewBox), with parts, offcuts and labels."""
+    path.write_text(cutting_svg(layout, title))
+
+
+def cutting_svg(layout: Layout, title: str, piece_ids: dict[str, list[str]] | None = None,
+                app: bool = False) -> str:
+    """The cutting diagram as SVG text.
+
+    piece_ids: per part ref, the element ids of its pieces in order; the n-th piece of a ref on the
+    sheets gets the n-th id as data-id (the workbench app links it to the 3D view and the tables).
+    app: leave out the white background and add classes, so the app's stylesheet can colour it.
+    """
     pad, gap, head = 60, 120, 90
+    seen: dict[str, int] = {}
+
+    def cls(name: str) -> str:
+        return f' class="{name}"' if app else ""
+
+    def pid(ref: str) -> str:
+        if not piece_ids or ref not in piece_ids:
+            return ""
+        n = seen.get(ref, 0)
+        seen[ref] = n + 1
+        ids = piece_ids[ref]
+        return f' data-id="{ids[n]}"' if n < len(ids) else ""
     sh = layout.sheets[0].sheet
     W = sh.length + 2 * pad
     H = head + len(layout.sheets) * (sh.width + gap) + pad
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:g} {H:g}" width="1200" '
          f'height="{round(1200 * H / W)}" '
          f'font-family="Helvetica, Arial, sans-serif">',
-         '<rect width="100%" height="100%" fill="#ffffff"/>',
-         f'<text x="{pad}" y="50" font-size="40" fill="#222">{escape(title)}</text>']
+         *([] if app else ['<rect width="100%" height="100%" fill="#ffffff"/>']),
+         f'<text x="{pad}" y="50" font-size="40" fill="#222"{cls("title")}>{escape(title)}</text>']
     for i, sl in enumerate(layout.sheets):
         oy = head + i * (sh.width + gap)
-        s.append(f'<text x="{pad}" y="{oy + 30}" font-size="26" fill="#444">Sheet {i + 1}: '
+        s.append(f'<text x="{pad}" y="{oy + 30}" font-size="26" fill="#444"{cls("label")}>Sheet {i + 1}: '
                  f'{escape(sh.product.spec)} (grain →)</text>')
         oy += 45
         s.append(f'<rect x="{pad}" y="{oy}" width="{sh.length}" height="{sh.width}" fill="#eee" '
-                 f'stroke="#999" stroke-width="3" stroke-dasharray="12 8"/>')
+                 f'stroke="#999" stroke-width="3" stroke-dasharray="12 8"{cls("sheet")}/>')
         for p in sl.pieces:
             x, y = pad + p.x, oy + p.y
+            ident = pid(p.ref)
+            if app:
+                s.append(f'<g{ident} class="piece">')
             s.append(f'<rect x="{x:g}" y="{y:g}" width="{p.length:g}" height="{p.width:g}" '
                      f'fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>')
             fs = min(42, p.width * 0.35)
             s.append(f'<text x="{x + p.length / 2:g}" y="{y + p.width / 2 + fs * 0.35:g}" font-size="{fs:g}" '
                      f'text-anchor="middle" fill="#3a2a10">{escape(p.ref)}  {mm(p.length)} × {mm(p.width)}</text>')
+            if app:
+                s.append('</g>')
         for st in sl.strips:
             rest = sh.length - layout.trim - st.used
             if rest > 1:
                 x = pad + layout.trim + st.used
                 s.append(f'<text x="{x + rest / 2:g}" y="{oy + st.y + st.width / 2 + 8:g}" font-size="22" '
-                         f'text-anchor="middle" fill="#777">offcut {mm(round(rest))}</text>')
+                         f'text-anchor="middle" fill="#777"{cls("note")}>offcut {mm(round(rest))}</text>')
         top = sl.strips[-1].y + sl.strips[-1].width + layout.kerf
         if sh.width - top >= 40:
             s.append(f'<text x="{pad + sh.length / 2:g}" y="{oy + (top + sh.width) / 2 + 10:g}" font-size="28" '
-                     f'text-anchor="middle" fill="#777">offcut {mm(sh.length)} × {mm(round(sh.width - top))}</text>')
-    s.append(f'<text x="{pad}" y="{H - 20}" font-size="22" fill="#555">Kerf {mm(layout.kerf)} mm, '
+                     f'text-anchor="middle" fill="#777"{cls("note")}>offcut {mm(sh.length)} × {mm(round(sh.width - top))}</text>')
+    s.append(f'<text x="{pad}" y="{H - 20}" font-size="22" fill="#555"{cls("label")}>Kerf {mm(layout.kerf)} mm, '
              f'edge trim {mm(layout.trim)} mm, {layout.cuts} cuts, waste {layout.waste:.0%}. '
              f'Rip the strips first, then crosscut.</text>')
     s.append("</svg>")
-    path.write_text("\n".join(s))
+    return "\n".join(s)

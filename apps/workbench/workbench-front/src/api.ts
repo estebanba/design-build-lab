@@ -1,0 +1,70 @@
+import type { BuildResult, Description, Project, Values } from "./types";
+
+/** Every back-end call, newest first, for the Dev Panel (development only). */
+export interface CallLog {
+  at: number;
+  method: string;
+  path: string;
+  status: number;
+  ms: number;
+  body: string;
+}
+const log: CallLog[] = [];
+const listeners = new Set<() => void>();
+export const calls = {
+  list: () => log,
+  subscribe(fn: () => void) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
+  clear() {
+    log.length = 0;
+    listeners.forEach((l) => l());
+  },
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public detail?: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const t0 = performance.now();
+  let status = 0;
+  let text = "";
+  try {
+    const res = await fetch(`/api${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal,
+    });
+    status = res.status;
+    text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new ApiError(res.status, data?.error ?? res.statusText, data?.detail);
+    return data as T;
+  } catch (e) {
+    if (e instanceof ApiError || (e as Error).name === "AbortError") throw e;
+    throw new ApiError(status, status ? "the back end answered something unreadable" : "the back end is not running (./dev.sh)");
+  } finally {
+    if (import.meta.env.DEV) {
+      log.unshift({ at: Date.now(), method, path, status, ms: Math.round(performance.now() - t0), body: text.slice(0, 20000) });
+      if (log.length > 200) log.pop();
+      listeners.forEach((l) => l());
+    }
+  }
+}
+
+export const api = {
+  projects: () => request<{ projects: Project[] }>("GET", "/projects").then((r) => r.projects),
+  describe: (id: string) => request<Description>("GET", `/projects/${id}`),
+  build: (id: string, values: Values, signal?: AbortSignal) =>
+    request<BuildResult>("POST", `/projects/${id}/build`, { values }, signal),
+  modelUrl: (id: string, file: string) => `/api/projects/${id}/models/${file}`,
+};

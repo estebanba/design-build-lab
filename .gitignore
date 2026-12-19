@@ -10,6 +10,8 @@ wheels/
 
 # Node (apps/)
 node_modules/
+# builds made from an app (apps/workbench/workbench-back/.cache)
+apps/*/*-back/.cache/
 *.tsbuildinfo
 .env
 .env.*

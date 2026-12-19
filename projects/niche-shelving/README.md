@@ -20,13 +20,15 @@ uv run python projects/niche-shelving/build.py
 uv run python -m lab.ifc check projects/niche-shelving/models/niche-shelving.ifc
 ```
 
-`build.py` holds the shelf design as constants and writes:
+`build.py` holds the shelf design as a `Design` object whose defaults are the decided values (`DECIDED`), and writes:
 
 - [shop/shelves.md](shop/shelves.md): the shop sheet (assumptions to confirm, cut list, cutting plan, shopping list with prices, checks, positions, build steps, quality checks, safety);
 - [shop/shelves-cutlist.csv](shop/shelves-cutlist.csv) and [shop/shelves-cutting.svg](shop/shelves-cutting.svg);
 - `models/niche-shelving.ifc` (git-ignored): 3 shelves (`IfcFurniture`), 18 brackets (`IfcDiscreteAccessory`), 18 anchors (`IfcMechanicalFastener`), with maker, spec, supplier and price as property sets.
 
 The shared code is `src/lab/furniture`; the workflow is the project skill `.claude/skills/furniture/SKILL.md`. Don't edit `shop/` by hand.
+
+**In the workbench app (2026-12-18).** The same `build.py` defines `WORKBENCH` (15 inputs: niche, shelves, brackets, loads, with limits) and `workbench(values, out_dir)`, so the shelves open in [apps/workbench](../../apps/workbench/README.md) as its first parametric project: change an input and the model, the elevation, a section through a bracket, the cutting plan, the tables and the checks rebuild together, linked by GlobalId. The app builds into its own cache, never into `shop/` or `models/`. The flat-bar choice offers 30 × 10 (decided), 30 × 8 and 40 × 5 for comparison; only 30 × 10 has a product line.
 
 What the checks changed (decided 2026-12-18):
 
@@ -159,14 +161,17 @@ The CADCraft plan (`projects/sample-apartment/drawings/sample_apartment.dwg`) sh
 | 2026-12-13 | `build.py`, then `lab.ifc check` on `models/niche-shelving.ifc` | 0 issues, 39 triangulated, 0 failed |
 | 2026-12-13 | Shelf sag on 6 brackets, after creep | 0.08 mm with books, 0.11 heavy (limit 0.67) |
 | 2026-12-13 | Bracket 30 × 10: steel stress at 1.5 × load, front droop | 104 N/mm2 of 235, 1.41 mm (heavy, limit 1.5) |
+| 2026-12-18 | `build.py` refactored for the workbench (`Design` object): outputs compared with the previous build | `shop/` files byte for byte the same; every element GlobalId the same; `lab.ifc check` 0 issues, 39 triangulated |
+| 2026-12-18 | In the workbench, depth 300 instead of 238 | Bracket droop 2.53 mm (limit 1.5): fails. Depth stays decided at 238 |
 
 
 ## Known limits
 
 1. The checks are hand-calculation level: the shelf is a beam on rigid supports, the bracket a bent bar with one anchor, no design code. Board stiffness and creep are typical values, not the maker's data sheet.
 2. Prices are incl. VAT as seen on 2026-12-13: the board is "listed", the anchors, screws, oil and cuts are estimates, and the brackets need a quote. The toom listing didn't name the species.
-3. The IFC holds the shelves and their hardware only; the base is still the 13 Nov design in the elevation and isn't modelled. Screws aren't modelled.
-4. The cutting plan is a simple strip packing; with one sheet and three identical shelves that's optimal, with the base it may not be.
+3. The workbench's inputs check their own limits and order (S2 below S3 below S4, anchor inside the upstand), but a combination can still be odd, for example an arm shorter than the shelf depth: the checks then show it, the drawings don't warn.
+4. The IFC holds the shelves and their hardware only; the base is still the 13 Nov design in the elevation and isn't modelled. Screws aren't modelled.
+5. The cutting plan is a simple strip packing; with one sheet and three identical shelves that's optimal, with the base it may not be.
 
 ## Open items
 

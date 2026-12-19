@@ -1,6 +1,6 @@
 # Conventions
 
-Stand: 2026-11-29. Where things go, how a project is documented, and how models and apps are built. The confirmed rules behind it are in [01_DECISIONS.md](01_DECISIONS.md).
+Stand: 2026-12-18. Where things go, how a project is documented, and how models and apps are built. The confirmed rules behind it are in [01_DECISIONS.md](01_DECISIONS.md).
 
 ## 1. Where things go
 
@@ -71,18 +71,19 @@ When the work changes: update the project's README, the project's line in the ro
 
 ## 5. Apps (Node)
 
-The pattern is Schotter's (`~/GitHub/cwh/schotter/app`): a TypeScript Express back end and a Vite + React + TypeScript front end that talks only to it.
+The layout follows Schotter's app (`~/GitHub/cwh/schotter/app`): a TypeScript Express back end and a Vite + React + TypeScript front end that talks only to it. Schotter is employer work: take ideas, copy no code or content. The look is the Locus portfolio's (decision D2). The lab's app is [apps/workbench](../apps/workbench/README.md) (decision D1).
 
 ```
 apps/<name>/
   README.md          what it is, ports, how to run
   SPEC.md            screens, rules, API, status, change log; updated in the same commit as every change
-  dev.sh             starts back and front together (Schotter's script), ./dev.sh stop
-  <name>-back/       Express + TypeScript: src/server.ts, routes/ controllers/ services/; tsx watch for dev
+  dev.sh             starts back and front together, ./dev.sh stop (macOS, lsof)
+  <name>-back/       Express + TypeScript: src/server.ts, routes, small modules; tsx watch for dev
   <name>-front/      Vite + React + TypeScript; vite.config.ts proxies /api to the back end, strictPort
 ```
 
 1. Ports are fixed per app and listed in [apps/README.md](../apps/README.md), so apps never collide with each other or with other local projects.
 2. Secrets only in `apps/<name>/.env` (ignored); commit an `.env.example`.
-3. Code is English. The back end may call Python tooling (`uv run python -m lab...`) instead of reimplementing IFC work in TypeScript.
+3. Code is English. The back end calls Python tooling (`uv run python -m lab...`) instead of reimplementing IFC work in TypeScript (decision D4).
+5. A project becomes parametric in the workbench by defining `WORKBENCH` and `workbench(values, out_dir)` in its `build.py`; the decided design stays the defaults, and running `build.py` by hand still writes the project's own outputs ([apps/workbench/README.md](../apps/workbench/README.md)).
 4. Deployment, when an app leaves localhost, follows the `coolify-app` pipeline (Dockerfile, GHCR image, Coolify).

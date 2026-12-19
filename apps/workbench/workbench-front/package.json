@@ -1,0 +1,29 @@
+{
+  "name": "workbench-front",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Workbench front end: Vite, React, TypeScript, dockview, three.js and web-ifc. Talks only to workbench-back.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "dockview": "^8.11.1",
+    "dockview-react": "^8.11.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "web-ifc": "^0.0.81"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}

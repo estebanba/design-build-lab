@@ -11,6 +11,8 @@ A lab for design, openBIM, CAD and 3D, LLMs and MCP, applied to construction and
 | [niche-shelving](projects/niche-shelving/README.md) | Design stage | Built-in shelving for a stepped kitchen wall (DIY). Shelves generated from one script: cut list, cutting plan, shopping list with German products, checks, IFC. Base, plinth and some wall dimensions still open |
 | [fzk-haus-edits](projects/fzk-haus-edits/README.md) | Done | First Bonsai-over-MCP test on the KIT FZK-Haus: compare, edit a value, barrel roof. Made interactively, so not reproducible |
 
+The projects open in **[workbench](apps/workbench/README.md)**, the lab's app: a 3D viewer for every project's IFC, and for a parametric project (the niche shelving so far) an inputs form that rebuilds the model, drawings, tables and checks on every change, all linked by the elements' GlobalIds. Local only: `cd apps/workbench && ./dev.sh`.
+
 Each project's README ends with its open items. The lab-wide docs are in [docs/](docs/00_OVERVIEW.md): overview, decisions, setup, conventions, milestone, working preferences.
 
 ## Layout
@@ -18,8 +20,8 @@ Each project's README ends with its open items. The lab-wide docs are in [docs/]
 ```
 projects/    real work, one folder each: README (the doc), build.py, drawings/, models/
 sandbox/     experiments: notebooks/, data/, models/
-src/lab/     shared Python tooling: CADCraft and Blender MCP clients, IFC helpers, Blender scripts
-apps/        Node apps (Vite + Express, TypeScript); none yet
+src/lab/     shared Python tooling: CADCraft and Blender MCP clients, IFC helpers, Blender scripts, furniture, workbench bridge
+apps/        Node apps (Vite + Express, TypeScript): workbench
 scripts/     repo maintenance
 docs/        lab-wide docs
 reference/   outside material, git-ignored (e.g. the FZK-Haus sample)

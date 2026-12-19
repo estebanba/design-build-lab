@@ -1,0 +1,23 @@
+{
+  "name": "workbench-back",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Workbench back end: Express on the lab's Python (lab.workbench). Local only, no login.",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.15.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

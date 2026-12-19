@@ -1,0 +1,53 @@
+# workbench
+
+The lab's one app: it opens every project in `projects/`. A parametric project (one whose `build.py` defines the workbench interface) gets an inputs form and rebuilds on every change: 3D model, drawings, tables and checks, all linked by the elements' IFC GlobalIds. Any other project with an IFC in its `models/` opens in the 3D viewer with its element list and properties.
+
+Status: **first version working** (2026-12-18). Local only (127.0.0.1), no login, no database. The niche shelving is the first parametric project; Casa ATO, the sample apartment and FZK-Haus open as models. Screens, rules, API and the change log: [SPEC.md](SPEC.md).
+
+## Run
+
+Needs Node 22+ (tested on 24.1), npm, and the lab's Python through `uv` (`uv sync` at the repo root).
+
+```bash
+cd apps/workbench
+(cd workbench-back && npm install) && (cd workbench-front && npm install)   # once
+./dev.sh          # back end :4200, front end :5430; Ctrl+C stops both
+./dev.sh stop     # frees the two ports if something was left running
+```
+
+Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<GlobalId>,<GlobalId>` also selects those elements once the model has loaded (so another tool can point at elements).
+
+| Part | Port | Stack |
+| --- | --- | --- |
+| `workbench-back` | 4200 | Express 5, TypeScript, zod; runs `uv run python -m lab.workbench` |
+| `workbench-front` | 5430 | Vite 8, React 19, TypeScript, dockview, three.js, web-ifc; Archivo |
+
+## How it fits together
+
+```
+browser (5430)                    workbench-back (4200)            the lab's Python
+React, dockview windows  --/api-->  Express routes  --spawn-->  uv run python -m lab.workbench
+3D: web-ifc + three.js              build cache (.cache/)       list | describe | build
+2D: the build's SVG                 serves the IFC files        projects/<name>/build.py: WORKBENCH, workbench()
+```
+
+1. The Python does all design, checks, drawings and IFC writing. The app adds no engineering of its own.
+2. A build from the app goes to `workbench-back/.cache/<project>/<hash>/` (git-ignored), never to the project's own `shop/` or `models/`. `build.py` run by hand still writes those, unchanged.
+3. Same project, same inputs and same code: the same build, served from the cache. Editing `build.py` or anything in `src/lab/` changes the key.
+
+## Make a project parametric
+
+Add to its `build.py` (see `projects/niche-shelving/build.py`, section "workbench app"):
+
+1. `WORKBENCH = {"title", "summary", "params": [...]}`: each input has `key`, `label`, `group`, `unit`, `step`, `min`, `max`, `note`, `type` (`number` or `choice`), `choices` and `default` (the decided value).
+2. `workbench(values: dict, out_dir: Path) -> dict`: builds into `out_dir` and returns `elements`, `tables`, `checks`, `drawings`, `summary`, `notes` and `model` (the IFC file name). Helpers: `lab.workbench.row`, `table`, `ortho_svg`. Refuse bad input with `ValueError("message for the user")`.
+
+The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.md](SPEC.md) section 4.
+
+## Known limits
+
+1. One parametric project so far, and its drawings are boxes only (the shapes `FurnitureModel` records). Plans and sections of architecture models are not drawn.
+2. No editing in the views: change the inputs, not the model. Moving, stretching and undo are planned (see SPEC.md, open items).
+3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
+4. The front-end bundle is about 4.8 MB (web-ifc). Not split yet; fine on localhost.
+5. Tested in Chrome (headless and desktop). Safari and Firefox not yet.

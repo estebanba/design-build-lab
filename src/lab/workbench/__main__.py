@@ -1,0 +1,114 @@
+"""CLI for the workbench app: JSON on stdout. See __init__.py for the project interface.
+
+Exit codes: 0 ok; 2 the input was refused (stdout carries {"error": message}); 1 anything else
+(traceback on stderr).
+"""
+
+import argparse
+import dataclasses
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+PROJECTS = ROOT / "projects"
+
+
+def _readme(d: Path) -> tuple[str, str, str]:
+    """(title, subtitle, status) from the project README: the H1 split at its colon, the Status line."""
+    text = (d / "README.md").read_text() if (d / "README.md").exists() else ""
+    h1 = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), d.name)
+    title, _, subtitle = h1.partition(":")
+    m = re.search(r"^Status:\s*(.+)$", text, re.M)
+    status = re.sub(r"[*`]", "", m.group(1)).strip() if m else ""
+    status = status.split(". ")[0].rstrip(".") if status else ""
+    return title.strip(), subtitle.strip(), status
+
+
+def _project_dir(pid: str) -> Path:
+    d = (PROJECTS / pid).resolve()
+    if d.parent != PROJECTS or not d.is_dir():
+        raise ValueError(f"no project {pid!r}")
+    return d
+
+
+def list_projects() -> list[dict]:
+    out = []
+    for d in sorted(p for p in PROJECTS.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+        title, subtitle, status = _readme(d)
+        build = d / "build.py"
+        parametric = build.exists() and "WORKBENCH = " in build.read_text()
+        models = [{"file": f.name, "bytes": f.stat().st_size}
+                  for f in sorted((d / "models").glob("*.ifc"))] if (d / "models").is_dir() else []
+        out.append({"id": d.name, "title": title, "subtitle": subtitle, "status": status,
+                    "parametric": parametric, "models": models})
+    return out
+
+
+def _load(pid: str):
+    path = _project_dir(pid) / "build.py"
+    if not path.exists() or "WORKBENCH = " not in path.read_text():     # don't run other build scripts
+        raise ValueError(f"{pid} has no workbench interface in build.py (viewer only)")
+    spec = importlib.util.spec_from_file_location(f"workbench_project_{pid.replace('-', '_')}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    if not hasattr(mod, "WORKBENCH") or not hasattr(mod, "workbench"):
+        raise ValueError(f"{pid} has no workbench interface in build.py")
+    return mod
+
+
+def _check(path: Path) -> dict:
+    """The lab's acceptance check (lab.ifc), as data."""
+    import ifcopenshell
+    from lab.ifc import triangulate, validate
+    model = ifcopenshell.open(str(path))
+    issues = validate(model)
+    done, failed = triangulate(model)
+    return {"schema": model.schema, "issues": len(issues), "triangulated": done, "failed": len(failed),
+            "ok": not issues and not failed,
+            "messages": [str(s.get("message", s)) for s in issues[:10]]}
+
+
+def _json_default(o):
+    if dataclasses.is_dataclass(o):
+        d = dataclasses.asdict(o)
+        return {k: v for k, v in d.items() if k in
+                ("key", "name", "brand", "spec", "unit", "price", "price_status", "price_date", "supplier", "url")}
+    raise TypeError(f"not JSON: {type(o).__name__}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="python -m lab.workbench")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list")
+    p = sub.add_parser("describe")
+    p.add_argument("project")
+    p = sub.add_parser("build")
+    p.add_argument("project")
+    p.add_argument("--values", default="{}", help="JSON object: input key to value")
+    p.add_argument("--out", required=True, help="folder for the model")
+    a = ap.parse_args()
+    try:
+        if a.cmd == "list":
+            result = {"projects": list_projects()}
+        elif a.cmd == "describe":
+            result = _load(a.project).WORKBENCH
+        else:
+            values = json.loads(a.values)
+            if not isinstance(values, dict):
+                raise ValueError("--values must be a JSON object")
+            out = Path(a.out)
+            out.mkdir(parents=True, exist_ok=True)
+            result = _load(a.project).workbench(values, out)
+            result["check"] = _check(out / result["model"])
+    except ValueError as e:
+        print(json.dumps({"error": str(e)}))
+        return 2
+    print(json.dumps(result, default=_json_default))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

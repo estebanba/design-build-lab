@@ -23,3 +23,11 @@ Lab-wide decisions, confirmed by the developer. Only confirmed decisions go here
 2. **C2 Localhost only.** The Blender add-on's Bind Address stays `localhost`, and "Allow Remote Connections" stays off: the socket has no authentication and runs any Python sent to it. CADCraft's control port is loopback only.
 3. **C3 External integrations off:** Poly Haven, Sketchfab, Poly Pizza, Hyper3D, Hunyuan3D, Tripo and Meshy. Don't call `generate_3d`, `search_assets` or `import_asset` without asking.
 4. **C4 Pinned versions.** MCP servers are pinned and upgraded deliberately (read the new version's telemetry and defaults first). Steps in [02_SETUP.md](02_SETUP.md).
+
+## D. Apps
+
+1. **D1 One lab-wide app (2026-12-18).** The lab has one app, `apps/workbench`, not one app per project: its viewer, drawings, tables and later rendering serve furniture and architecture alike. A project joins with an IFC in `models/` (viewer only) or with the workbench interface in its `build.py` (parametric). The interface is in [apps/workbench/README.md](../apps/workbench/README.md).
+2. **D2 Layout and look (2026-12-18).** The frame follows Schotter's app (rail, header, toolbar, workspace, status bar, Dev Panel); the look is the Locus portfolio's (warm paper, Archivo, Swiss red used sparingly, dark mode). The workspace is split into docking windows, like Revit. The interface language is English.
+3. **D3 Linked 3D and 2D (2026-12-18).** The app has a 3D viewer and 2D drawings, linked to each other and to the tables through the elements' IFC GlobalIds.
+4. **D4 Python stays the engine (2026-12-18).** Design, checks, drawings and IFC writing stay in the lab's Python; the app's back end calls it (`lab.workbench`) and the front end only shows the result.
+5. **D5 Scope of the first version (2026-12-18).** Local only, on the Mac. Editing in the views (move, stretch, undo) comes later.
