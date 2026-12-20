@@ -22,6 +22,9 @@ export function SidePanel({
   const key = `workbench.side.${side}.width`;
   const [width, setWidth] = useState(() => readNum(key, defaultWidth));
   const drag = useRef<{ x: number; w: number } | null>(null);
+  const [resizing, setResizing] = useState(false);
+  const MIN = 220, MAX = 640;
+  const clamp = (w: number) => Math.max(MIN, Math.min(MAX, w));
 
   useEffect(() => localStorage.setItem(key, String(Math.round(width))), [width]);
 
@@ -37,18 +40,31 @@ export function SidePanel({
 
   const onDown = (e: React.PointerEvent) => {
     drag.current = { x: e.clientX, w: width };
+    setResizing(true); // no text selection while dragging
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  // the edge works from the keyboard too: arrows by 16 px (towards the workspace widens), Home and End
+  const onKey = (e: React.KeyboardEvent) => {
+    const out = side === "left" ? "ArrowRight" : "ArrowLeft";
+    const back = side === "left" ? "ArrowLeft" : "ArrowRight";
+    const next = e.key === out ? width + 16 : e.key === back ? width - 16 : e.key === "Home" ? MIN : e.key === "End" ? MAX : e.key === "Enter" ? defaultWidth : null;
+    if (next == null) return;
+    e.preventDefault();
+    setWidth(clamp(next));
   };
   const onMove = (e: React.PointerEvent) => {
     if (!drag.current) return;
     const dx = e.clientX - drag.current.x;
     const w = drag.current.w + (side === "left" ? dx : -dx);
-    setWidth(Math.max(220, Math.min(640, w)));
+    setWidth(clamp(w));
   };
-  const onUp = () => (drag.current = null);
+  const onUp = () => {
+    drag.current = null;
+    setResizing(false);
+  };
 
   return (
-    <aside className={`side side-${side}`} style={{ width }} aria-label={title}>
+    <aside className={`side side-${side}${resizing ? " resizing" : ""}`} style={{ width }} aria-label={title} id={`side-${side}`}>
       <div className="side-head">
         <span>{title}</span>
         <button className="icon-button small" onClick={onToggle} aria-label={`Hide ${title}`} data-tip={`Hide ${title}`}>
@@ -61,6 +77,13 @@ export function SidePanel({
         role="separator"
         aria-orientation="vertical"
         aria-label={`Resize ${title}`}
+        aria-controls={`side-${side}`}
+        aria-valuenow={Math.round(width)}
+        aria-valuemin={MIN}
+        aria-valuemax={MAX}
+        tabIndex={0}
+        title="Drag, or arrow keys; double-click or Enter for the default width"
+        onKeyDown={onKey}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

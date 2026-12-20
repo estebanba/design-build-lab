@@ -30,7 +30,7 @@ export const droop = (d: { droop: number; limit: number }): Frame[] => [
   {
     word: "Bracket",
     caption: "A **bracket** is the L-shaped steel support under a shelf: one leg on the wall, one leg under the board.",
-    draw: (iso) => { wall(iso); bracketScene(iso, 0); iso.text([30, 60, 70], "bracket", "iso-text-accent"); iso.line([[28, 58, 66], [4, 42, 60]], "iso-dim-accent"); },
+    draw: (iso) => { wall(iso); bracketScene(iso, 0); iso.text([72, 0, 92], "bracket", "iso-text-accent"); iso.line([[66, 0, 88], [6, 36, 74]], "iso-dim-accent"); },
   },
   {
     word: "Load",
@@ -303,7 +303,7 @@ export const nesting = (d: { sheets: number }): Frame[] => [
     draw: (iso) => {
       sheet(iso);
       iso.line([[0, 50, 4], [250, 50, 4]], "iso-cut");
-      iso.text([254, 25, 4], "strip 1", "iso-text-accent");
+      iso.text([272, 25, 4], "strip 1", "iso-text-accent");
     },
   },
   {
@@ -312,7 +312,8 @@ export const nesting = (d: { sheets: number }): Frame[] => [
     draw: (iso) => {
       sheet(iso);
       for (const r of ["A", "B", "C", "D", "E"]) piece(iso, r, [PLACED[r][0], PLACED[r][1], 4], r === "E" ? "accent-soft" : "paper");
-      iso.text([150, 95, 10], "E fits beside D", "iso-text-accent");
+      iso.line([[110, 93, 9], [110, 146, 0]], "iso-dim-accent");
+      iso.text([110, 156, 0], "E fits beside D", "iso-text-accent", "middle");
     },
   },
   {
@@ -322,7 +323,8 @@ export const nesting = (d: { sheets: number }): Frame[] => [
       sheet(iso);
       for (const r of ["A", "B", "C", "D", "E"]) piece(iso, r, [PLACED[r][0], PLACED[r][1], 4]);
       iso.box([210, 0, 4], [40, 50, 1], "accent-soft").box([200, 50, 4], [50, 30, 1], "accent-soft").box([140, 80, 4], [110, 30, 1], "accent-soft").box([0, 110, 4], [250, 15, 1], "accent-soft");
-      iso.text([150, 130, 6], "offcut", "iso-text-accent");
+      iso.line([[228, 118, 6], [262, 146, 0]], "iso-dim-accent");
+      iso.text([268, 152, 0], "offcut", "iso-text-accent");
     },
   },
 ];

@@ -14,7 +14,46 @@ export function Toolbar() {
   const { project, result, building, rebuild, dock, viewRef, modelUrl, selection, select, modelFile, setModelFile, sides, toggleSide } = useStore();
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const views = viewsFor(project, result);
+  // Reset layout can be taken back while the layout is untouched
+  const [undoLayout, setUndoLayout] = useState<object | null>(null);
+  useEffect(() => {
+    setUndoLayout(null);
+  }, [project?.id]);
+  useEffect(() => {
+    if (!undoLayout || !dock) return;
+    let first = true; // resetting fires one change itself
+    const d = dock.onDidLayoutChange(() => {
+      if (first) first = false;
+      else setUndoLayout(null);
+    });
+    const t = window.setTimeout(() => setUndoLayout(null), 10000);
+    return () => {
+      window.clearTimeout(t);
+      try { d.dispose(); } catch { /* the dock went first */ }
+    };
+  }, [undoLayout, dock]);
+
+  // the Views menu follows the menu-button pattern: focus moves into it, arrows move, Escape returns
+  const items = () => [...(menuRef.current?.querySelectorAll<HTMLButtonElement>(".menu button") ?? [])];
+  useEffect(() => {
+    if (menu) items()[0]?.focus();
+  }, [menu]);
+  const closeMenu = (focusTrigger = true) => {
+    setMenu(false);
+    if (focusTrigger) trigger.current?.focus();
+  };
+  const onMenuKey = (e: React.KeyboardEvent) => {
+    const list = items();
+    const i = list.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (n: number) => { e.preventDefault(); list[(n + list.length) % list.length]?.focus(); };
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(list.length - 1);
+    else if (e.key === "Tab") setMenu(false);
+  };
 
   useEffect(() => {
     if (!menu) return;
@@ -24,7 +63,7 @@ export function Toolbar() {
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault(); // closes the menu only, keeps the selection
-      setMenu(false);
+      closeMenu();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", esc);
@@ -43,17 +82,18 @@ export function Toolbar() {
         </button>
       </div>
       <div className="tool-group" ref={menuRef}>
-        <button className="text-button with-icon" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+        <button ref={trigger} className="text-button with-icon" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}
+          onKeyDown={(e) => { if (e.key === "ArrowDown" && !menu) { e.preventDefault(); setMenu(true); } }}>
           <ViewsIcon /> Views <ChevronDownIcon size={14} />
         </button>
         {menu && dock && (
-          <ul className="menu" role="menu">
+          <ul className="menu" role="menu" aria-label="Views" onKeyDown={onMenuKey}>
             {views.map((v) => {
               const Icon = ICON[v.component];
               const open = !!dock.getPanel(v.id);
               return (
                 <li key={v.id} role="none">
-                  <button role="menuitemcheckbox" aria-checked={open} onClick={() => { showView(dock, v); setMenu(false); }}>
+                  <button role="menuitemcheckbox" aria-checked={open} tabIndex={-1} onClick={() => { showView(dock, v); closeMenu(false); }}>
                     <Icon /> <span>{v.title}</span> {open && <CheckIcon size={14} />}
                   </button>
                 </li>
@@ -61,9 +101,15 @@ export function Toolbar() {
             })}
           </ul>
         )}
-        <button className="text-button with-icon" disabled={!dock} onClick={() => dock && resetLayout(dock, project, result)} title="Put the tiles back where they start">
-          <LayoutIcon /> Reset layout
-        </button>
+        {undoLayout ? (
+          <button className="text-button with-icon" onClick={() => { if (dock) dock.fromJSON(undoLayout as never); setUndoLayout(null); }} title="Put the tiles back as they were">
+            <LayoutIcon /> Undo the reset
+          </button>
+        ) : (
+          <button className="text-button with-icon" disabled={!dock} onClick={() => { if (!dock) return; setUndoLayout(dock.toJSON()); resetLayout(dock, project, result); }} title="Put the tiles back where they start (can be undone)">
+            <LayoutIcon /> Reset layout
+          </button>
+        )}
       </div>
       <div className="tool-group">
         <button className="text-button with-icon" onClick={() => viewRef.current?.fit()} disabled={!modelUrl}>
@@ -78,7 +124,7 @@ export function Toolbar() {
             {project.models.map((m) => <option key={m.file} value={m.file}>{m.file}</option>)}
           </select>
         ) : null}
-        <a className={`text-button with-icon${modelUrl ? "" : " disabled"}`} href={modelUrl ?? undefined} download={project.parametric ? `${project.id}-${result?.build.slice(0, 8)}.ifc` : modelFile ?? undefined} aria-disabled={!modelUrl}>
+        <a className={`text-button with-icon${modelUrl ? "" : " disabled"}`} href={modelUrl ?? undefined} download={project.parametric ? (result ? `${project.id}-${result.build.slice(0, 8)}.ifc` : undefined) : modelFile ?? undefined} aria-disabled={!modelUrl}>
           <DownloadIcon /> IFC
         </a>
       </div>

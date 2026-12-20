@@ -31,6 +31,7 @@ export function App() {
   const parametric = !!project?.parametric;
   return (
     <div className="app">
+      <a className="skip-link" href="#workspace" onClick={(e) => { e.preventDefault(); document.getElementById("workspace")?.focus(); }}>Skip to the workspace</a>
       <Rail />
       {tool ? <main className="main"><ToolPage id={tool} /></main> : <main className="main">
         <Header />

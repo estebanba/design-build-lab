@@ -30,8 +30,8 @@ export const ResetIcon = I(<><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.
 export const ViewsIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>);
 /** Reset layout (lucide: layout-dashboard) */
 export const LayoutIcon = I(<><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></>);
-/** Fit to view (lucide: scan) */
-export const FitIcon = I(<><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></>);
+/** Fit to view (lucide: locate-fixed, without the dot: not the four corners of "full screen") */
+export const FitIcon = I(<><circle cx="12" cy="12" r="8" /><path d="M12 2v4" /><path d="M12 18v4" /><path d="M2 12h4" /><path d="M18 12h4" /></>);
 /** Collapse or open the project rail (lucide: panel-left) */
 export const RailIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></>);
 export const CloseIcon = I(<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>);

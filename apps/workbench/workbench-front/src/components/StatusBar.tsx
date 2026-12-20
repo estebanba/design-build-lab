@@ -8,7 +8,7 @@ export function StatusBar() {
   const c = result?.check;
   return (
     <footer className="statusbar">
-      <span className="status-left">
+      <span className="status-left" role="status" aria-live="polite">
         {buildError ? (
           <span className="error" title={buildError}>{buildError}</span>
         ) : project?.parametric ? (

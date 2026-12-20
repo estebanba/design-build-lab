@@ -4,18 +4,18 @@ import { TableView } from "./TableView";
 /** The structural checks of the build, the lab's model check, and the assumptions behind them. */
 export function ChecksPanel() {
   const { result } = useStore();
-  if (!result) return <p className="panel-note">Building</p>;
+  if (!result) return <p className="panel-note">Building…</p>;
   const c = result.check;
   return (
     <div className="panel-scroll checks">
       {result.checks.map((t) => (
         <section key={t.id}>
-          <h3>{t.title}</h3>
+          <h2>{t.title}</h2>
           <TableView table={t} />
         </section>
       ))}
       <section>
-        <h3>Model</h3>
+        <h2>Model</h2>
         <p>
           <span className={`dot ${c.ok ? "ok" : "bad"}`} aria-hidden />
           {c.schema}: {c.issues} validation issues, {c.triangulated} elements triangulated, {c.failed} failed
@@ -25,7 +25,7 @@ export function ChecksPanel() {
       </section>
       {result.notes.length > 0 && (
         <section>
-          <h3>Assumptions to confirm</h3>
+          <h2>Assumptions to confirm</h2>
           <ol>{result.notes.map((n, i) => <li key={i}>{n}</li>)}</ol>
         </section>
       )}

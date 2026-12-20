@@ -20,7 +20,8 @@ export function BonsaiGroup() {
     try {
       say(await f());
     } catch (e) {
-      say(e instanceof ApiError ? e.message : "failed", true);
+      const m = e instanceof ApiError ? e.message : "failed";
+      say(`${m}. Is Blender open with its MCP server started? See Tools, Blender and Bonsai.`, true);
     } finally {
       setBusy(null);
     }
@@ -31,19 +32,26 @@ export function BonsaiGroup() {
   return (
     <div className="tool-group bonsai-group">
       <span className={`dot ${up ? "ok" : ""}`} title={up ? "Blender connected (localhost:9876)" : why} aria-hidden />
+      <span className="sr-only">{up ? "Blender connected" : "Blender not connected"}</span>
       <button className="text-button with-icon" disabled={!up || !model || !!busy} title={why ?? "Open this model in Bonsai (it replaces what Bonsai has open)"}
-        onClick={() => model && run("open", async () => `Opened in Bonsai: ${(await api.blenderOpen(model)).loaded.split("/").pop()}`)}>
+        onClick={() => model && run("open", async () => {
+          // Bonsai has a file open: ask before replacing it (unsaved edits there would be lost)
+          const now = await api.blenderInfo().catch(() => null);
+          if (now?.file && !window.confirm(`Bonsai has ${now.file.split("/").pop()} open. Replace it with this model? Unsaved changes in Bonsai are lost.`)) return "Kept what Bonsai has open";
+          return `Opened in Bonsai: ${(await api.blenderOpen(model)).loaded.split("/").pop()}`;
+        })}>
         <BlenderIcon /> {busy === "open" ? "Opening…" : "Open in Bonsai"}
       </button>
       <button className="text-button with-icon" disabled={!up || !selection.length || !!busy} title={why ?? (selection.length ? "Select the same elements in Bonsai" : "Select something first")}
         onClick={() => run("send", async () => { const r = await api.blenderSelect(selection); return `Bonsai selected ${r.selected} of ${r.asked}`; })}>
-        <SendIcon /> To Bonsai
+        <SendIcon /> {busy === "send" ? "Sending…" : "To Bonsai"}
       </button>
       <button className="text-button with-icon" disabled={!up || !!busy} title={why ?? "Take Bonsai's selection into the app"}
         onClick={() => run("get", async () => { const r = await api.blenderSelection(); select(r.guids); return r.guids.length ? `Took ${r.guids.length} from Bonsai` : "Nothing selected in Bonsai"; })}>
-        <ReceiveIcon /> From Bonsai
+        <ReceiveIcon /> {busy === "get" ? "Reading…" : "From Bonsai"}
       </button>
-      {msg && <span className={`bonsai-msg${msg.bad ? " error" : ""}`} role="status">{msg.text}</span>}
+      {/* mounted always, so screen readers announce what is put in it */}
+      <span className={`bonsai-msg${msg?.bad ? " error" : ""}`} role="status">{msg?.text}</span>
     </div>
   );
 }

@@ -16,6 +16,7 @@ export function ToolPage({ id }: { id: string }) {
   const [cad, setCad] = useState<BlenderStatus | null>(null);
   const [doc, setDoc] = useState<string>("");
   const [info, setInfo] = useState<string>("");
+  const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!t) return;
     api.doc(t.doc).then((md) => setDoc(marked.parse((md.match(t.section)?.[0] ?? md)) as string), () => setDoc("<p>Could not read docs/02_SETUP.md.</p>"));
@@ -40,15 +41,19 @@ export function ToolPage({ id }: { id: string }) {
               ? `Connected: something listens on localhost:${status.port}.`
               : id === "blender"
                 ? "Not connected. Open Blender, then in the 3D view press N, open the MCP tab and press Start MCP Server."
-                : "Not connected. Start CADCraft with: open -a CADCraft --args --control 7979"}
+                : <>Not connected. Start CADCraft with: <code translate="no">open -a CADCraft --args --control 7979</code></>}
           </p>
           <p className="muted">Bridge: {status?.server ?? (id === "blender" ? "mcp-for-blender 2.2.7" : "cadcraft-cli mcp")}. Checked every 5 seconds without sending anything.</p>
           {id === "blender" && (
             <p>
-              <button className="text-button" disabled={!status?.reachable} onClick={() => api.blenderInfo().then(
-                (r) => setInfo(`Blender ${r.blender}; Bonsai ${r.bonsai ?? "not found"}; open in Bonsai: ${r.file ?? "nothing"}`),
-                (e: ApiError) => setInfo(e.message))}>Ask Blender for its versions</button>
-              {info && <span className="muted"> {info}</span>}
+              <button className="text-button outlined" disabled={!status?.reachable || asking} onClick={() => {
+                setAsking(true);
+                api.blenderInfo().then(
+                  (r) => setInfo(`Blender ${r.blender}; Bonsai ${r.bonsai ?? "not found"}; open in Bonsai: ${r.file ?? "nothing"}`),
+                  (e: ApiError) => setInfo(e.message),
+                ).finally(() => setAsking(false));
+              }}>{asking ? "Asking Blender…" : "Ask Blender for its versions"}</button>
+              <span className="muted" role="status"> {info}</span>
             </p>
           )}
         </section>

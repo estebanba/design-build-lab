@@ -86,7 +86,7 @@ const theme: DockviewTheme = { name: "workbench", className: "dockview-theme-lig
  * The dock and its effects live in ProjectDock, keyed by project, so a switch starts from a clean dock. */
 export function Workspace() {
   const { project } = useStore();
-  return <div className="workspace">{project && <ProjectDock key={project.id} project={project} />}</div>;
+  return <div className="workspace" id="workspace" tabIndex={-1} aria-label="Workspace">{project && <ProjectDock key={project.id} project={project} />}</div>;
 }
 
 function ProjectDock({ project }: { project: Project }) {

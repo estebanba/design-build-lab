@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { HelpEntry } from "../types";
 import { Storyboard } from "./Storyboard";
 import { CloseIcon } from "./icons";
@@ -7,22 +7,35 @@ import { CloseIcon } from "./icons";
  * out, why it matters, and this build's numbers. Escape or the × closes it. */
 export function HelpModal({ entry, onClose }: { entry: HelpEntry; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  const close = useRef(onClose);
+  // close the dialog before React removes it: focus outside an open modal is blocked
+  close.current = () => {
+    if (ref.current?.open) ref.current.close();
+    onClose();
+  };
+  // open once; focus starts on the title, so a screen reader reads it and Tab reaches the ×
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
+    heading.current?.focus();
     const onCancel = (e: Event) => {
       e.preventDefault();
-      onClose();
+      close.current();
     };
     d.addEventListener("cancel", onCancel);
-    return () => d.removeEventListener("cancel", onCancel);
-  }, [onClose]);
+    return () => {
+      d.removeEventListener("cancel", onCancel);
+      if (d.open) d.close(); // the opener then takes focus back (HelpTip)
+    };
+  }, []);
   return (
-    <dialog ref={ref} className="help-modal" aria-labelledby="help-title" onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="help-modal" aria-labelledby={titleId} onClick={(e) => e.target === ref.current && close.current()}>
       <div className="help-inner">
         <header className="help-head">
-          <h2 id="help-title">{entry.title}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Close" data-tip="Close (Esc)">
+          <h2 id={titleId} ref={heading} tabIndex={-1}>{entry.title}</h2>
+          <button className="icon-button" onClick={() => close.current()} aria-label="Close" data-tip="Close (Esc)">
             <CloseIcon />
           </button>
         </header>

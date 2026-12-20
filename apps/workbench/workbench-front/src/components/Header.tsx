@@ -13,8 +13,8 @@ export function Header() {
       </div>
       {project?.parametric && result && (
         <div className="summary" role="list" aria-label="Summary of the build">
-          {result.summary.map((s) => (
-            <div key={s.label} role="listitem" className={s.ok === false ? "fails" : undefined}>
+          {result.summary.map((s, i) => (
+            <div key={i} role="listitem" className={s.ok === false ? "fails" : undefined}>
               <HelpTip entry={s.help ? result.help?.[s.help] : undefined}>
                 <span className="sum-label">{s.label}{s.help && result.help?.[s.help] && <span className="help-mark" aria-hidden>?</span>}</span>
                 <span className="sum-value">

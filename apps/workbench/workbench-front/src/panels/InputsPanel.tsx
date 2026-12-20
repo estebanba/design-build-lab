@@ -4,7 +4,17 @@ import { useStore } from "../store";
 import type { Param } from "../types";
 import { ResetIcon } from "../components/icons";
 
-const fmt = (v: number | string) => (typeof v === "number" ? String(Math.round(v * 1000) / 1000) : v);
+const num = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false }); // 2305, as typed
+const fmt = (v: number | string) => (typeof v === "number" ? num.format(v) : v);
+const choiceLabel = (c: string) => c.replace(/x/g, " × ");
+const readClosed = (key: string): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
 
 /** One number input. Keeps what is typed until it is a number, then hands it on (the build follows). */
 function NumberField({ p, value, onChange }: { p: Param; value: number; onChange: (v: number) => void }) {
@@ -20,6 +30,9 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
     <span className={`num-field${out ? " invalid" : ""}`}>
       <input
         id={`in-${p.key}`}
+        name={p.key}
+        autoComplete="off"
+        aria-describedby={[p.unit && `unit-${p.key}`, out && `err-${p.key}`].filter(Boolean).join(" ") || undefined}
         type="number"
         inputMode="decimal"
         step={p.step}
@@ -34,8 +47,8 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
         }}
         onBlur={() => out && setText(fmt(value))}
       />
-      {p.unit && <span className="unit">{p.unit}</span>}
-      {out && <span className="field-error">{out}</span>}
+      {p.unit && <span className="unit" id={`unit-${p.key}`}>{p.unit}</span>}
+      {out && <span className="field-error" id={`err-${p.key}`} role="alert">{out}</span>}
     </span>
   );
 }
@@ -44,14 +57,20 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
 export function InputsPanel() {
   const { description, values, setValue, resetValues, buildError, project } = useStore();
   const closedKey = `workbench.inputs.closed.${project?.id}`;
-  const [closed, setClosed] = useState<string[]>(() => JSON.parse(localStorage.getItem(closedKey) ?? "[]"));
+  const [closed, setClosed] = useState<string[]>(() => readClosed(closedKey));
+  // the panel stays mounted across projects: read the closed groups again for the new one
+  useEffect(() => setClosed(readClosed(closedKey)), [closedKey]);
+  const [moreText, setMoreText] = useState(false);
+  // "Decided values" can be taken back: the values before it, kept until the next change
+  const [undo, setUndo] = useState<typeof values | null>(null);
+  useEffect(() => setUndo(null), [project?.id]);
   const toggle = (g: string) => {
     const next = closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g];
     localStorage.setItem(closedKey, JSON.stringify(next));
     setClosed(next);
   };
   if (!project?.parametric) return <p className="panel-note">This project has no inputs: it is a model only.</p>;
-  if (!description) return <p className="panel-note">Reading the inputs</p>;
+  if (!description) return <p className="panel-note">Reading the inputs…</p>;
   const parts = description.parts ?? [];
   // group keys are "part/group", so the same group name can appear under two sub-projects
   const gkey = (p: { part?: string; group: string }) => `${p.part ?? ""}/${p.group}`;
@@ -60,13 +79,25 @@ export function InputsPanel() {
   const changed = description.params.filter((p) => values[p.key] !== p.default);
   return (
     <div className="inputs">
-      <p className="inputs-lead">{description.summary}</p>
+      <p className={`inputs-lead${moreText ? "" : " clamped"}`}>{description.summary}</p>
+      {description.summary.length > 110 && (
+        <button className="link-button inputs-more" onClick={() => setMoreText(!moreText)} aria-expanded={moreText}>
+          {moreText ? "Less" : "More…"}
+        </button>
+      )}
       {buildError && <p className="banner error" role="alert">{buildError}</p>}
       <div className="inputs-bar">
-        <span>{changed.length ? `${changed.length} changed from the decided design` : "The decided design"}</span>
-        <button className="text-button with-icon" disabled={!changed.length} onClick={resetValues} title={changed.length ? undefined : "Nothing changed"}>
-          <ResetIcon /> Decided values
-        </button>
+        <span role="status">{changed.length ? `${changed.length} changed from the decided design` : "The decided design"}</span>
+        {undo && !changed.length ? (
+          <button className="text-button with-icon" onClick={() => { Object.entries(undo).forEach(([k, v]) => setValue(k, v)); setUndo(null); }}>
+            <ResetIcon /> Undo the reset
+          </button>
+        ) : (
+          <button className="text-button with-icon" disabled={!changed.length} onClick={() => { setUndo({ ...values }); resetValues(); }}
+            title={changed.length ? "Set every input back to the decided design (can be undone)" : "Nothing changed"}>
+            <ResetIcon /> Reset to decided values
+          </button>
+        )}
       </div>
       {groups.map((g, gi) => (
         <div key={g}>
@@ -89,10 +120,10 @@ export function InputsPanel() {
             const isChanged = v !== p.default;
             return (
               <div key={p.key} className={`field${isChanged ? " changed" : ""}`}>
-                <label htmlFor={`in-${p.key}`}>{p.label}</label>
+                <label htmlFor={`in-${p.key}`}>{p.label}{isChanged && <span className="sr-only"> (changed)</span>}</label>
                 {p.type === "choice" ? (
-                  <select id={`in-${p.key}`} value={String(v)} onChange={(e) => setValue(p.key, e.target.value)}>
-                    {p.choices?.map((c) => <option key={c} value={c}>{c.replace("x", " × ")}</option>)}
+                  <select id={`in-${p.key}`} name={p.key} value={String(v)} onChange={(e) => setValue(p.key, e.target.value)}>
+                    {p.choices?.map((c) => <option key={c} value={c}>{choiceLabel(c)}</option>)}
                   </select>
                 ) : (
                   <NumberField p={p} value={Number(v)} onChange={(n) => setValue(p.key, n)} />

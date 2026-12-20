@@ -13,7 +13,7 @@ export function PartsPanel() {
         return (
           <li key={p.id}>
             <label className="part-toggle" title={shown ? "Hide in 3D and drawings" : "Show in 3D and drawings"}>
-              <input type="checkbox" checked={shown} onChange={() => togglePart(p.id)} />
+              <input type="checkbox" checked={shown} onChange={() => togglePart(p.id)} aria-label={`Show ${p.title} in 3D and drawings`} />
             </label>
             <button className={`part-name${shown ? "" : " off"}`} onClick={(e) => select(ids, e.shiftKey || e.metaKey)} title="Select all its elements">
               {p.title}

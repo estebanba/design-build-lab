@@ -38,6 +38,9 @@ export function TableView({ table, caption }: { table: Table; caption?: boolean 
           </tr>
         </thead>
         <tbody>
+          {table.rows.length === 0 && (
+            <tr><td className="empty" colSpan={Math.max(1, table.columns.length)}>No rows in this build</td></tr>
+          )}
           {table.rows.map((r, ri) => {
             const marked = r.ids.length > 0 && r.ids.some((id) => sel.has(id));
             return (
@@ -48,7 +51,15 @@ export function TableView({ table, caption }: { table: Table; caption?: boolean 
                   if ((e.target as Element).closest("a")) return;
                   if (r.ids.length) select(r.ids, e.shiftKey || e.metaKey || e.ctrlKey);
                 }}
-                title={r.ids.length ? `${r.ids.length} element${r.ids.length > 1 ? "s" : ""}: click to select` : undefined}
+                // rows that stand for elements are reachable with Tab; Enter or Space selects (Shift adds)
+                tabIndex={r.ids.length ? 0 : undefined}
+                aria-selected={r.ids.length ? marked : undefined}
+                onKeyDown={(e) => {
+                  if (!r.ids.length || (e.key !== "Enter" && e.key !== " ") || (e.target as Element).closest("a")) return;
+                  e.preventDefault();
+                  select(r.ids, e.shiftKey || e.metaKey || e.ctrlKey);
+                }}
+                title={r.ids.length ? `${r.ids.length} element${r.ids.length > 1 ? "s" : ""}: click or Enter to select` : undefined}
               >
                 {r.cells.map((c, ci) => (
                   <td key={ci} className={numeric[ci] ? "num" : undefined}>

@@ -4,7 +4,7 @@ import { useStore } from "../store";
 /** Every element of the model by class, like a project browser. Click selects, Shift adds; a class
  * heading selects the whole class. */
 export function ElementsPanel() {
-  const { elements, selection, select, setHover } = useStore();
+  const { elements, selection, select, setHover, project, result, modelUrl } = useStore();
   const [q, setQ] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const sel = new Set(selection);
@@ -32,10 +32,13 @@ export function ElementsPanel() {
     else if (top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + el.offsetHeight - box.clientHeight + 8;
   }, [selection]);
 
-  if (!elements.length) return <p className="panel-note">No elements yet</p>;
+  if (!elements.length) {
+    const done = project?.parametric ? !!result : false;
+    return <p className="panel-note">{done ? "This build has no elements" : modelUrl || project?.parametric ? "Loading the elements…" : "This project has no model yet"}</p>;
+  }
   return (
     <div className="elements">
-      <input className="search" type="search" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter the elements" />
+      <input className="search" type="search" name="filter" autoComplete="off" spellCheck={false} placeholder="Filter, e.g. shelf…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter the elements" />
       <div className="panel-scroll elements-list" ref={list}>
         {groups.map(([cls, els]) => (
           <section key={cls}>

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { HelpEntry } from "../types";
 import { HelpModal } from "./HelpModal";
@@ -9,6 +9,8 @@ export function HelpTip({ entry, children }: { entry: HelpEntry | undefined; chi
   const [tip, setTip] = useState(false);
   const [modal, setModal] = useState(false);
   const timer = useRef(0);
+  const target = useRef<HTMLButtonElement>(null);
+  const tipId = useId();
   if (!entry) return <>{children}</>;
   const show = () => {
     window.clearTimeout(timer.current);
@@ -20,17 +22,24 @@ export function HelpTip({ entry, children }: { entry: HelpEntry | undefined; chi
     timer.current = window.setTimeout(() => setTip(false), 200);
   };
   return (
-    <div className="help-anchor" onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}>
-      <button className="help-target" onClick={() => { setTip(false); setModal(true); }} aria-haspopup="dialog" aria-describedby={tip ? `tip-${entry.title}` : undefined}>
+    <div className="help-anchor" onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && tip) {
+          e.preventDefault(); // dismisses the tooltip only (WCAG 1.4.13), the selection stays
+          window.clearTimeout(timer.current);
+          setTip(false);
+        }
+      }}>
+      <button ref={target} className="help-target" onClick={() => { setTip(false); setModal(true); }} aria-haspopup="dialog" aria-describedby={tip ? tipId : undefined}>
         {children}
       </button>
       {tip && (
-        <div className="help-tip" role="tooltip" id={`tip-${entry.title}`} onPointerEnter={show} onPointerLeave={hide}>
+        <div className="help-tip" role="tooltip" id={tipId} onPointerEnter={show} onPointerLeave={hide}>
           <p>{entry.short}</p>
           <button className="link-button" onClick={() => { setTip(false); setModal(true); }}>More…</button>
         </div>
       )}
-      {modal && createPortal(<HelpModal entry={entry} onClose={() => setModal(false)} />, document.body)}
+      {modal && createPortal(<HelpModal entry={entry} onClose={() => { setModal(false); requestAnimationFrame(() => target.current?.focus()); }} />, document.body)}
     </div>
   );
 }

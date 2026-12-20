@@ -1,7 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IDockviewPanelProps } from "dockview-react";
 import { useHover, useStore } from "../store";
-import { FitIcon } from "../components/icons";
 
 type Box = { x: number; y: number; w: number; h: number };
 const parseBox = (s: string | null): Box | null => {
@@ -43,6 +42,9 @@ export function DrawingPanel({ params }: IDockviewPanelProps<{ id: string }>) {
   const moved = useRef(false); // zoomed or panned: keep the view on resize and on rebuilds of the same extent
   const handlers = useRef({ select, setHover });
   handlers.current = { select, setHover };
+  // keyboard: the focused element of the drawing (index into its [data-id] shapes, in reading order)
+  const kfocus = useRef(-1);
+  const [spoken, setSpoken] = useState("");
 
   const svgEl = () => host.current?.querySelector("svg") ?? null;
   const apply = () => {
@@ -100,6 +102,47 @@ export function DrawingPanel({ params }: IDockviewPanelProps<{ id: string }>) {
     });
   };
   useEffect(paint, [selection, hover, drawing?.svg, hiddenParts, partOf]);
+
+  /** The shapes a keyboard can step through: shown, and not the room. Reading order: top to bottom, left to right. */
+  const shapes = () => {
+    const h = host.current;
+    if (!h) return [];
+    const list = [...h.querySelectorAll<SVGGraphicsElement>("[data-id]:not(.mat-wall):not(.part-hidden)")];
+    const at = new Map(list.map((n) => [n, n.getBBox()]));
+    return list.sort((a, b) => {
+      const p = at.get(a)!, q = at.get(b)!;
+      return Math.abs(p.y - q.y) > 20 ? p.y - q.y : p.x - q.x;
+    });
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    const v = view.current;
+    const zoom = (f: number) => {
+      if (!v) return;
+      const cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+      view.current = { x: cx - (v.w * f) / 2, y: cy - (v.h * f) / 2, w: v.w * f, h: v.h * f };
+      moved.current = true;
+      apply();
+    };
+    if (e.key === "+" || e.key === "=") return e.preventDefault(), zoom(0.8);
+    if (e.key === "-" || e.key === "_") return e.preventDefault(), zoom(1.25);
+    if (e.key === "0") return e.preventDefault(), fit();
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    const list = shapes();
+    if (!list.length) return;
+    if (step) {
+      e.preventDefault();
+      host.current?.querySelector(".kfocus")?.classList.remove("kfocus");
+      kfocus.current = (kfocus.current + step + list.length) % list.length;
+      const n = list[kfocus.current];
+      n.classList.add("kfocus");
+      handlers.current.setHover(n.getAttribute("data-id"));
+      setSpoken(n.querySelector("title")?.textContent ?? "");
+    } else if ((e.key === "Enter" || e.key === " ") && kfocus.current >= 0) {
+      e.preventDefault();
+      const n = list[Math.min(kfocus.current, list.length - 1)];
+      handlers.current.select([n.getAttribute("data-id")!], e.shiftKey || e.metaKey || e.ctrlKey);
+    }
+  };
 
   useEffect(() => {
     const h = host.current!;
@@ -178,9 +221,25 @@ export function DrawingPanel({ params }: IDockviewPanelProps<{ id: string }>) {
 
   return (
     <div className="drawing">
-      <div className="drawing-sheet" ref={host} />
+      <div
+        className="drawing-sheet"
+        ref={host}
+        tabIndex={0}
+        role="group"
+        aria-roledescription="drawing"
+        aria-label={`${drawing?.title ?? "Drawing"}. Arrow keys step through the elements, Enter selects (Shift adds); plus and minus zoom, 0 fits.`}
+        onKeyDown={onKey}
+        onBlur={() => {
+          host.current?.querySelector(".kfocus")?.classList.remove("kfocus");
+          kfocus.current = -1;
+          handlers.current.setHover(null);
+        }}
+      />
+      <span className="sr-only" aria-live="polite">{spoken}</span>
       <div className="viewer-tools" role="toolbar" aria-label="Drawing">
-        <button className="tool" onClick={fit} data-tip="Fit (double-click)" aria-label="Fit"><FitIcon /></button>
+        <button className="tool text" onClick={() => onKey({ key: "-", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom out" title="Zoom out (−)">−</button>
+        <button className="tool text" onClick={() => onKey({ key: "+", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom in" title="Zoom in (+)">+</button>
+        <button className="tool text" onClick={fit} title="Fit the drawing (double-click, or 0)">Fit</button>
       </div>
       {!drawing && <p className="viewer-note">{result ? "This build has no such drawing" : "Building…"}</p>}
     </div>

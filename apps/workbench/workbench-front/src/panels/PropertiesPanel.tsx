@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
 import { useStore, type ElementInfo } from "../store";
 
-const mm = (v: number) => String(Math.round(v * 10) / 10);
+const mmFmt = new Intl.NumberFormat("en", { maximumFractionDigits: 1, useGrouping: false }); // 1650, as in the drawings
+const mm = (v: number) => mmFmt.format(v);
+const NB = "\u00a0"; // no line break between a number and its unit
+const eur = new Intl.NumberFormat("en", { style: "currency", currency: "EUR" });
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const date = (s: string) => {
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s : day.format(d);
+};
+const SHOWN = 200;
 
 type Rows = [string, React.ReactNode][];
 
@@ -53,12 +62,15 @@ export function PropertiesPanel() {
         <table className="kv">
           <thead><tr><th colSpan={2} scope="colgroup">Elements</th></tr></thead>
           <tbody>
-            {picked.slice(0, 200).map((e) => (
+            {picked.slice(0, SHOWN).map((e) => (
               <tr key={e.guid}>
                 <th scope="row"><button className="link-button" onClick={() => select([e.guid])}>{e.name}</button></th>
                 <td className="muted">{e.ifc_class}</td>
               </tr>
             ))}
+            {picked.length > SHOWN && (
+              <tr><th scope="row" colSpan={2} className="muted">and {picked.length - SHOWN} more (the class counts above include them)</th></tr>
+            )}
           </tbody>
         </table>
         <button className="text-button" onClick={() => select([])}>Clear the selection</button>
@@ -70,14 +82,14 @@ export function PropertiesPanel() {
   const p = one?.product;
   return (
     <div className="props">
-      <h3>{one?.name ?? info?.["IFC attributes"]?.Name ?? selection[0]}</h3>
+      <h2>{one?.name ?? info?.["IFC attributes"]?.Name ?? selection[0]}</h2>
       {one && (
         <KV title="Element" rows={[
           ["Class", one.ifc_class],
           ["Tag", one.tag ?? ""],
           ["Material", one.material ?? ""],
-          ["Size", shape && one.shapes!.length === 1 ? `${shape.size.map(mm).join(" × ")} mm` : ""],
-          ["At", shape ? `x ${mm(shape.min[0])}, y ${mm(shape.min[1])}, z ${mm(shape.min[2])} mm` : ""],
+          ["Size", shape && one.shapes!.length === 1 ? `${shape.size.map(mm).join(" × ")}${NB}mm` : ""],
+          ["At", shape ? `x${NB}${mm(shape.min[0])}, y${NB}${mm(shape.min[1])}, z${NB}${mm(shape.min[2])}${NB}mm` : ""],
         ]} />
       )}
       {p && (
@@ -85,7 +97,7 @@ export function PropertiesPanel() {
           ["Product", `${p.brand}: ${p.name}`],
           ["Ask for", p.spec],
           ["Where", p.url ? <a href={p.url} target="_blank" rel="noreferrer noopener">{p.supplier}</a> : p.supplier],
-          ["Price", `${p.price == null ? "–" : `${p.price.toFixed(2)} EUR per ${p.unit}`} (${p.price_status}, ${p.price_date})`],
+          ["Price", `${p.price == null ? "–" : `${eur.format(p.price)} per ${p.unit}`} (${p.price_status}, ${date(p.price_date)})`],
         ]} />
       )}
       {info && Object.entries(info).map(([group, props]) => <KV key={group} title={group} rows={Object.entries(props)} />)}

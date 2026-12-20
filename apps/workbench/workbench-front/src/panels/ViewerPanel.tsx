@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useHover, useStore } from "../store";
 import { loadIfc, type LoadedModel } from "../viewer/ifc";
-import { FitIcon } from "../components/icons";
 
 type ViewName = "iso" | "front" | "side" | "top";
 
@@ -49,6 +48,12 @@ export function ViewerPanel() {
     camera.position.set(4, 3, 5);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = false;
+    // keyboard: with the canvas focused, arrows pan (Shift + arrows orbit, three's defaults)
+    renderer.domElement.tabIndex = 0;
+    renderer.domElement.setAttribute("role", "img");
+    renderer.domElement.setAttribute("aria-label", "3D view of the model. Arrow keys pan, Shift and arrows orbit; Fit, Front, Side and Top are above.");
+    controls.listenToKeyEvents(renderer.domElement);
+    controls.keyPanSpeed = 14;
     let frame = 0;
     const render = () => {
       if (frame) return;
@@ -273,17 +278,17 @@ export function ViewerPanel() {
     <div className="viewer">
       <div className="viewer-canvas" ref={host} />
       <div className="viewer-tools" role="toolbar" aria-label="3D view">
-        <button className="tool" onClick={() => setView("iso")} data-tip="Fit (3D)" aria-label="Fit"><FitIcon /></button>
+        <button className="tool text" onClick={() => setView("iso")} title="Fit the model, seen from the corner">Fit</button>
         <button className="tool text" onClick={() => setView("front")}>Front</button>
         <button className="tool text" onClick={() => setView("side")}>Side</button>
         <button className="tool text" onClick={() => setView("top")}>Top</button>
       </div>
       {state !== "ready" && (
-        <p className={`viewer-note${state === "error" ? " error" : ""}`}>
-          {state === "loading" ? "Loading the model" : state === "error" ? error : project?.parametric ? "Building" : "This project has no model yet"}
+        <p className={`viewer-note${state === "error" ? " error" : ""}`} role="status">
+          {state === "loading" ? "Loading the model…" : state === "error" ? error : project?.parametric ? "Building…" : "This project has no model yet"}
         </p>
       )}
-      <p className="viewer-hint">Drag to orbit, right-drag to pan, wheel to zoom. Click selects, Shift adds.</p>
+      <p className="viewer-hint">Drag to orbit, right-drag or arrow keys to pan, wheel to zoom. Click selects, Shift adds.</p>
     </div>
   );
 }
