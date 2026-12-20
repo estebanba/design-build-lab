@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChevronDownIcon } from "../components/icons";
 import { useStore } from "../store";
 import type { Param } from "../types";
 import { ResetIcon } from "../components/icons";
@@ -42,9 +43,20 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
 /** The project's inputs, drawn from its build.py (WORKBENCH["params"]), grouped as there. */
 export function InputsPanel() {
   const { description, values, setValue, resetValues, buildError, project } = useStore();
+  const closedKey = `workbench.inputs.closed.${project?.id}`;
+  const [closed, setClosed] = useState<string[]>(() => JSON.parse(localStorage.getItem(closedKey) ?? "[]"));
+  const toggle = (g: string) => {
+    const next = closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g];
+    localStorage.setItem(closedKey, JSON.stringify(next));
+    setClosed(next);
+  };
   if (!project?.parametric) return <p className="panel-note">This project has no inputs: it is a model only.</p>;
   if (!description) return <p className="panel-note">Reading the inputs</p>;
-  const groups = [...new Set(description.params.map((p) => p.group))];
+  const parts = description.parts ?? [];
+  // group keys are "part/group", so the same group name can appear under two sub-projects
+  const gkey = (p: { part?: string; group: string }) => `${p.part ?? ""}/${p.group}`;
+  const groups = [...new Set(description.params.map(gkey))];
+  const partTitle = (id: string) => parts.find((x) => x.id === id)?.title ?? "";
   const changed = description.params.filter((p) => values[p.key] !== p.default);
   return (
     <div className="inputs">
@@ -56,10 +68,23 @@ export function InputsPanel() {
           <ResetIcon /> Decided values
         </button>
       </div>
-      {groups.map((g) => (
-        <fieldset key={g}>
-          <legend>{g}</legend>
-          {description.params.filter((p) => p.group === g).map((p) => {
+      {groups.map((g, gi) => (
+        <div key={g}>
+        {parts.length > 0 && g.split("/")[0] !== (groups[gi - 1] ?? "").split("/")[0] && (
+          <h3 className="inputs-part">{partTitle(g.split("/")[0])}</h3>
+        )}
+        <fieldset className={closed.includes(g) ? "closed" : undefined}>
+          <legend>
+            <button className="section-toggle" aria-expanded={!closed.includes(g)} onClick={() => toggle(g)}>
+              <span className={`caret${closed.includes(g) ? "" : " open"}`}><ChevronDownIcon size={12} /></span>
+              {g.split("/")[1]}
+              {closed.includes(g) && (() => {
+                const n = description.params.filter((p) => gkey(p) === g && values[p.key] !== p.default).length;
+                return n ? <span className="muted"> · {n} changed</span> : null;
+              })()}
+            </button>
+          </legend>
+          {!closed.includes(g) && description.params.filter((p) => gkey(p) === g).map((p) => {
             const v = values[p.key];
             const isChanged = v !== p.default;
             return (
@@ -83,6 +108,7 @@ export function InputsPanel() {
             );
           })}
         </fieldset>
+        </div>
       ))}
     </div>
   );

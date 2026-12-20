@@ -30,7 +30,7 @@ export function TableView({ table, caption }: { table: Table; caption?: boolean 
         <thead>
           <tr>
             {table.columns.map((c, i) => (
-              <th key={c} className={numeric[i] ? "num" : undefined} scope="col">
+              <th key={i} className={numeric[i] ? "num" : undefined} scope="col">
                 {c}
                 {table.units?.[i] ? <span className="th-unit"> {table.units[i]}</span> : null}
               </th>

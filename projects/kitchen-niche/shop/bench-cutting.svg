@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2620 4260" width="1200" height="1951" font-family="Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="60" y="50" font-size="40" fill="#222">Kitchen niche: bench and corner, cutting plan</text>
+<text x="60" y="120" font-size="26" fill="#444">Sheet 1: 19 x 1250 x 2500 mm, grade B/C, face grain along 2500 (grain →)</text>
+<rect x="60" y="135" width="2500" height="1250" fill="#eee" stroke="#999" stroke-width="3" stroke-dasharray="12 8"/>
+<rect x="65" y="140" width="831" height="762" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="480.5" y="535.7" font-size="42" text-anchor="middle" fill="#3a2a10">B  831 × 762</text>
+<rect x="900" y="140" width="1200" height="450" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1500" y="379.7" font-size="42" text-anchor="middle" fill="#3a2a10">J  1200 × 450</text>
+<rect x="2104" y="140" width="431" height="362" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="2319.5" y="335.7" font-size="42" text-anchor="middle" fill="#3a2a10">N  431 × 362</text>
+<rect x="65" y="906" width="1805" height="431" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="967.5" y="1136.2" font-size="42" text-anchor="middle" fill="#3a2a10">K  1805 × 431</text>
+<rect x="1874" y="906" width="431" height="362" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="2089.5" y="1101.7" font-size="42" text-anchor="middle" fill="#3a2a10">N  431 × 362</text>
+<text x="2549.5" y="529" font-size="22" text-anchor="middle" fill="#777">offcut 21</text>
+<text x="2434.5" y="1129.5" font-size="22" text-anchor="middle" fill="#777">offcut 251</text>
+<text x="1310" y="1373" font-size="28" text-anchor="middle" fill="#777">offcut 2500 × 44</text>
+<text x="60" y="1490" font-size="26" fill="#444">Sheet 2: 19 x 1250 x 2500 mm, grade B/C, face grain along 2500 (grain →)</text>
+<rect x="60" y="1505" width="2500" height="1250" fill="#eee" stroke="#999" stroke-width="3" stroke-dasharray="12 8"/>
+<rect x="65" y="1510" width="1805" height="489" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="967.5" y="1769.2" font-size="42" text-anchor="middle" fill="#3a2a10">S  1805 × 489</text>
+<rect x="1874" y="1510" width="362" height="362" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="2055" y="1705.7" font-size="42" text-anchor="middle" fill="#3a2a10">G  362 × 362</text>
+<rect x="65" y="2003" width="850" height="381" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="490" y="2208.2" font-size="42" text-anchor="middle" fill="#3a2a10">E  850 × 381</text>
+<rect x="919" y="2003" width="850" height="381" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1344" y="2208.2" font-size="42" text-anchor="middle" fill="#3a2a10">E  850 × 381</text>
+<rect x="1773" y="2003" width="362" height="362" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1954" y="2198.7" font-size="42" text-anchor="middle" fill="#3a2a10">H  362 × 362</text>
+<rect x="2139" y="2003" width="400" height="250" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="2339" y="2142.7" font-size="42" text-anchor="middle" fill="#3a2a10">M  400 × 250</text>
+<rect x="65" y="2388" width="1767" height="362" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="948.5" y="2583.7" font-size="42" text-anchor="middle" fill="#3a2a10">Q  1767 × 362</text>
+<rect x="1836" y="2388" width="599.7" height="318" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="2135.85" y="2561.7" font-size="42" text-anchor="middle" fill="#3a2a10">R  599.7 × 318</text>
+<text x="2400" y="1762.5" font-size="22" text-anchor="middle" fill="#777">offcut 320</text>
+<text x="2551.5" y="2201.5" font-size="22" text-anchor="middle" fill="#777">offcut 17</text>
+<text x="2499.85" y="2577" font-size="22" text-anchor="middle" fill="#777">offcut 120</text>
+<text x="60" y="2860" font-size="26" fill="#444">Sheet 3: 19 x 1250 x 2500 mm, grade B/C, face grain along 2500 (grain →)</text>
+<rect x="60" y="2875" width="2500" height="1250" fill="#eee" stroke="#999" stroke-width="3" stroke-dasharray="12 8"/>
+<rect x="65" y="2880" width="831" height="362" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="480.5" y="3075.7" font-size="42" text-anchor="middle" fill="#3a2a10">F  831 × 362</text>
+<rect x="900" y="2880" width="599.7" height="318" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1199.85" y="3053.7" font-size="42" text-anchor="middle" fill="#3a2a10">R  599.7 × 318</text>
+<rect x="1503.7" y="2880" width="599.7" height="318" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1803.55" y="3053.7" font-size="42" text-anchor="middle" fill="#3a2a10">R  599.7 × 318</text>
+<rect x="65" y="3246" width="1200" height="150" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="665" y="3335.7" font-size="42" text-anchor="middle" fill="#3a2a10">L  1200 × 150</text>
+<rect x="1269" y="3246" width="850" height="131" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1694" y="3326.2" font-size="42" text-anchor="middle" fill="#3a2a10">A  850 × 131</text>
+<rect x="65" y="3400" width="850" height="131" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="490" y="3480.2" font-size="42" text-anchor="middle" fill="#3a2a10">A  850 × 131</text>
+<rect x="919" y="3400" width="762" height="112" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="1300" y="3469.72" font-size="39.2" text-anchor="middle" fill="#3a2a10">C  762 × 112</text>
+<rect x="65" y="3535" width="1805" height="60" fill="#e8c98f" stroke="#5a4321" stroke-width="3"/>
+<text x="967.5" y="3572.35" font-size="21" text-anchor="middle" fill="#3a2a10">HS  1805 × 60</text>
+<text x="2333.7" y="3069" font-size="22" text-anchor="middle" fill="#777">offcut 453</text>
+<text x="2341.5" y="3329" font-size="22" text-anchor="middle" fill="#777">offcut 437</text>
+<text x="2122.5" y="3473.5" font-size="22" text-anchor="middle" fill="#777">offcut 875</text>
+<text x="2217" y="3573" font-size="22" text-anchor="middle" fill="#777">offcut 686</text>
+<text x="1310" y="3872" font-size="28" text-anchor="middle" fill="#777">offcut 2500 × 526</text>
+<text x="60" y="4240" font-size="22" fill="#555">Kerf 4 mm, edge trim 5 mm, 36 cuts, waste 33%. Rip the strips first, then crosscut.</text>
+</svg>

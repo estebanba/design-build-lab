@@ -3,24 +3,44 @@ import { useStore, type ElementInfo } from "../store";
 
 const mm = (v: number) => String(Math.round(v * 10) / 10);
 
-/** What is selected: one element in full (from the build and from the IFC's property sets), or a
- * count by class for several. */
+type Rows = [string, React.ReactNode][];
+
+/** A key-value table with its group name as a header row. */
+function KV({ title, rows }: { title: string; rows: Rows }) {
+  const shown = rows.filter(([, v]) => v !== "" && v != null);
+  if (!shown.length) return null;
+  return (
+    <table className="kv">
+      <thead>
+        <tr><th colSpan={2} scope="colgroup">{title}</th></tr>
+      </thead>
+      <tbody>
+        {shown.map(([k, v]) => (
+          <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** What is selected, as key-value tables: one element in full (from the build and from the IFC's
+ * property sets), or a count by class for several. */
 export function PropertiesPanel() {
-  const { selection, elements, select, infoRef, modelUrl } = useStore();
+  const { selection, elements, select, modelInfo } = useStore();
   const [info, setInfo] = useState<ElementInfo | null>(null);
   const one = selection.length === 1 ? elements.find((e) => e.guid === selection[0]) : undefined;
 
   useEffect(() => {
     setInfo(null);
-    if (selection.length !== 1 || !infoRef.current) return;
+    if (selection.length !== 1 || !modelInfo) return;
     let live = true;
-    infoRef.current(selection[0]).then((i) => live && setInfo(i));
+    modelInfo(selection[0]).then((i) => live && setInfo(i), () => live && setInfo(null));
     return () => {
       live = false;
     };
-  }, [selection, modelUrl]);
+  }, [selection, modelInfo]); // a new model (a rebuild) reads again
 
-  if (!selection.length) return <p className="panel-note">Select an element in the 3D view, a drawing or a table.</p>;
+  if (!selection.length) return <p className="panel-note">Select an element in the 3D view, a drawing, a table or the element list.</p>;
 
   if (selection.length > 1) {
     const sel = new Set(selection);
@@ -28,56 +48,47 @@ export function PropertiesPanel() {
     const byClass = new Map<string, number>();
     picked.forEach((e) => byClass.set(e.ifc_class, (byClass.get(e.ifc_class) ?? 0) + 1));
     return (
-      <div className="panel-scroll props">
-        <h3>{selection.length} selected</h3>
-        <dl>{[...byClass].map(([c, n]) => <div key={c}><dt>{c}</dt><dd>{n}</dd></div>)}</dl>
-        <ul className="pick-list">
-          {picked.slice(0, 200).map((e) => (
-            <li key={e.guid}><button className="link-button" onClick={() => select([e.guid])}>{e.name}</button></li>
-          ))}
-        </ul>
+      <div className="props">
+        <KV title={`${selection.length} selected`} rows={[...byClass].map(([c, n]) => [c, n])} />
+        <table className="kv">
+          <thead><tr><th colSpan={2} scope="colgroup">Elements</th></tr></thead>
+          <tbody>
+            {picked.slice(0, 200).map((e) => (
+              <tr key={e.guid}>
+                <th scope="row"><button className="link-button" onClick={() => select([e.guid])}>{e.name}</button></th>
+                <td className="muted">{e.ifc_class}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <button className="text-button" onClick={() => select([])}>Clear the selection</button>
       </div>
     );
   }
 
   const shape = one?.shapes?.[0];
+  const p = one?.product;
   return (
-    <div className="panel-scroll props">
-      <h3>{one?.name ?? info?.Element?.Name ?? selection[0]}</h3>
+    <div className="props">
+      <h3>{one?.name ?? info?.["IFC attributes"]?.Name ?? selection[0]}</h3>
       {one && (
-        <dl>
-          <div><dt>Class</dt><dd>{one.ifc_class}</dd></div>
-          {one.tag && <div><dt>Tag</dt><dd>{one.tag}</dd></div>}
-          {one.material && <div><dt>Material</dt><dd>{one.material}</dd></div>}
-          {shape && one.shapes!.length === 1 && (
-            <div><dt>Size</dt><dd>{shape.size.map(mm).join(" × ")} mm</dd></div>
-          )}
-          {shape && <div><dt>At</dt><dd>x {mm(shape.min[0])}, y {mm(shape.min[1])}, z {mm(shape.min[2])} mm</dd></div>}
-        </dl>
+        <KV title="Element" rows={[
+          ["Class", one.ifc_class],
+          ["Tag", one.tag ?? ""],
+          ["Material", one.material ?? ""],
+          ["Size", shape && one.shapes!.length === 1 ? `${shape.size.map(mm).join(" × ")} mm` : ""],
+          ["At", shape ? `x ${mm(shape.min[0])}, y ${mm(shape.min[1])}, z ${mm(shape.min[2])} mm` : ""],
+        ]} />
       )}
-      {one?.product && (
-        <>
-          <h4>Product</h4>
-          <dl>
-            <div><dt>Product</dt><dd>{one.product.brand}: {one.product.name}</dd></div>
-            <div><dt>Ask for</dt><dd>{one.product.spec}</dd></div>
-            <div><dt>Where</dt><dd>{one.product.url ? <a href={one.product.url} target="_blank" rel="noreferrer noopener">{one.product.supplier}</a> : one.product.supplier}</dd></div>
-            <div><dt>Price</dt><dd>{one.product.price == null ? "–" : `${one.product.price.toFixed(2)} EUR per ${one.product.unit}`} ({one.product.price_status}, {one.product.price_date})</dd></div>
-          </dl>
-        </>
+      {p && (
+        <KV title="Product" rows={[
+          ["Product", `${p.brand}: ${p.name}`],
+          ["Ask for", p.spec],
+          ["Where", p.url ? <a href={p.url} target="_blank" rel="noreferrer noopener">{p.supplier}</a> : p.supplier],
+          ["Price", `${p.price == null ? "–" : `${p.price.toFixed(2)} EUR per ${p.unit}`} (${p.price_status}, ${p.price_date})`],
+        ]} />
       )}
-      {info &&
-        Object.entries(info).map(([group, props]) => {
-          const rows = Object.entries(props).filter(([, v]) => v !== "");
-          if (!rows.length) return null;
-          return (
-            <section key={group}>
-              <h4>{group}</h4>
-              <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            </section>
-          );
-        })}
+      {info && Object.entries(info).map(([group, props]) => <KV key={group} title={group} rows={Object.entries(props)} />)}
     </div>
   );
 }

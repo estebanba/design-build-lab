@@ -13,8 +13,8 @@ Every element, table row and drawing shape carries the element's IFC GlobalId (`
 selection in one view shows in all the others.
 
     uv run python -m lab.workbench list
-    uv run python -m lab.workbench describe niche-shelving
-    uv run python -m lab.workbench build niche-shelving --values '{"shelf_d": 250}' --out /tmp/wb
+    uv run python -m lab.workbench describe kitchen-niche
+    uv run python -m lab.workbench build kitchen-niche --values '{"shelf_d": 250}' --out /tmp/wb
 """
 
 from .drawing import ortho_svg  # noqa: F401

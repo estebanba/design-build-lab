@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DockviewApi } from "dockview-react";
-import { api, ApiError } from "./api";
+import { api, ApiError, type BlenderStatus } from "./api";
 import type { BuildResult, Description, Element, Project, Values } from "./types";
 
 /** Properties of one element read from the IFC (viewer): group name to property to value. */
 export type ElementInfo = Record<string, Record<string, string>>;
 
 export type Theme = "light" | "dark" | "system";
+export type ModelInfo = (guid: string) => Promise<ElementInfo | null>;
 
 interface Store {
   projects: Project[] | null;
@@ -28,16 +29,53 @@ interface Store {
   setModelElements: (els: Element[]) => void;
   selection: string[];
   select: (ids: string[], additive?: boolean) => void;
-  hover: string | null;
+  /** the element under the pointer: read it with useHover(), so a hover change doesn't re-render the app */
   setHover: (id: string | null) => void;
-  infoRef: React.MutableRefObject<((guid: string) => Promise<ElementInfo | null>) | null>;
-  dockRef: React.MutableRefObject<DockviewApi | null>;
+  /** reads one element's properties from the loaded model; null while none is loaded */
+  modelInfo: ModelInfo | null;
+  setModelInfo: (f: ModelInfo | null) => void;
+  /** the workspace's dock, once it is ready */
+  dock: DockviewApi | null;
+  setDock: (api: DockviewApi | null) => void;
   viewRef: React.MutableRefObject<{ fit: () => void } | null>;
   theme: Theme;
   setTheme: (t: Theme) => void;
+  /** the side panels: left (inputs, elements) and right (properties), shown or hidden */
+  sides: { left: boolean; right: boolean };
+  toggleSide: (side: "left" | "right") => void;
+  /** sub-projects hidden in the 3D view and the drawings */
+  hiddenParts: string[];
+  togglePart: (id: string) => void;
+  /** GlobalId to sub-project id */
+  partOf: Map<string, string>;
+  /** a Tools page (#/tools/<id>) instead of a project */
+  tool: string | null;
+  openTool: (id: string | null) => void;
+  /** Blender's MCP add-on server, polled every few seconds */
+  blender: BlenderStatus | null;
 }
 
 const Ctx = createContext<Store | null>(null);
+const HoverCtx = createContext<string | null>(null);
+
+/** Below this window width the rail collapses and Properties starts hidden, so the tiles keep their room. */
+export const NARROW = "(max-width: 1279px)";
+
+/** Whether a media query matches, live. */
+export function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const f = () => setOn(m.matches);
+    f();
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, [query]);
+  return on;
+}
+
+/** The element under the pointer, in its own context: only the views that show it re-render. */
+export const useHover = () => useContext(HoverCtx);
 
 export function useStore(): Store {
   const s = useContext(Ctx);
@@ -65,17 +103,34 @@ const write = (key: string, v: unknown) => {
  * model is loaded; how another tool, such as ids-review, points at elements). */
 const parseHash = () => {
   const [id, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
+  if (id.startsWith("tools/")) return { id: null, tool: id.slice(6), select: [] as string[] };
   const sel = new URLSearchParams(query).get("select");
-  return { id: decodeURIComponent(id) || null, select: sel ? sel.split(",").map((s) => s.trim()).filter(Boolean) : [] };
+  return { id: decodeURIComponent(id) || null, tool: null as string | null, select: sel ? sel.split(",").map((s) => s.trim()).filter(Boolean) : [] };
 };
 const fromHash = () => parseHash().id;
+const NONE: Element[] = [];
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(fromHash() ?? read("workbench.project", null));
+  const [tool, setTool] = useState<string | null>(parseHash().tool);
+  const [blender, setBlender] = useState<BlenderStatus | null>(null);
+  useEffect(() => {
+    let live = true;
+    const poll = () => api.blenderStatus().then((s) => live && setBlender(s), () => live && setBlender(null));
+    poll();
+    const t = window.setInterval(() => document.visibilityState === "visible" && poll(), 5000);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
+  }, []);
   const [description, setDescription] = useState<Description | null>(null);
   const [values, setValues] = useState<Values>({});
+  // the project the description and values were loaded for: on a switch, the render that sees the new
+  // project still holds the old values, which must not be built or saved under the new project's name
+  const [valuesFor, setValuesFor] = useState<string | null>(null);
   const [result, setResult] = useState<BuildResult | null>(null);
   const [building, setBuilding] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
@@ -85,8 +140,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<string[]>([]);
   const [hover, setHover] = useState<string | null>(null);
   const [theme, setThemeState] = useState<Theme>(read("workbench.theme.choice", "system"));
-  const infoRef = useRef<((guid: string) => Promise<ElementInfo | null>) | null>(null);
-  const dockRef = useRef<DockviewApi | null>(null);
+  const [savedSides, setSides] = useState<{ left: boolean; right: boolean }>(read("workbench.sides", { left: true, right: true }));
+  // a narrow window starts with Properties hidden; opening it there is not saved, so the wide layout returns
+  const narrow = useMedia(NARROW);
+  const [narrowRight, setNarrowRight] = useState(false);
+  useEffect(() => setNarrowRight(false), [narrow]);
+  const sides = useMemo(() => (narrow ? { ...savedSides, right: narrowRight } : savedSides), [narrow, savedSides, narrowRight]);
+  const toggleSide = useCallback((side: "left" | "right") => {
+    if (narrow && side === "right") return setNarrowRight((r) => !r);
+    setSides((s) => {
+      const next = { ...s, [side]: !s[side] };
+      write("workbench.sides", next);
+      return next;
+    });
+  }, [narrow]);
+  const [hiddenParts, setHiddenParts] = useState<string[]>([]);
+  const togglePart = useCallback((id: string) => {
+    setHiddenParts((h) => {
+      const next = h.includes(id) ? h.filter((x) => x !== id) : [...h, id];
+      if (projectIdRef.current) write(`workbench.hidden.${projectIdRef.current}`, next);
+      return next;
+    });
+  }, []);
+  const projectIdRef = useRef<string | null>(null);
+  const [modelInfo, setModelInfoState] = useState<ModelInfo | null>(null);
+  const setModelInfo = useCallback((f: ModelInfo | null) => setModelInfoState(() => f), []);
+  const [dock, setDock] = useState<DockviewApi | null>(null);
   const pendingSelect = useRef<string[]>(parseHash().select);
   const viewRef = useRef<{ fit: () => void } | null>(null);
 
@@ -103,8 +182,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onHash = () => {
-      const { id, select } = parseHash();
+      const { id, tool: t, select } = parseHash();
       if (select.length) pendingSelect.current = select;
+      setTool(t);
       if (id) setProjectId(id);
     };
     window.addEventListener("hashchange", onHash);
@@ -114,14 +194,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // opening a project: its inputs (parametric) or its first model (viewer only)
   useEffect(() => {
     setDescription(null);
+    setValuesFor(null);
     setResult(null);
     setBuildError(null);
+    setBuilding(false);
     setSelection([]);
     setHover(null);
     setModelElements([]);
     if (!project) return;
     write("workbench.project", project.id);
-    if (fromHash() !== project.id) history.replaceState(null, "", `#/${project.id}`);
+    projectIdRef.current = project.id;
+    setHiddenParts(read(`workbench.hidden.${project.id}`, []));
+    if (!parseHash().tool && fromHash() !== project.id) history.replaceState(null, "", `#/${project.id}`);
     setModelFileState(read(`workbench.model.${project.id}`, project.models[0]?.file ?? null));
     if (!project.parametric) return;
     let live = true;
@@ -133,6 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const known = Object.fromEntries(Object.entries(saved).filter(([k]) => k in defaults));
         setDescription(d);
         setValues({ ...defaults, ...known });
+        setValuesFor(project.id);
       },
       (e: ApiError) => live && setBuildError(e.message),
     );
@@ -143,7 +228,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // build on every change, 300 ms after the last keystroke; a newer build cancels the older one
   useEffect(() => {
-    if (!project?.parametric || !description) return;
+    if (!project?.parametric || !description || valuesFor !== project.id) return;
     write(`workbench.values.${project.id}`, values);
     const ctl = new AbortController();
     const timer = setTimeout(() => {
@@ -164,11 +249,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       clearTimeout(timer);
       ctl.abort();
+      setBuilding(false); // the next build, if any, sets it again
     };
-  }, [project, description, values, buildTick]);
+  }, [project, description, values, valuesFor, buildTick]);
 
   const openProject = useCallback((id: string) => {
+    setTool(null);
+    if (location.hash.startsWith("#/tools/")) history.pushState(null, "", `#/${id}`);
     if (id !== projectId) setProjectId(id);
+  }, [projectId]);
+  const openTool = useCallback((id: string | null) => {
+    setTool(id);
+    history.pushState(null, "", id ? `#/tools/${id}` : `#/${projectId ?? ""}`);
   }, [projectId]);
 
   const setValue = useCallback((key: string, v: number | string) => setValues((s) => ({ ...s, [key]: v })), []);
@@ -214,7 +306,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     : project && modelFile
       ? api.modelUrl(project.id, modelFile)
       : null;
-  const elements = project?.parametric ? (result?.elements ?? []) : modelElements;
+  const elements = useMemo(
+    () => (project?.parametric ? (result?.elements ?? NONE) : modelElements),
+    [project, result, modelElements],
+  );
+  const partOf = useMemo(() => new Map(elements.filter((e) => e.part).map((e) => [e.guid, e.part as string])), [elements]);
 
   // a selection asked for in the address: applied once the elements are known
   useEffect(() => {
@@ -225,10 +321,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSelection(want.filter((g) => known.has(g)));
   }, [elements]);
 
-  const value: Store = {
+  const value: Store = useMemo(() => ({
     projects, projectsError, project, openProject, description, values, setValue, resetValues, result, building,
-    buildError, rebuild, modelFile, setModelFile, modelUrl, elements, setModelElements, selection, select, hover,
-    setHover, infoRef, dockRef, viewRef, theme, setTheme,
-  };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+    buildError, rebuild, modelFile, setModelFile, modelUrl, elements, setModelElements, selection, select,
+    setHover, modelInfo, setModelInfo, dock, setDock, viewRef, theme, setTheme, sides, toggleSide, hiddenParts,
+    togglePart, partOf, tool, openTool, blender,
+  }), [
+    projects, projectsError, project, openProject, description, values, setValue, resetValues, result, building,
+    buildError, rebuild, modelFile, setModelFile, modelUrl, elements, selection, select, modelInfo, setModelInfo,
+    dock, theme, setTheme, sides, toggleSide, hiddenParts, togglePart, partOf, tool, openTool, blender,
+  ]);
+  return (
+    <Ctx.Provider value={value}>
+      <HoverCtx.Provider value={hover}>{children}</HoverCtx.Provider>
+    </Ctx.Provider>
+  );
 }

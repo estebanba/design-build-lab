@@ -1,6 +1,6 @@
 # workbench: spec
 
-Stand: 2026-12-18. Update this file in the same commit as every change to the app (docs/03_CONVENTIONS.md section 5). Decisions behind it: [01_DECISIONS.md](../../docs/01_DECISIONS.md) section D.
+Stand: 2026-12-19. Update this file in the same commit as every change to the app (docs/03_CONVENTIONS.md section 5). Decisions behind it: [01_DECISIONS.md](../../docs/01_DECISIONS.md) section D.
 
 ## 1. Purpose
 
@@ -11,25 +11,53 @@ One app for the whole lab, not one per project: the same viewer, drawings, table
 One page in a fixed frame the height of the window. Nothing scrolls except the contents of a window.
 
 1. **Rail** (left, 232 px, collapsible to 52 px; remembered): the name "workbench", the projects in two groups, **Parametric** and **Models**, each with its title and the first sentence of its README status line. The current project has a red rule on its left edge. At the foot: theme (light, dark, follow the system) and the version.
-2. **Header**: the project's name (Archivo 760 at 125 % width, as Locus's statement) and its subtitle (the README H1 after the colon). On the right, for a parametric project, the build's summary: checks, sag, bracket droop, cost, board. A failing value is red with a red dot. A thin red line along the top runs while a build is under way.
-3. **Toolbar**, always in this order: Views (menu: every view the project offers, ticked when open; picking one opens it or brings it to the front), Reset layout | Fit 3D, Rebuild (parametric) or the model choice (a model-only project with several IFCs), IFC download | the selection count with × at the right end, only while something is selected.
-4. **Workspace**: windows docked like Revit's (dockview): drag a tab to split, stack or float it; drag the gaps to resize. The arrangement is kept per project in the browser (`workbench.layout.<project>.v1`); Reset layout restores the default:
-   - parametric: Inputs over Properties and Elements (tabs) on the left; 3D in the middle; Elevation, Section A–A and Cutting plan as tabs on the right; Cut list, Shopping list, Positions and Checks as tabs under the 3D view;
-   - model only: Elements over Properties on the left, 3D filling the rest.
+2. **Header**: the project's name (Archivo 760 at 125 % width, as Locus's statement) and its subtitle (the README H1 after the colon). On the right, for a parametric project, the build's summary: checks, sag, bracket droop, cost, board. A failing value is red with a red dot. A thin red line along the top runs while a build is under way. Each summary value with an explanation shows a small "?" and is a button: hover or focus shows a **tooltip** (one or two sentences: what the number means and its limit) with **More…**; More… or a click opens the **help modal** (section 2a).
+3. **Toolbar**, always in this order: the left side panel's switch (Inputs, or Elements for a model) | Views (menu: the workspace views, ticked when open; picking one opens it or brings it to the front), Reset layout | Fit 3D, Rebuild (parametric) or the model choice (a model-only project with several IFCs), IFC download | at the right end the selection count with × (only while something is selected) and the right side panel's switch (Properties). Each switch sits on the side of its panel.
+4. **Body**: three columns.
+   - **Left side panel** (outside the tiles): parametric: "Inputs and elements", collapsible sections: Sub-projects (when the project has them: a checkbox per sub-project shows or hides it in 3D and the drawings, its name selects all its elements, with its element count), Inputs (headed by sub-project, then by group), Elements; model only: the element list. Input groups collapse too (a closed group shows how many of its inputs changed).
+   - **Workspace** in the middle: only the 3D view, the drawings and the tables, as docking windows (dockview): drag a tab to split, stack or float it; drag the gaps to resize. It starts with **two tiles**: the 3D view, and beside it the drawings, the tables, Checks and the project's saved images as tabs (a model-only project: the 3D view, and its images if any). Every tile has a **full-screen** button at the right of its tab bar (or double-click a tab): the tile fills the workspace, the side panels stay; the same button restores the tiles. The arrangement is kept per project in the browser (`workbench.layout.<project>.v2`); Reset layout restores the default.
+   - **Right side panel**: Properties, as key-value tables.
+   - A side panel is hidden with its × or its toolbar switch and then leaves a 30 px strip with its icon and name, which reopens it. Its inner edge drags to resize it (220 to 640 px; double-click: back to the default width). Visibility, widths and closed sections are kept in the browser.
 5. **Status bar**: the build id and the lab's model check (`IFC4: 0 issues, 39 triangulated, 0 failed`), or for a model the file and the number of elements with geometry; on the right the element under the pointer and the selection count. A build error replaces the left side, in red.
 6. **Dev Panel** (development only): Alt+Shift+D opens it on the right, 440 px. Every back-end call, newest first, with status and duration; a click shows the answer's JSON. Quieter than the page.
+7. The frame is pinned to the window (`position: fixed`); nothing inside a panel can scroll the page.
+
+### 2a. Help modal
+
+Opened from a summary value ("?" and the value are a button; hover or focus shows the tooltip sentence with **More…**). From top to bottom: the title and the tooltip's sentence; a **concept storyboard**; then **In one sentence**, **How it works**, **Why it matters**, and beside them **Words** (every technical term explained plainly) and **In this build** (the numbers, with pass/fail dots). Escape, the × or the backdrop closes it. Rendered in a portal at the page root.
+
+The storyboards explain the idea, not the project: five frames, one step each, with a generic example (a slice of shelf on one bracket, a plank between two supports, five parts on one sheet). They're drawn in the manner of an architect's concept diagram (developer, 2026-12-20: "in the style of BIG's diagrams"): plain axonometric blocks in line work, one red accent for what changes, a big step number, one bold word and one sentence per frame. They never repeat what the tiles show (3D, drawings, tables). Engine: `viewer/iso.ts` (isometric SVG: boxes, bent planks, ghosts, arrows, text, sorted back to front, coloured by CSS classes so it follows the theme); content: `viewer/concepts.ts`. Only a few numbers come from the build (the limit, this build's value, the cost shares).
+
+| Help id | Storyboard frames |
+| --- | --- |
+| `checks` | Simplify · Worst load · Calculate · Compare · Redesign |
+| `bracket-droop` (header: "Shelf front drop") | Bracket · Load · Droop · Thickness (8× stiffer when twice as thick) · Limit |
+| `lid` (header: "Lid bend, person") | Span · Bend · Four edges · Grain · Limit |
+| `cost` | Quantities · Round up (72 screws, a pack of 100) · × Price · Certainty · Sum (abstract blocks by kind: board, brackets, fittings, oil, frame) |
+| `board` (header: "Board sheets") | Parts · Sort · Rip · First fit · Offcut |
+
+**Adding one:** give the summary item a `help` id in `build.py`, add the entry to the result's `help` (`title`, `short`, `sections`, `words`, `rows`, `diagram.kind`), and a storyboard for a new kind in `viewer/concepts.ts`.
+
+### 2b. Bonsai link and Tools pages
+
+**Toolbar, group Bonsai** (after the model group): a dot (green when Blender's MCP add-on server answers on localhost:9876, polled every 5 s by a TCP connect that sends nothing), **Open in Bonsai** (loads the model the app shows into Bonsai, `bim.load_project`, replacing what it had open; for a parametric project the current build), **To Bonsai** (selects the app's selection in Bonsai by GlobalId), **From Bonsai** (takes Bonsai's selection into the app). Disabled with the reason while Blender is closed. A short message after each action.
+
+How: the back end runs `uv run python -m lab.blender_mcp`, the lab's client for the same pinned MCP server Claude Code uses (mcp-for-blender 2.2.7, telemetry off, localhost: decisions C1 to C4), with one of four fixed scripts (`src/blender.ts`: info, open, selection, select); paths and GlobalIds are checked and passed as JSON literals. No code from a request reaches Blender. Edits made in Bonsai don't flow back into `build.py` (decision B1); that round trip is open item 1.
+
+**Rail, group Tools:** "Blender and Bonsai" and "CADCraft" (`#/tools/<id>`) open a page instead of a project: live status (with what to do when it's not connected), a flat diagram of how Claude Code, the MCP server, the add-on, Bonsai, the build and the app connect (the app's path in red), the steps for going to Bonsai and back, and the setup notes of `docs/02_SETUP.md` (section 4 or 5) rendered from the file (`GET /api/docs/setup`, read only).
 
 ### Views
 
 | View | What it shows | Selection |
 | --- | --- | --- |
-| Inputs | The project's inputs, grouped as in `build.py`, with units and limits. A changed input has a red dot and a "decided: …" link back. "Decided values" resets all. Typing rebuilds 300 ms after the last change; an out-of-range value is marked and not sent | – |
-| 3D | The IFC via web-ifc and three.js, with thin edges. Drag orbits, right-drag pans, wheel zooms. Fit, Front, Side, Top. The camera stays put between builds of the same project | Click picks, Shift adds, a click on empty space clears; the element under the pointer is tinted |
+| Inputs (left panel) | The project's inputs, grouped as in `build.py`, with units and limits. A changed input has a red dot and a "decided: …" link back. "Decided values" resets all. Typing rebuilds 300 ms after the last change; an out-of-range value is marked and not sent | – |
+| 3D | The IFC via web-ifc and three.js, with thin edges. Drag orbits, right-drag pans, wheel zooms. Fit, Front, Side, Top. The model is fitted to the tile (whichever of its two view angles is narrower) and refitted when the tile changes size, until you move the camera; then the camera stays put, also between builds | Click picks, Shift adds, a click on empty space clears; the element under the pointer is tinted |
 | Drawings | The build's SVGs: front elevation, a section through the first bracket, the cutting plan. Wheel zooms at the pointer, drag pans, double-click fits; the zoom is kept across rebuilds that don't change the sheet's extent | Click picks, Shift adds; pieces on the cutting plan are linked to their shelf |
 | Tables | Cut list, Shopping list (with links to the shops), Positions | A row stands for its elements: click selects them, Shift adds; rows of selected elements are marked |
-| Checks | Shelf sag and bracket checks (pass or fail with the numbers), the lab's model check, the assumptions to confirm | As tables |
-| Properties | One element: class, tag, material, size and position, the product (maker, spec, shop, price and how sure), then every property set read from the IFC. Several: count by class and a list to narrow down | – |
-| Elements | Every element by class, with a filter. A class heading selects the whole class | Click, Shift adds; hover tints it in 3D |
+| Checks | Every check of the build (kitchen niche: shelf sag, bracket, bench lid, each with the rejected or alternative options "for comparison"), the lab's model check, the assumptions to confirm | As tables |
+| Images | A picture or drawing export saved in the project's `images/` or `drawings/`: PDF in the browser's viewer, images fitted to the tile. Tab name: the file name and its type | – |
+| Properties (right panel) | Key-value tables, one per group: Element (class, tag, material, size, position from the build), Product (maker, what to ask for, shop, price and how sure), IFC attributes, then every property set and quantity set read from the IFC. Several selected: count by class and a list to narrow down | – |
+| Elements (left panel) | Every element by class, with a filter. A class heading selects the whole class. A selection made elsewhere scrolls the list (only the list) to it | Click, Shift adds; hover tints it in 3D |
 
 ### Rules
 
@@ -53,24 +81,33 @@ The back end only answers on 127.0.0.1:4200; the front end proxies `/api`.
 | Method and path | Answer |
 | --- | --- |
 | `GET /api/health` | `{ok, service}` |
-| `GET /api/projects` | `{projects: [{id, title, subtitle, status, parametric, models: [{file, bytes}]}]}` from the READMEs and `models/*.ifc` |
+| `GET /api/projects` | `{projects: [{id, title, subtitle, status, parametric, models: [{file, bytes}], images: [{file, folder, bytes}]}]}` from the READMEs, `models/*.ifc` and `images/` + `drawings/` |
 | `GET /api/projects/:id` | The project's `WORKBENCH` (title, summary, params). 422 for a model-only project |
 | `POST /api/projects/:id/build` `{values}` | The build (below) plus `build` (cache key) and `modelUrl`. 422 with `{error}` when the Python refuses the input; 500 with the traceback's last lines when it fails |
 | `GET /api/projects/:id/models/:file` | A project's own IFC |
 | `GET /api/builds/:id/:build/:file` | The IFC of a build made from the app |
+| `GET /api/blender/status` | `{reachable, port, server}`; a TCP connect, nothing sent |
+| `GET /api/blender/info` | Blender and Bonsai versions and the file open in Bonsai (needs Blender) |
+| `POST /api/blender/open` `{project, build?, file}` | Loads that model in Bonsai |
+| `GET /api/blender/selection` | `{guids, file}`: what is selected in Bonsai |
+| `POST /api/blender/select` `{guids}` | Selects those elements in Bonsai: `{selected, asked}` |
+| `GET /api/cadcraft/status` | Is CADCraft's control port (7979) open |
+| `GET /api/docs/:name` | `setup`, `decisions` or `workbench` as Markdown, read only |
+| `GET /api/projects/:id/files/:folder/:file` | A saved picture or drawing export (`folder` is `images` or `drawings`; PNG, JPEG, WebP, SVG, PDF) |
 
 Ids, file names and build keys are checked against patterns; values against `{key: number | short string}` (zod). The cache keeps the last 40 builds per project.
 
 **Build result** (from `workbench()` in `build.py`, plus the model check added by `lab.workbench`):
 
 ```
-elements  [{guid, key, name, ifc_class, tag, material, product, shapes: [{min, size}]}]   mm, project coordinates
+elements  [{guid, key, name, ifc_class, tag, material, product, part, shapes: [{min, size}]}]   mm, project coordinates
+parts     [{id, title}]                 sub-projects, optional
 tables    [{id, title, columns, rows: [{cells, ids, ok, link}], units?}]
 checks    same shape as tables; ok per row
 drawings  [{id, title, svg}]            shapes carry data-id = GlobalId
 summary   [{label, value, ok?}]
 notes     [str]                         assumptions to confirm
-model     "niche-shelving.ifc"          in the build folder
+model     "kitchen-niche.ifc"          in the build folder
 check     {schema, issues, triangulated, failed, ok, messages}   lab.ifc validate + triangulate
 ```
 
@@ -78,7 +115,7 @@ CLI behind it: `uv run python -m lab.workbench list | describe <project> | build
 
 ## 5. Status
 
-Working (verified 2026-12-18 in Chrome, light and dark, with Playwright): project list; niche shelving builds, rebuilds on input changes (depth 300 makes the bracket check fail and the header turns red), all views linked both ways (table row → 3D, elevation and Properties; 3D pick → Properties and the marked check rows); Casa ATO (512 elements), FZK-Haus (82) and the sample apartment (83) open as models with properties from their property sets; `?select=` in the address; layout kept and reset; Dev Panel; production builds of both parts; no console errors.
+Bonsai link verified live 2026-12-20 (Blender 5.2.3, Bonsai 0.9.1): Open in Bonsai about 1 s, the three shelves selected in Bonsai from the app and read back, Bonsai's front view shows the niche unmirrored. Sub-projects of 2026-12-19 verified the same way (kitchen niche with 67 elements, hiding the wall in 3D and drawings, Section B–B, the elevation PDF in a tile, the failing lid check shown red). Layout of 2026-12-19 verified the same way (side panels hidden and shown, full screen and back, picking in 3D scrolls only the element list, no console errors). Working (verified 2026-12-18 in Chrome, light and dark, with Playwright): project list; niche shelving builds, rebuilds on input changes (depth 300 makes the bracket check fail and the header turns red), all views linked both ways (table row → 3D, elevation and Properties; 3D pick → Properties and the marked check rows); Casa ATO (512 elements), FZK-Haus (82) and the sample apartment (83) open as models with properties from their property sets; `?select=` in the address; layout kept and reset; Dev Panel; production builds of both parts; no console errors.
 
 Not built yet: see section 7.
 
@@ -86,6 +123,12 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-20 | Fixes after a UI review (break-ui, emil-design-eng, frontend-ui-engineering, web-design-guidelines; report-only, then these chosen): table names wrap instead of running into the next column; the loading line stops when a build is cancelled; inputs are tied to the project they were loaded for (a switch could save one project's inputs under another's name); Properties reads from the current model only (a closed model answers nothing; a rebuild reads again) and a failed load clears the old model; WebGL context released on unmount; Escape in a menu or the help window no longer clears the selection; a failed first build says so; hover lives in its own context (no app-wide re-render per hover); the dock is state, not a ref read during render. Narrow windows (< 1280 px): the rail collapses and Properties starts hidden, not saved, so the wide layout returns. Drawings with room context fit to the build and its labels (not the whole wall) and refit as the tile resizes until zoomed; text never under 11 px on screen; the sheet title is left out there (the tab names it) |
+| 2026-12-20 | Help redone after review: concept storyboards (five frames, generic example, axonometric line work, one accent) instead of 3D views of the model; plain-language text with a Words glossary; header labels in plain words (Shelf front drop, Lid bend, person, Board sheets). Bonsai link in the toolbar (open the model, selection both ways) through the pinned MCP server; Tools pages for Blender and Bonsai and for CADCraft with live status, a connection diagram and the setup notes |
+| 2026-12-19 | Help on the summary: tooltip with More…, modal with a 3D diagram of the mechanism and the explanation (what, how, why, this build's numbers) for Checks, Bracket droop, Lid under a person, Cost, Board. Content comes from `build.py` (`help`), diagrams from `viewer/diagrams.ts` (three.js with CSS2D labels) |
+| 2026-12-19 | The 3D view showed the kitchen niche mirrored: the model itself was left-handed (fixed in `lab.furniture.ifc`, see lessons); the default and Front views now look from IFC −y (three's +z), the usual front. Project renamed `niche-shelving` → `kitchen-niche` (saved layouts and inputs of the old id are left behind). The corner option is a choice input; new tables "Corner: five options" and "Bench: frame" |
+| 2026-12-19 | Sub-projects and images: the kitchen niche builds shelves, bench and corner, and the wall as context; the left panel lists the sub-projects (show, hide, select), inputs are headed by sub-project, the fit uses only what is shown, the default view looks from the left so the window wall stays behind; saved pictures and drawing exports open as tiles (`/files` route). Layout storage v3 |
+| 2026-12-19 | Layout reworked after review: Inputs and Elements in a left side panel and Properties in a right one, outside the tiles, each hideable to a strip, resizable and with collapsible sections; only 3D, drawings and tables in the workspace, starting as two tiles; full-screen button per tile (and double-click on a tab); properties as key-value tables; input groups collapsible. Fixed: selecting an element scrolled the whole page up (the element list's `scrollIntoView`); the 3D fit cropped the model in narrow tiles and before the tile had its size. Layout storage v2 (old saved layouts are ignored) |
 | 2026-12-18 | First version: back end, front end, `lab.workbench` (CLI, tables, orthographic SVG), the niche shelving's `build.py` refactored into a `Design` object with the workbench interface (shop files unchanged byte for byte, element GlobalIds unchanged) |
 
 ## 7. Open items
@@ -95,9 +138,10 @@ Not built yet: see section 7.
 3. **Drawings for architecture**: plans and sections cut from any IFC (IfcOpenShell's drawing tools or a section in three.js), not only the boxes a furniture build records.
 4. **ids-review link**: ids-review's issues carry GlobalIds; `#/<project>?select=…` already selects them, but its models (Medical-Dental Clinic) live in that repo (`~/GitHub/ids-review/models/`). ids-review prefers a path option (an allow-listed outside folder the back end may serve) to a symlink into this repo, which could be committed by accident (2026-12-18). On its side: `record_issue` gets an `elements` field and the report links each issue to the viewer.
 5. **Save design variants**: name a set of inputs, compare two builds side by side. Today the inputs are kept per browser only.
-6. **More parametric projects**: the base and bench lids of the niche, then Casa ATO once its GlobalIds are stable.
+6. **More parametric projects**: Casa ATO once its GlobalIds are stable. (The niche's base and lids: done 2026-12-19.)
 7. **Web-only later?** Not needed to go online: the same Python can run in the back end's container (Coolify, the `coolify-app` pipeline). Running the Python in the browser (Pyodide with IfcOpenShell's WebAssembly build) is possible later if a no-server version is wanted; the front end would not change because it only sees the JSON.
 8. Split the bundle (web-ifc on demand); test Safari and Firefox.
+9. **Rest of the UI review (2026-12-20)**: keyboard access (table rows, drawing shapes, resize handle, 3D orbit keys, Views menu arrow keys), focus return after the help window, the tooltip's `aria-describedby` id, contrast of input borders and muted text, press feedback on every button, red only for its four meanings (not resize and drag), the Fit icon (reads as full screen), one all-caps label level at most, empty states ("No rows"), plurals, sticky help header. The reviewers' scripts and screenshots were kept outside the repo.
 
 ## 8. Lessons learned
 
@@ -107,3 +151,13 @@ Not built yet: see section 7.
 4. dockview's React bindings are a separate package (`dockview-react`); the `dockview` package is the core only. Keying the whole dock by project avoids disposed-API errors on a switch.
 5. A build cache keyed on inputs alone serves stale drawings after a code change: the key includes the newest modification time of `build.py` and `src/lab/`.
 6. A CSS class shared by two components (`.num` for the input box and numeric table cells) boxed every number in the tables; name component classes by component.
+7. `scrollIntoView` scrolls every scrollable ancestor, `overflow: hidden` ones included, so the whole frame moved on selection. Scroll the list itself, and pin the frame with `position: fixed`.
+8. Fitting a camera with the vertical field of view alone crops the model in a tall, narrow tile: use the narrower of the vertical and the horizontal angle, and refit on resize until the user takes the camera.
+9. A model that looks mirrored is usually left-handed at the source, not a viewer bug: x right, y out of the wall towards you and z up is left-handed. Write right-handed IFC and compare a front view with the drawing.
+10. A component that inherits a parent's descendant selector breaks in surprising ways: the summary's `.summary div` rule turned every div of the help modal (and the label layer of the 3D diagram) into a right-aligned column. Scope with `>` and render modals in a portal.
+11. Deformations of a millimetre are invisible at true scale: draw them exaggerated, say by how much on screen, and let the reader change it.
+12. An explainer must not repeat the workspace: a 3D view of the same model teaches nothing new. Explain the idea with the simplest example and keep the project's numbers to the side.
+13. The Blender link reuses the lab's MCP client and its pinned server rather than speaking the add-on's socket protocol directly: one bridge, one set of security settings, and the app can't send arbitrary code.
+14. Bonsai now installs as a Blender extension (`bl_ext.<repo>.bonsai`): `import bonsai` still works, but there is no `bonsai.__version__`; read the version with `addon_utils.module_bl_info`.
+15. Drawings that include the room fit badly to the sheet: the wall up to the ceiling is most of the area. Fit to what is built, keep text at a readable screen size, and refit on resize until the user zooms.
+16. A hover state in the one app-wide context re-renders every panel on each pointer move; keep fast-changing state in its own context and memoize the store's value.

@@ -61,10 +61,24 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   }
 }
 
+export interface BlenderStatus { reachable: boolean; port: number; server: string }
+
 export const api = {
+  blenderStatus: () => request<BlenderStatus>("GET", "/blender/status"),
+  blenderInfo: () => request<{ blender: string; bonsai: string | null; file: string | null }>("GET", "/blender/info"),
+  blenderOpen: (body: { project: string; build?: string; file: string }) => request<{ loaded: string }>("POST", "/blender/open", body),
+  blenderSelection: () => request<{ guids: string[]; file: string | null }>("GET", "/blender/selection"),
+  blenderSelect: (guids: string[]) => request<{ selected: number; asked: number }>("POST", "/blender/select", { guids }),
+  doc: async (name: string) => {
+    const r = await fetch(`/api/docs/${name}`);
+    if (!r.ok) throw new ApiError(r.status, "doc not found");
+    return r.text();
+  },
   projects: () => request<{ projects: Project[] }>("GET", "/projects").then((r) => r.projects),
   describe: (id: string) => request<Description>("GET", `/projects/${id}`),
   build: (id: string, values: Values, signal?: AbortSignal) =>
     request<BuildResult>("POST", `/projects/${id}/build`, { values }, signal),
   modelUrl: (id: string, file: string) => `/api/projects/${id}/models/${file}`,
+  fileUrl: (id: string, folder: string, file: string) =>
+    `/api/projects/${id}/files/${folder}/${encodeURIComponent(file)}`,
 };

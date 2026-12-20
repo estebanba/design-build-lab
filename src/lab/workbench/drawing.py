@@ -9,8 +9,9 @@ through the classes (`el`, `mat-<key>`, `wall`, `floor`, `dim`, `label`, `title`
 
 from html import escape
 
-FILL = {"board": "#e8c98f", "steel": "#3a3a3c", "anchor": "#9a9aa0"}
-STROKE = {"board": "#5a4321", "steel": "#111111", "anchor": "#555555"}
+FILL = {"board": "#e8c98f", "steel": "#3a3a3c", "anchor": "#9a9aa0", "wall": "#ebe7df"}
+STROKE = {"board": "#5a4321", "steel": "#111111", "anchor": "#555555", "wall": "#b9b2a5"}
+CONTEXT = {"wall"}           # materials drawn first and quietly: the room, not the build
 
 
 def _g(v: float) -> str:
@@ -25,14 +26,15 @@ def ortho_svg(elements: list[dict], view: str, title: str, cut_x: float | None =
     frame = frame or {}
     if view == "front":
         u, v, depth = 0, 2, 1
-        shown = sorted(elements, key=lambda e: max(s["min"][1] + s["size"][1] for s in e["shapes"]))
+        shown = sorted(elements, key=lambda e: (e["material"] not in CONTEXT,
+                                                max(s["min"][1] + s["size"][1] for s in e["shapes"])))
     elif view == "side":
         if cut_x is None:
             raise ValueError("a side section needs cut_x")
         u, v, depth = 1, 2, 0
         shown = [e for e in elements
                  if any(s["min"][0] <= cut_x <= s["min"][0] + s["size"][0] for s in e["shapes"])]
-        shown = sorted(shown, key=lambda e: e["material"] != "board")       # steel and anchors on top
+        shown = sorted(shown, key=lambda e: (e["material"] not in CONTEXT, e["material"] != "board"))
     else:
         raise ValueError(f"unknown view {view!r}")
 
@@ -99,7 +101,7 @@ def ortho_svg(elements: list[dict], view: str, title: str, cut_x: float | None =
 
     # levels: each board's underside, at the right
     for e in shown:
-        if e["material"] != "board" or not e.get("tag"):
+        if e["ifc_class"] != "IfcFurniture" or not e.get("tag"):          # label the shelves only
             continue
         s = e["shapes"][0]
         z = s["min"][2]

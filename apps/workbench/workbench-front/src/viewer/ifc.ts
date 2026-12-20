@@ -110,12 +110,18 @@ export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedM
     }
   });
 
+  let closed = false;
   const info = async (guid: string): Promise<ElementInfo | null> => {
     const id = idOf.get(guid);
-    if (id == null) return null;
+    if (id == null || closed) return null; // a closed model's id may already belong to another model
     const out: ElementInfo = {};
-    const line = ifc.GetLine(modelID, id);
-    out["Element"] = {
+    let line: any;
+    try {
+      line = ifc.GetLine(modelID, id);
+    } catch {
+      return null;
+    }
+    out["IFC attributes"] = {
       Class: elements.find((e) => e.guid === guid)?.ifc_class ?? "",
       Name: str(line?.Name),
       Description: str(line?.Description),
@@ -138,7 +144,7 @@ export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedM
     } catch {
       /* no property sets */
     }
-    return out;
+    return closed ? null : out;
   };
 
   return {
@@ -148,6 +154,7 @@ export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedM
     info,
     edgeMat,
     dispose() {
+      closed = true;
       group.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) o.geometry.dispose();
       });

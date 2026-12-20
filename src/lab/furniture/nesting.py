@@ -104,3 +104,28 @@ def nest(parts: list[Part], kerf: float = 4.0, trim: float = 5.0, min_offcut: fl
             offcuts.append((sheet.length, round(sheet.width - top)))
     waste = 1 - used_area / (len(layouts) * sheet.length * sheet.width)
     return Layout(layouts, kerf, trim, cuts, round(waste, 3), offcuts)
+
+
+@dataclass
+class Bar:
+    stock: float
+    cuts: list[tuple[str, float]] = field(default_factory=list)
+
+    @property
+    def used(self) -> float:
+        return sum(length for _, length in self.cuts)
+
+
+def cut_linear(pieces: list[tuple[str, float]], stock: float, kerf: float = 4.0) -> list[Bar]:
+    """Battens and rails: first-fit decreasing on stock lengths, with a saw kerf per cut."""
+    bars: list[Bar] = []
+    for ref, length in sorted(pieces, key=lambda p: -p[1]):
+        if length > stock:
+            raise ValueError(f"{ref} ({length}) is longer than the stock ({stock})")
+        for b in bars:
+            if b.used + len(b.cuts) * kerf + length <= stock:
+                b.cuts.append((ref, length))
+                break
+        else:
+            bars.append(Bar(stock, [(ref, length)]))
+    return bars

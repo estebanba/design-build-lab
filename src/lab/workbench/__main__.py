@@ -14,6 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 PROJECTS = ROOT / "projects"
+IMAGE_DIRS = ("images", "drawings")              # where a project keeps pictures and drawing exports
+IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf"}
 
 
 def _readme(d: Path) -> tuple[str, str, str]:
@@ -42,8 +44,11 @@ def list_projects() -> list[dict]:
         parametric = build.exists() and "WORKBENCH = " in build.read_text()
         models = [{"file": f.name, "bytes": f.stat().st_size}
                   for f in sorted((d / "models").glob("*.ifc"))] if (d / "models").is_dir() else []
+        images = [{"file": f.name, "folder": sub, "bytes": f.stat().st_size}
+                  for sub in IMAGE_DIRS if (d / sub).is_dir()
+                  for f in sorted((d / sub).iterdir()) if f.is_file() and f.suffix.lower() in IMAGE_TYPES]
         out.append({"id": d.name, "title": title, "subtitle": subtitle, "status": status,
-                    "parametric": parametric, "models": models})
+                    "parametric": parametric, "models": models, "images": images})
     return out
 
 

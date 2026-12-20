@@ -60,6 +60,8 @@ Tested with Blender 5.2.3 LTS, Bonsai 0.9.1 and [mcp-for-blender](https://github
 
 The add-on's socket has no authentication, and connected clients can run any Python inside Blender. Keep it on localhost and stop it when you're not using it.
 
+**From the workbench app** (2026-12-20): the toolbar's Bonsai group opens the app's current model in Bonsai and moves the selection both ways by GlobalId. The app's back end goes through `lab.blender_mcp` (this same pinned server) with four fixed scripts; it never forwards code. Its Tools page "Blender and Bonsai" shows the live status, how the pieces connect, and this section. Details: `apps/workbench/SPEC.md` section 2b.
+
 Gotchas:
 
 1. The default `install-addon` picks the **old 4.3** addons folder. Always pass `--addons-dir` for 5.2.

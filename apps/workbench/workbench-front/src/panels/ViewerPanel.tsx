@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { useStore } from "../store";
+import { useHover, useStore } from "../store";
 import { loadIfc, type LoadedModel } from "../viewer/ifc";
 import { FitIcon } from "../components/icons";
 
@@ -12,7 +12,8 @@ const cssVar = (name: string) => getComputedStyle(document.documentElement).getP
 /** The 3D view: the project's IFC through web-ifc and three.js. Click picks (Shift adds), drag orbits,
  * right-drag pans, wheel zooms. The selection and the pointer's element show in every view. */
 export function ViewerPanel() {
-  const { modelUrl, project, selection, select, hover, setHover, setModelElements, infoRef, viewRef } = useStore();
+  const { modelUrl, project, selection, select, setHover, setModelElements, setModelInfo, viewRef, hiddenParts, partOf } = useStore();
+  const hover = useHover();
   const host = useRef<HTMLDivElement>(null);
   const three = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls;
@@ -20,6 +21,8 @@ export function ViewerPanel() {
   } | null>(null);
   const model = useRef<LoadedModel | null>(null);
   const fitted = useRef<string | null>(null); // the project the camera was last fitted for
+  const moved = useRef(false); // the user moved the camera: stop fitting on resize
+  const fitNow = useRef<() => void>(() => {});
   const [state, setState] = useState<"empty" | "loading" | "ready" | "error">("empty");
   const [error, setError] = useState("");
   const marks = useRef({
@@ -55,12 +58,14 @@ export function ViewerPanel() {
       });
     };
     controls.addEventListener("change", render);
+    controls.addEventListener("start", () => (moved.current = true));
     const ro = new ResizeObserver(() => {
       const { width, height } = el.getBoundingClientRect();
       if (width < 2 || height < 2) return;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      if (!moved.current) fitNow.current(); // the tile settled or was resized: keep the model in view
       render();
     });
     ro.observe(el);
@@ -76,7 +81,7 @@ export function ViewerPanel() {
       const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       const rc = three.current!.raycaster;
       rc.setFromCamera(p, camera);
-      const hit = rc.intersectObject(m.group, true).find((h) => (h.object as THREE.Mesh).userData?.guid);
+      const hit = rc.intersectObject(m.group, true).find((h) => h.object.visible && (h.object as THREE.Mesh).userData?.guid);
       return hit ? (hit.object.userData.guid as string) : null;
     };
     const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
@@ -111,6 +116,10 @@ export function ViewerPanel() {
       c.removeEventListener("pointerleave", onLeave);
       controls.dispose();
       renderer.dispose();
+      renderer.forceContextLoss(); // free the WebGL context now: each project switch makes a new one
+      marks.current.selMat.dispose();
+      marks.current.hovMat.dispose();
+      setModelInfo(null);
       model.current?.dispose();
       model.current = null;
       el.removeChild(c);
@@ -123,18 +132,24 @@ export function ViewerPanel() {
     const m = model.current;
     if (!t || !m) return;
     m.group.updateMatrixWorld(true); // the meshes' placements are not applied until the first render
-    const box = new THREE.Box3().setFromObject(m.group);
+    const box = new THREE.Box3(); // what is shown: hidden sub-projects don't count
+    m.group.children.forEach((o) => o.visible && box.expandByObject(o));
+    if (box.isEmpty()) box.setFromObject(m.group);
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3()).length() || 1;
     const dir = {
-      // web-ifc turns IFC's z-up into three's y-up: IFC +y (out of the wall, into the room) is three's -z
-      iso: new THREE.Vector3(0.9, 0.7, -1.1),
-      front: new THREE.Vector3(0, 0, -1),
+      // web-ifc turns IFC's z-up into three's y-up (x, z, -y); IFC models face -y (the lab writes the room
+      // towards -y, as is usual for a front view), so the front is three's +z
+      iso: new THREE.Vector3(-0.8, 0.6, 1.2), // from the left, in front: walls on the right stay behind
+      front: new THREE.Vector3(0, 0, 1),
       side: new THREE.Vector3(1, 0, 0),
       top: new THREE.Vector3(0, 1, 0.0001),
     }[view].normalize();
-    const dist = size / (2 * Math.tan((t.camera.fov * Math.PI) / 360)) * 0.9;
+    // the model's bounding sphere must fit the narrower of the two view angles (tall tiles are narrow)
+    const vHalf = (t.camera.fov * Math.PI) / 360;
+    const hHalf = Math.atan(Math.tan(vHalf) * t.camera.aspect);
+    const dist = (size / 2) / Math.sin(Math.min(vHalf, hHalf)) * 1.02;
     t.camera.position.copy(center).addScaledVector(dir, dist);
     t.camera.near = dist / 200;
     t.camera.far = dist * 50;
@@ -144,6 +159,7 @@ export function ViewerPanel() {
     t.render();
   };
 
+  fitNow.current = () => setView("iso");
   useEffect(() => {
     viewRef.current = { fit: () => setView("iso") };
     return () => {
@@ -181,6 +197,19 @@ export function ViewerPanel() {
     };
   }, []);
 
+  // sub-projects hidden in the left panel: their meshes are not drawn and can't be picked
+  const visibility = () => {
+    const m = model.current;
+    if (!m) return;
+    const hidden = new Set(hiddenParts);
+    m.meshes.forEach((list, guid) => {
+      const v = !hidden.has(partOf.get(guid) ?? "");
+      for (const mesh of list) mesh.visible = v;
+    });
+    three.current?.render();
+  };
+  useEffect(visibility, [hiddenParts, partOf]);
+
   useEffect(() => {
     sel.current = new Set(selection);
     hov.current = hover;
@@ -191,7 +220,17 @@ export function ViewerPanel() {
   useEffect(() => {
     const t = three.current;
     if (!t) return;
+    // drop the shown model: nothing to show, or what replaces it failed to load
+    const drop = () => {
+      setModelInfo(null);
+      if (!model.current) return;
+      t.scene.remove(model.current.group);
+      model.current.dispose();
+      model.current = null;
+      t.render();
+    };
     if (!modelUrl) {
+      drop();
       setState("empty");
       return;
     }
@@ -209,17 +248,20 @@ export function ViewerPanel() {
         }
         model.current = m;
         t.scene.add(m.group);
-        infoRef.current = m.info;
+        setModelInfo(m.info);
         if (!project?.parametric) setModelElements(m.elements);
+        visibility();
         setState("ready");
         if (fitted.current !== project?.id) {
           fitted.current = project?.id ?? null;
+          moved.current = false;
           setView("iso");
         }
         paint();
       },
       (e: Error) => {
         if (e.name === "AbortError") return;
+        drop();
         setError(e.message);
         setState("error");
       },

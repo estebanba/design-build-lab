@@ -1,0 +1,17 @@
+Ref,Part,Qty,Length (grain),Width,Thick,Material,Edges,Notes
+A,Bay side,2,850,131,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+B,Bay back,1,831,762,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+C,Bay bottom,1,762,112,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+E,Tower side,2,850,381,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+F,Tower back,1,831,362,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+G,Tower bottom,1,362,362,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+H,Tower shelf,1,362,362,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",on show: front edge
+HS,Hinge strip (fixed),1,1805,60,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",on show: front edge
+J,"Front, bay and tower",1,1200,450,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",on show: top edge: the 450 line
+K,"Front, bench",1,1805,431,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled","on show: top edge, right end"
+L,Counter,1,1200,150,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled","on show: front edge, right end"
+M,Counter infill,1,400,250,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",on show: right end
+N,Bench end,2,431,362,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",on show: right end: all edges
+Q,Bench bottom,1,1767,362,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",
+R,Bench lid,3,599.7,318,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled","on show: front edge on show: sanded round (r 3), oiled; finger grip routed underneath"
+S,Back blade,1,1805,489,19,"3-Schichtplatte Fichte, unbehandelt 19 mm","sanded, arrises broken, oiled",on show: top edge: the 869 line

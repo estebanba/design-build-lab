@@ -129,7 +129,7 @@ A fresh session replaces the open project. Before loading, check `IfcStore.histo
 3. **Drawing conventions.** Agree on the `ROOM` / `FURN` / `DOOR` layers, named blocks and room-name text (see above). They would replace `NOT_WALL`, `FURNITURE` and `ROOM_SEEDS`, so new drawings need no per-handle tables.
 4. **Furniture guesses.** Confirm the items marked "?": the L-shape in bedroom 1, the 150×800 item ("radiator?"), the 700×1600 and 1600×700 units in the main bedroom, and the 2700×2000 "bed with side tables".
 5. **Room-outline-only drawings.** Build thin wall shells outward from closed `ROOM` outlines, for drawings without walls.
-6. **What line `56D` is.** The script reads it as the front edge of a 600 mm counter. But the kitchen in the real flat has a stepped wall with a shallow niche and furniture only 150–400 mm deep (see [niche-shelving](../niche-shelving/README.md)), and the plan shows neither the step nor the niche. Find out whether the plan is out of date or `56D` is something else. Then fix the counter in `FURNITURE` and update the plan.
+6. **What line `56D` is.** The script reads it as the front edge of a 600 mm counter. But the kitchen in the real flat has a stepped wall with a shallow niche and furniture only 150–400 mm deep (see [kitchen-niche](../kitchen-niche/README.md)), and the plan shows neither the step nor the niche. Find out whether the plan is out of date or `56D` is something else. Then fix the counter in `FURNITURE` and update the plan.
 7. **The CADCraft questions below:** handles, dimensions and the updater.
 
 ## Open questions

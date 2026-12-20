@@ -109,3 +109,95 @@ ZUSCHNITT_CUT = Product(
     supplier="toom Baumarkt",
     notes="Some stores include a few cuts for free; others charge per cut.",
 )
+
+# ---------------------------------------------------------------- lids and carcasses (looked up 2026-12-19)
+D2 = "2026-12-19"
+
+STANGENSCHARNIER_32x600 = Product(
+    key="stangenscharnier-32x600",
+    name="Stangenscharnier (piano hinge), vermessingt",
+    brand="Hornbach (also Hettich 600 x 32 at OBI, Suki at Bauhaus)",
+    spec="32 x 600 mm, steel, brass-plated; nickel-plated and black also stocked",
+    unit="piece", price=3.35, price_status="listed", price_date=D2,
+    supplier="Hornbach",
+    url="https://www.hornbach.de/s/Stangenscharnier",
+    notes="One full-length hinge per lid along its back edge, screwed to the lid and to a ledger behind it. "
+          "Price read off Hornbach's search listing (brass-plated); check the store.",
+)
+
+LID_STAY_SOFTCLOSE = Product(
+    key="lid-stay-softclose",
+    name="Deckelstütze mit Soft-Close (lid stay that lowers slowly, toy-chest type)",
+    brand="e.g. Sugatsune SDS-C100 soft-down stay, or a Häfele / Hettich lid stay with damper",
+    spec="rated for the lid's torque (see the bench checks), holds the lid open at any angle and lets it "
+         "down slowly: no slamming on small fingers",
+    unit="piece", price=15.00, price_status="estimate", price_date=D2,
+    supplier="Häfele / Sugatsune dealers, online",
+    url="https://www.sugatsune.com/",
+    notes="Required: a small child uses the bench. No shop listing with a reliable price was found; "
+          "toy-chest stays sell online for about 8-30 EUR. Choose by torque rating, not by price.",
+)
+
+SPAX_SENK_4x50 = Product(
+    key="spax-senk-4x50",
+    name="SPAX Senkkopf (countersunk), T-STAR plus, Vollgewinde",
+    brand="SPAX",
+    spec="4.0 x 50 mm, WIROX; pre-drill 2.5 mm and countersink in 19 mm board",
+    unit="pack of 100", price=9.50, price_status="estimate", price_date=D2, pack=100,
+    supplier="toom / Hornbach",
+    notes="Carcass joints, screwed through the face; plug or fill the heads on show.",
+)
+
+# ---------------------------------------------------------------- frames and corner fittings (looked up 2026-12-19)
+KANTHOLZ_44x44_2500 = Product(
+    key="kantholz-44x44-2500",
+    name="Kantholz Fichte, gehobelt (planed spruce batten)",
+    brand="Konsta (Hornbach), or the store's own",
+    spec="44 x 44 x 2500 mm, planed all round, dry (KD)",
+    unit="piece 2.5 m", price=7.50, price_status="estimate", price_date=D2,
+    supplier="Hornbach / toom / OBI",
+    url="https://www.hornbach.de/s/Rahmenholz",
+    notes="Hornbach lists the 2500 x 44 x 44 planed batten without a price in its search; price is our estimate. "
+          "Pick straight lengths without large knots.",
+)
+
+HETTICH_VOLLAUSZUG_350 = Product(
+    key="hettich-vollauszug-350",
+    name="Kugel-Vollauszug mit Anschlagdämpfung (full-extension ball-bearing runners, soft stop)",
+    brand="Hettich",
+    spec="350 mm, side mounting, 12.7 mm installation width per side, about 35 kg, pair",
+    unit="pair", price=30.00, price_status="estimate", price_date=D2,
+    supplier="Hornbach / OBI / online",
+    url="https://www.hornbach.ch/de/p/hettich-schubladenschiene-vollauszug-350-mm-mit-anschlagdaempfung-chromatiert-9126920-2-stueck/8663042/",
+    notes="Hornbach Switzerland lists the pair at 49 CHF; single runners sell online for about 14-28 EUR. Estimate.",
+)
+
+BLUM_CLIPTOP_110 = Product(
+    key="blum-cliptop-blumotion-110",
+    name="CLIP top BLUMOTION Topfscharnier 110°, with mounting plate",
+    brand="Blum",
+    spec="71B3550 (full overlay) or as Blum's configurator says for a 19 mm door; 35 mm cup, 2 per door up to 900 high",
+    unit="piece", price=9.00, price_status="estimate", price_date=D2,
+    supplier="Hornbach / online",
+    url="https://www.blum.com/de/de/produkte/scharniersysteme/clip-top-blumotion/uebersicht/",
+    notes="Integrated soft close. eBay lists the 71B3690 at about 7 EUR; plus about 2 EUR for the plate. Estimate.",
+)
+
+SHELF_PINS_5 = Product(
+    key="shelf-pins-5mm",
+    name="Bodenträger (shelf supports), 5 mm pin",
+    brand="Hettich / store brand",
+    spec="5 mm, steel, pack of 20; drill 5 mm rows at 32 mm",
+    unit="pack of 20", price=3.50, price_status="estimate", price_date=D2, pack=20,
+    supplier="toom / Hornbach",
+)
+
+BUMPERS = Product(
+    key="bumpers-self-adhesive",
+    name="Anschlagpuffer, selbstklebend (self-adhesive bumpers)",
+    brand="store brand",
+    spec="10 mm, transparent, pack of 20",
+    unit="pack of 20", price=3.00, price_status="estimate", price_date=D2, pack=20,
+    supplier="toom / Hornbach",
+    notes="Under each lid on the frame: quiet closing, a small air gap.",
+)

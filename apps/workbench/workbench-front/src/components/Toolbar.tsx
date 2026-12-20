@@ -1,21 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store";
 import { resetLayout, showView, viewsFor } from "./Workspace";
+import { BonsaiGroup } from "./BonsaiGroup";
 import {
-  CheckIcon, ChecksIcon, ChevronDownIcon, CloseIcon, DownloadIcon, DrawingIcon, ElementsIcon, FitIcon, InputsIcon,
-  LayoutIcon, ModelIcon, PropertiesIcon, RebuildIcon, TableIcon, ViewsIcon,
+  CheckIcon, ChecksIcon, ChevronDownIcon, CloseIcon, DownloadIcon, DrawingIcon, FitIcon, LayoutIcon, ModelIcon,
+  ImageIcon, RebuildIcon, SideLeftIcon, SideRightIcon, TableIcon, ViewsIcon,
 } from "./icons";
 
-const ICON = {
-  inputs: InputsIcon, viewer: ModelIcon, drawing: DrawingIcon, table: TableIcon, checks: ChecksIcon,
-  properties: PropertiesIcon, elements: ElementsIcon,
-} as const;
+const ICON = { viewer: ModelIcon, drawing: DrawingIcon, table: TableIcon, checks: ChecksIcon, image: ImageIcon } as const;
 
 /** The project's toolbar, always in the same order: views, layout, build, model, and the selection at the right end. */
 export function Toolbar() {
-  const { project, result, building, rebuild, dockRef, viewRef, modelUrl, selection, select, modelFile, setModelFile } = useStore();
+  const { project, result, building, rebuild, dock, viewRef, modelUrl, selection, select, modelFile, setModelFile, sides, toggleSide } = useStore();
   const [menu, setMenu] = useState(false);
-  const [, force] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const views = viewsFor(project, result);
 
@@ -24,7 +21,11 @@ export function Toolbar() {
     const close = (e: MouseEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setMenu(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // closes the menu only, keeps the selection
+      setMenu(false);
+    };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", esc);
     return () => {
@@ -34,11 +35,15 @@ export function Toolbar() {
   }, [menu]);
 
   if (!project) return <div className="toolbar" />;
-  const dock = dockRef.current;
   return (
     <div className="toolbar" role="toolbar" aria-label="Project">
+      <div className="tool-group">
+        <button className={`text-button with-icon toggle${sides.left ? " on" : ""}`} aria-pressed={sides.left} onClick={() => toggleSide("left")}>
+          <SideLeftIcon /> {project.parametric ? "Inputs" : "Elements"}
+        </button>
+      </div>
       <div className="tool-group" ref={menuRef}>
-        <button className="text-button with-icon" aria-haspopup="menu" aria-expanded={menu} onClick={() => { force((n) => n + 1); setMenu(!menu); }}>
+        <button className="text-button with-icon" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <ViewsIcon /> Views <ChevronDownIcon size={14} />
         </button>
         {menu && dock && (
@@ -56,7 +61,7 @@ export function Toolbar() {
             })}
           </ul>
         )}
-        <button className="text-button with-icon" disabled={!dock} onClick={() => dock && resetLayout(dock, project, result)} title="Put every view back where it starts">
+        <button className="text-button with-icon" disabled={!dock} onClick={() => dock && resetLayout(dock, project, result)} title="Put the tiles back where they start">
           <LayoutIcon /> Reset layout
         </button>
       </div>
@@ -77,14 +82,20 @@ export function Toolbar() {
           <DownloadIcon /> IFC
         </a>
       </div>
-      {selection.length > 0 && (
-        <div className="tool-group selection-chip">
-          <span>{selection.length} selected</span>
-          <button className="icon-button small" onClick={() => select([])} aria-label="Clear the selection" data-tip="Clear the selection (Esc)">
-            <CloseIcon size={14} />
-          </button>
-        </div>
-      )}
+      <BonsaiGroup />
+      <div className="tool-end">
+        {selection.length > 0 && (
+          <div className="selection-chip">
+            <span>{selection.length} selected</span>
+            <button className="icon-button small" onClick={() => select([])} aria-label="Clear the selection" data-tip="Clear the selection (Esc)">
+              <CloseIcon size={14} />
+            </button>
+          </div>
+        )}
+        <button className={`text-button with-icon toggle${sides.right ? " on" : ""}`} aria-pressed={sides.right} onClick={() => toggleSide("right")}>
+          <SideRightIcon /> Properties
+        </button>
+      </div>
     </div>
   );
 }

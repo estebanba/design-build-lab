@@ -4,85 +4,68 @@ import { useStore } from "../store";
 import type { BuildResult, Project } from "../types";
 import { ChecksPanel } from "../panels/ChecksPanel";
 import { DrawingPanel } from "../panels/DrawingPanel";
-import { ElementsPanel } from "../panels/ElementsPanel";
-import { InputsPanel } from "../panels/InputsPanel";
-import { PropertiesPanel } from "../panels/PropertiesPanel";
 import { TablePanel } from "../panels/TablePanel";
 import { ViewerPanel } from "../panels/ViewerPanel";
+import { ImagePanel } from "../panels/ImagePanel";
+import { MaximizeAction } from "./MaximizeAction";
 
 const components: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>> = {
-  inputs: InputsPanel,
   viewer: ViewerPanel,
   drawing: DrawingPanel,
   table: TablePanel,
   checks: ChecksPanel,
-  properties: PropertiesPanel,
-  elements: ElementsPanel,
+  image: ImagePanel,
 };
 
-export type ViewKind = "inputs" | "viewer" | "drawing" | "table" | "checks" | "properties" | "elements";
+/** The views of the tiled workspace. Inputs, Elements and Properties live in the side panels instead. */
+export type ViewKind = "viewer" | "drawing" | "table" | "checks" | "image";
 export interface ViewDef {
   id: string;
   title: string;
   component: ViewKind;
-  params?: { id: string };
+  params?: { id: string; folder?: string; file?: string };
 }
 
-/** The views a project offers: every project has the 3D view, Elements and Properties; a parametric
- * one adds Inputs, its drawings, its tables and Checks. */
+/** The views a project offers in the workspace: every project has the 3D view; a parametric one adds its
+ * drawings, its tables and Checks. */
 export function viewsFor(project: Project | null, result: BuildResult | null): ViewDef[] {
   if (!project) return [];
-  const base: ViewDef[] = [
-    { id: "viewer", title: "3D", component: "viewer" },
-    { id: "elements", title: "Elements", component: "elements" },
-    { id: "properties", title: "Properties", component: "properties" },
-  ];
-  if (!project.parametric) return base;
+  const viewer: ViewDef = { id: "viewer", title: "3D", component: "viewer" };
+  const images = (project.images ?? []).map((im): ViewDef => ({
+    id: `image:${im.folder}/${im.file}`,
+    title: `${im.file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")} · ${im.file.split(".").pop()!.toUpperCase()}`,
+    component: "image",
+    params: { id: im.file, folder: im.folder, file: im.file },
+  }));
+  if (!project.parametric) return [viewer, ...images];
   return [
-    { id: "inputs", title: "Inputs", component: "inputs" },
-    ...base,
+    viewer,
     ...(result?.drawings ?? []).map((d): ViewDef => ({ id: `drawing:${d.id}`, title: d.title, component: "drawing", params: { id: d.id } })),
     ...(result?.tables ?? []).map((t): ViewDef => ({ id: `table:${t.id}`, title: t.title, component: "table", params: { id: t.id } })),
     { id: "checks", title: "Checks", component: "checks" },
+    ...images,
   ];
 }
 
 const add = (api: DockviewApi, v: ViewDef, position?: Parameters<DockviewApi["addPanel"]>[0]["position"], size?: { initialWidth?: number; initialHeight?: number }) =>
   api.addPanel({ id: v.id, component: v.component, title: v.title, params: v.params, position, ...size });
 
-/** Revit-like default: Inputs over Properties and Elements on the left, 3D in the middle, the drawings
- * as tabs on the right, the tables and Checks as tabs under the 3D view. */
+/** Two tiles to start with: the 3D view, and beside it the drawings, tables and Checks as tabs.
+ * Drag a tab to split further; the full-screen button in a tile's tab bar fills the workspace with it. */
 export function defaultLayout(api: DockviewApi, views: ViewDef[]) {
   api.clear();
-  const get = (id: string) => views.find((v) => v.id === id);
-  const viewer = add(api, get("viewer")!);
-  const inputs = get("inputs");
-  let left;
-  if (inputs) {
-    left = add(api, inputs, { referencePanel: viewer, direction: "left" }, { initialWidth: 310 });
-    const props = add(api, get("properties")!, { referencePanel: left, direction: "below" }, { initialHeight: 300 });
-    add(api, get("elements")!, { referencePanel: props, direction: "within" });
-    props.api.setActive();
-  } else {
-    left = add(api, get("elements")!, { referencePanel: viewer, direction: "left" }, { initialWidth: 300 });
-    add(api, get("properties")!, { referencePanel: left, direction: "below" }, { initialHeight: 320 });
-  }
-  const drawings = views.filter((v) => v.component === "drawing");
-  if (drawings.length) {
-    const first = add(api, drawings[0], { referencePanel: viewer, direction: "right" }, { initialWidth: 520 });
-    drawings.slice(1).forEach((d) => add(api, d, { referencePanel: first, direction: "within" }));
+  const [viewer, ...rest] = views;
+  const v = add(api, viewer);
+  if (rest.length) {
+    const width = api.width ? Math.round(api.width * 0.48) : 560;
+    const first = add(api, rest[0], { referencePanel: v, direction: "right" }, { initialWidth: width });
+    rest.slice(1).forEach((r) => add(api, r, { referencePanel: first, direction: "within" }));
     first.api.setActive();
   }
-  const tables = views.filter((v) => v.component === "table" || v.component === "checks");
-  if (tables.length) {
-    const first = add(api, tables[0], { referencePanel: viewer, direction: "below" }, { initialHeight: 250 });
-    tables.slice(1).forEach((t) => add(api, t, { referencePanel: first, direction: "within" }));
-    first.api.setActive();
-  }
-  viewer.api.setActive();
+  v.api.setActive();
 }
 
-const LAYOUT_VERSION = 1;
+const LAYOUT_VERSION = 3; // 2: inputs, elements and properties in the side panels; 3: sub-projects and images
 const layoutKey = (id: string) => `workbench.layout.${id}.v${LAYOUT_VERSION}`;
 
 export function resetLayout(api: DockviewApi, project: Project, result: BuildResult | null) {
@@ -107,7 +90,7 @@ export function Workspace() {
 }
 
 function ProjectDock({ project }: { project: Project }) {
-  const { result, dockRef } = useStore();
+  const { result, setDock, buildError } = useStore();
   const [api, setApi] = useState<DockviewApi | null>(null);
   const laidOut = useRef(false);
 
@@ -130,12 +113,12 @@ function ProjectDock({ project }: { project: Project }) {
 
   useEffect(() => {
     if (!api) return;
-    dockRef.current = api;
+    setDock(api);
     const d = api.onDidLayoutChange(() => {
       if (laidOut.current) localStorage.setItem(layoutKey(project.id), JSON.stringify(api.toJSON()));
     });
     return () => {
-      if (dockRef.current === api) dockRef.current = null;
+      setDock(null);
       try {
         d.dispose();
       } catch {
@@ -144,13 +127,28 @@ function ProjectDock({ project }: { project: Project }) {
     };
   }, [api]);
 
+  const onDoubleClick = (e: React.MouseEvent) => {
+    if (!api || !(e.target as Element).closest(".dv-tab")) return;
+    const g = api.activeGroup;
+    if (!g) return;
+    if (g.api.isMaximized()) g.api.exitMaximized();
+    else g.api.maximize();
+  };
+
   return (
+    <div className="dock-host" onDoubleClick={onDoubleClick}>
     <DockviewReact
       components={components}
       onReady={(e: DockviewReadyEvent) => setApi(e.api)}
       theme={theme}
       defaultRenderer="always"
-      watermarkComponent={() => <p className="panel-note">{project.parametric ? "Building the first version" : "Open a view from Views"}</p>}
+      rightHeaderActionsComponent={MaximizeAction}
+      watermarkComponent={() => (
+        <p className={`panel-note${buildError && !result ? " error" : ""}`}>
+          {!project.parametric ? "Open a view from Views" : buildError && !result ? "The build failed: the reason is at the top of Inputs" : result ? "Open a view from Views" : "Building the first version…"}
+        </p>
+      )}
     />
+    </div>
   );
 }

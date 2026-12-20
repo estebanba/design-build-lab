@@ -6,6 +6,8 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import { CACHE, KEEP_BUILDS, LAB_SRC, PROJECTS } from "./config.js";
 import { LabError, parseLab, runLab } from "./python.js";
+import { BLENDER_PORT, SERVER, reachable, reachablePort, runInBlender, scripts } from "./blender.js";
+import { ROOT } from "./config.js";
 
 export const api = Router();
 
@@ -130,6 +132,27 @@ api.get("/projects/:id/models/:file", (req, res, next) => {
   }
 });
 
+const IMAGE_FILE = /^[\w. -]+\.(png|jpe?g|webp|svg|pdf)$/i;
+const IMAGE_TYPE: Record<string, string> = {
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", pdf: "application/pdf",
+};
+
+/** A project's picture or drawing export (images/ or drawings/; git-ignored there, served locally only). */
+api.get("/projects/:id/files/:folder/:file", (req, res, next) => {
+  try {
+    const id = projectId(req);
+    const folder = String(req.params.folder);
+    const file = String(req.params.file);
+    if (!["images", "drawings"].includes(folder) || !IMAGE_FILE.test(file)) throw new LabError(400, "bad file");
+    const ext = file.split(".").pop()!.toLowerCase();
+    res.sendFile(path.join(PROJECTS, id, folder, file), { headers: { "Content-Type": IMAGE_TYPE[ext] } }, (e) => {
+      if (e) next(new LabError(404, "no such file"));
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
 /** A model built from the app. */
 api.get("/builds/:id/:build/:file", (req, res, next) => {
   try {
@@ -144,3 +167,78 @@ api.get("/builds/:id/:build/:file", (req, res, next) => {
     next(e);
   }
 });
+
+// ---------------------------------------------------------------- Blender and Bonsai (src/blender.ts)
+const GUID = /^[0-9A-Za-z_$]{22}$/;
+
+api.get(
+  "/blender/status",
+  wrap(async (_req, res) => {
+    res.json({ reachable: await reachable(), port: BLENDER_PORT, server: SERVER });
+  }),
+);
+
+api.get(
+  "/cadcraft/status",
+  wrap(async (_req, res) => {
+    res.json({ reachable: await reachablePort(7979), port: 7979, server: "cadcraft-cli mcp --connect 127.0.0.1:7979" });
+  }),
+);
+
+api.get(
+  "/blender/info",
+  wrap(async (_req, res) => {
+    res.json(await runInBlender(scripts.info()));
+  }),
+);
+
+const OpenBody = z.object({
+  project: z.string().regex(PROJECT_ID),
+  build: z.string().regex(BUILD_ID).optional(),
+  file: z.string().regex(IFC_FILE),
+});
+
+/** Opens the model the app shows in Bonsai: a project's own IFC, or a build made from the app. */
+api.post(
+  "/blender/open",
+  wrap(async (req, res) => {
+    const b = OpenBody.safeParse(req.body);
+    if (!b.success) throw new LabError(400, "bad model", b.error.message);
+    const { project, build, file } = b.data;
+    const full = build ? path.join(CACHE, project, build, file) : path.join(PROJECTS, project, "models", file);
+    if (!existsSync(full)) throw new LabError(404, "no such model");
+    res.json(await runInBlender(scripts.open(full), 180_000));
+  }),
+);
+
+api.get(
+  "/blender/selection",
+  wrap(async (_req, res) => {
+    res.json(await runInBlender(scripts.selection()));
+  }),
+);
+
+api.post(
+  "/blender/select",
+  wrap(async (req, res) => {
+    const b = z.object({ guids: z.array(z.string().regex(GUID)).max(2000) }).safeParse(req.body);
+    if (!b.success) throw new LabError(400, "bad selection", b.error.message);
+    res.json(await runInBlender(scripts.select(b.data.guids)));
+  }),
+);
+
+// ---------------------------------------------------------------- lab docs shown in the app (read only)
+const DOCS: Record<string, string> = {
+  setup: "docs/02_SETUP.md",
+  decisions: "docs/01_DECISIONS.md",
+  workbench: "apps/workbench/SPEC.md",
+};
+
+api.get(
+  "/docs/:name",
+  wrap(async (req, res) => {
+    const file = DOCS[String(req.params.name)];
+    if (!file) throw new LabError(404, "no such doc");
+    res.type("text/markdown").send(await readFile(path.join(ROOT, file), "utf8"));
+  }),
+);

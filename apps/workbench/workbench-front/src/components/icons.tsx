@@ -40,3 +40,20 @@ export const ChevronDownIcon = I(<path d="m6 9 6 6 6-6" />);
 export const SunIcon = I(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></>);
 export const MoonIcon = I(<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />);
 export const SystemIcon = I(<><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></>);
+/** Full screen within the workspace (lucide: maximize-2) */
+export const MaximizeIcon = I(<><path d="M15 3h6v6" /><path d="m21 3-7 7" /><path d="m3 21 7-7" /><path d="M9 21H3v-6" /></>);
+/** Back to the tiles (lucide: minimize-2) */
+export const MinimizeIcon = I(<><path d="m14 10 7-7" /><path d="M20 10h-6V4" /><path d="m3 21 7-7" /><path d="M4 14h6v6" /></>);
+/** The left side panel (lucide: panel-left) and the right one (lucide: panel-right) */
+export const SideLeftIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></>);
+export const SideRightIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" /></>);
+/** A saved picture or drawing export (lucide: image) */
+export const ImageIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></>);
+/** Blender and Bonsai (lucide: orbit) */
+export const BlenderIcon = I(<><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85" /><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152" /><circle cx="12" cy="12" r="3" /><circle cx="19" cy="5" r="2" /><circle cx="5" cy="19" r="2" /></>);
+/** Send the selection (lucide: arrow-up-right) */
+export const SendIcon = I(<><path d="M7 7h10v10" /><path d="M7 17 17 7" /></>);
+/** Take a selection back (lucide: arrow-down-left) */
+export const ReceiveIcon = I(<><path d="M17 7 7 17" /><path d="M17 17H7V7" /></>);
+/** Tools section (lucide: plug) */
+export const PlugIcon = I(<><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></>);

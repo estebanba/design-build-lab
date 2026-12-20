@@ -23,14 +23,20 @@ export function ElementsPanel() {
 
   useEffect(() => {
     if (selection.length !== 1) return;
-    list.current?.querySelector(`[data-id="${CSS.escape(selection[0])}"]`)?.scrollIntoView({ block: "nearest" });
+    // scroll the list only: scrollIntoView also scrolls every ancestor, the whole frame included
+    const box = list.current;
+    const el = box?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selection[0])}"]`);
+    if (!box || !el) return;
+    const top = el.offsetTop; // the list is the offset parent (position: relative)
+    if (top < box.scrollTop) box.scrollTop = top - 24;
+    else if (top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + el.offsetHeight - box.clientHeight + 8;
   }, [selection]);
 
   if (!elements.length) return <p className="panel-note">No elements yet</p>;
   return (
     <div className="elements">
       <input className="search" type="search" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter the elements" />
-      <div className="panel-scroll" ref={list}>
+      <div className="panel-scroll elements-list" ref={list}>
         {groups.map(([cls, els]) => (
           <section key={cls}>
             <button className="group-head" onClick={(e) => select(els.map((x) => x.guid), e.shiftKey || e.metaKey)}>

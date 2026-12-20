@@ -106,3 +106,36 @@ def flat_bar_bracket(bar: FlatBar, load_n: float, load_at: float, shelf_front: f
     ok = stress <= bar.fy and droop <= droop_limit
     return BracketResult(round(load_n, 1), round(M), round(stress, 1), bar.fy, round(droop, 2),
                          round(tension, 1), round(load_n, 1), round(pressure, 2), ok)
+
+
+@dataclass
+class PanelResult:
+    load_n: float
+    span: float
+    deflection_mm: float           # under the load, short term
+    deflection_limit_mm: float     # span / 300
+    stress_design: float           # N/mm2, at 1.5 x load
+    stress_limit: float            # k_mod x f_m,k / gamma_M
+    ok: bool
+
+
+def panel_point_load(sheet: Sheet, span: float, width: float, load_n: float, f_mk: float = 25.0,
+                     k_mod: float = 0.9, gamma_m: float = 1.3, limit_ratio: float = 300,
+                     across_grain: bool = False, across_factor: float = 0.35) -> PanelResult:
+    """A board simply supported over `span` (mm, along the grain), `width` wide, with a point load at
+    mid-span: a person standing or kneeling on a lid. Conservative: the edges along the span are
+    taken as unsupported. f_mk: bending strength along the face grain (typical for a 3-layer spruce
+    panel, not this maker's data sheet); k_mod short term, service class 1; gamma_M for solid-wood panels.
+    across_grain: the span runs across the face grain; a 3-layer panel then has about a third of its
+    stiffness and strength along the grain (across_factor, a typical value)."""
+    E, t = sheet.e_modulus, sheet.thickness
+    if across_grain:
+        E, f_mk = E * across_factor, f_mk * across_factor
+    I = width * t ** 3 / 12
+    W = width * t ** 2 / 6
+    M = load_n * span / 4
+    defl = load_n * span ** 3 / (48 * E * I)
+    stress = 1.5 * M / W
+    limit = k_mod * f_mk / gamma_m
+    return PanelResult(round(load_n), round(span, 1), round(defl, 2), round(span / limit_ratio, 2),
+                       round(stress, 1), round(limit, 1), defl <= span / limit_ratio and stress <= limit)

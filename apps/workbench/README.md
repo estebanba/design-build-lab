@@ -2,7 +2,7 @@
 
 The lab's one app: it opens every project in `projects/`. A parametric project (one whose `build.py` defines the workbench interface) gets an inputs form and rebuilds on every change: 3D model, drawings, tables and checks, all linked by the elements' IFC GlobalIds. Any other project with an IFC in its `models/` opens in the 3D viewer with its element list and properties.
 
-Status: **first version working** (2026-12-18). Local only (127.0.0.1), no login, no database. The niche shelving is the first parametric project; Casa ATO, the sample apartment and FZK-Haus open as models. Screens, rules, API and the change log: [SPEC.md](SPEC.md).
+Status: **first version working** (2026-12-18; layout reworked and sub-projects added 2026-12-19). Local only (127.0.0.1), no login, no database. The kitchen niche is the first parametric project (shelves, bench and corner, wall as context); Casa ATO, the sample apartment and FZK-Haus open as models. Screens, rules, API and the change log: [SPEC.md](SPEC.md).
 
 ## Run
 
@@ -37,10 +37,14 @@ React, dockview windows  --/api-->  Express routes  --spawn-->  uv run python -m
 
 ## Make a project parametric
 
-Add to its `build.py` (see `projects/niche-shelving/build.py`, section "workbench app"):
+Add to its `build.py` (see `projects/kitchen-niche/build.py`, section "workbench app"):
 
 1. `WORKBENCH = {"title", "summary", "params": [...]}`: each input has `key`, `label`, `group`, `unit`, `step`, `min`, `max`, `note`, `type` (`number` or `choice`), `choices` and `default` (the decided value).
 2. `workbench(values: dict, out_dir: Path) -> dict`: builds into `out_dir` and returns `elements`, `tables`, `checks`, `drawings`, `summary`, `notes` and `model` (the IFC file name). Helpers: `lab.workbench.row`, `table`, `ortho_svg`. Refuse bad input with `ValueError("message for the user")`.
+3. Optional **sub-projects**: `parts: [{id, title}]` in `WORKBENCH` and in the result, `part` on each input and each element (`FurnitureModel.element(..., part=...)`, which also writes an `IfcGroup`). The app then groups the inputs by sub-project and lets you show or hide each one in 3D and the drawings.
+4. **Bonsai**: nothing to add: every project's model can be opened in Bonsai from the toolbar, and selections move both ways by GlobalId (needs Blender with the MCP add-on server started). See [SPEC.md](SPEC.md) section 2b.
+5. **Help**: give a summary item a `help` id and add the entry to the result's `help` (tooltip sentence, modal sections, this build's numbers, and a 3D diagram's data). See [SPEC.md](SPEC.md) section 2a.
+6. **Images**: pictures and drawing exports in the project's `images/` or `drawings/` (PNG, JPEG, WebP, SVG, PDF) open as tiles. They stay git-ignored where the repo ignores them; the app serves them locally only.
 
 The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.md](SPEC.md) section 4.
 

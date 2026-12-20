@@ -1,18 +1,19 @@
-import { useStore } from "../store";
+import { useHover, useStore } from "../store";
 
 /** Bottom line: the build and the lab's model check on the left, what is under the pointer on the right. */
 export function StatusBar() {
-  const { project, result, buildError, building, elements, selection, hover, modelFile } = useStore();
+  const { project, result, buildError, building, elements, selection, modelFile } = useStore();
+  const hover = useHover();
   const hovered = hover ? elements.find((e) => e.guid === hover) : null;
   const c = result?.check;
   return (
     <footer className="statusbar">
       <span className="status-left">
         {buildError ? (
-          <span className="error">{buildError}</span>
+          <span className="error" title={buildError}>{buildError}</span>
         ) : project?.parametric ? (
           building && !result ? (
-            "Building"
+            "Building…"
           ) : result && c ? (
             <>
               <span>build {result.build.slice(0, 8)}</span>

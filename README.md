@@ -8,7 +8,7 @@ A lab for design, openBIM, CAD and 3D, LLMs and MCP, applied to construction and
 | --- | --- | --- |
 | [casa-ato](projects/casa-ato/README.md) | Built | Casa ATO (IR arquitectura, 2016–2020) rebuilt as IFC from photos, with a schematic MEP. Dimensions are estimates; the MEP is a proposal |
 | [sample-apartment](projects/sample-apartment/README.md) | First model | The CADCraft → Blender interior workflow: a plan read live over MCP and built as IFC. The round trip is untested |
-| [niche-shelving](projects/niche-shelving/README.md) | Design stage | Built-in shelving for a stepped kitchen wall (DIY). Shelves generated from one script: cut list, cutting plan, shopping list with German products, checks, IFC. Base, plinth and some wall dimensions still open |
+| [kitchen-niche](projects/kitchen-niche/README.md) | Design stage | Kitchen niche (DIY): shelves (decided) and bench with the corner (proposal: five corner options, bench on a timber frame with working lids) from one script, with the wall as context: cut lists, cutting plans, shopping lists with German products, checks, IFC. Corner option, base board, plinth and some wall dimensions still open |
 | [fzk-haus-edits](projects/fzk-haus-edits/README.md) | Done | First Bonsai-over-MCP test on the KIT FZK-Haus: compare, edit a value, barrel roof. Made interactively, so not reproducible |
 
 The projects open in **[workbench](apps/workbench/README.md)**, the lab's app: a 3D viewer for every project's IFC, and for a parametric project (the niche shelving so far) an inputs form that rebuilds the model, drawings, tables and checks on every change, all linked by the elements' GlobalIds. Local only: `cd apps/workbench && ./dev.sh`.

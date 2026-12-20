@@ -5,6 +5,12 @@ export interface ModelFile {
   bytes: number;
 }
 
+export interface ImageFile {
+  file: string;
+  folder: "images" | "drawings";
+  bytes: number;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -12,6 +18,13 @@ export interface Project {
   status: string;
   parametric: boolean;
   models: ModelFile[];
+  images: ImageFile[];
+}
+
+/** A sub-project: elements, inputs and tables carry its id. */
+export interface PartDef {
+  id: string;
+  title: string;
 }
 
 export interface Param {
@@ -26,12 +39,14 @@ export interface Param {
   type: "number" | "choice";
   choices: string[] | null;
   default: number | string;
+  part?: string;
 }
 
 export interface Description {
   title: string;
   summary: string;
   params: Param[];
+  parts?: PartDef[];
 }
 
 export type Values = Record<string, number | string>;
@@ -65,6 +80,7 @@ export interface Element {
   material?: string;
   product?: Product | null;
   shapes?: Shape[];
+  part?: string | null;
 }
 
 export type Cell = string | number | boolean | null;
@@ -99,12 +115,31 @@ export interface ModelCheck {
   messages: string[];
 }
 
+/** An explanation of a summary value: tooltip line, modal sections, this build's numbers, a 3D diagram. */
+export interface HelpEntry {
+  title: string;
+  short: string;
+  sections: { heading: string; body: string[] }[];
+  rows: [string, string, boolean | null][];
+  words?: [string, string][];
+  diagram: { kind: string; caption: string; [key: string]: unknown };
+}
+
+export interface SummaryItem {
+  label: string;
+  value: string;
+  ok?: boolean;
+  help?: string;
+}
+
 export interface BuildResult {
   elements: Element[];
+  help?: Record<string, HelpEntry>;
+  parts?: PartDef[];
   tables: Table[];
   checks: Table[];
   drawings: Drawing[];
-  summary: { label: string; value: string; ok?: boolean }[];
+  summary: SummaryItem[];
   notes: string[];
   model: string;
   check: ModelCheck;

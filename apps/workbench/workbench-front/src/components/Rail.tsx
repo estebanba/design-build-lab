@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useStore, type Theme } from "../store";
+import { useEffect, useState } from "react";
+import { NARROW, useMedia, useStore, type Theme } from "../store";
 import { MoonIcon, RailIcon, SunIcon, SystemIcon } from "./icons";
 
 const THEMES: { t: Theme; label: string; Icon: () => React.ReactElement }[] = [
@@ -10,10 +10,14 @@ const THEMES: { t: Theme; label: string; Icon: () => React.ReactElement }[] = [
 
 /** The side rail: the app's name, the lab's projects, the theme and the version. */
 export function Rail() {
-  const { projects, projectsError, project, openProject, theme, setTheme } = useStore();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("workbench.rail") === "collapsed");
+  const { projects, projectsError, project, openProject, theme, setTheme, tool, openTool, blender } = useStore();
+  const saved = () => localStorage.getItem("workbench.rail") === "collapsed";
+  const narrow = useMedia(NARROW);
+  const [collapsed, setCollapsed] = useState(() => narrow || saved());
+  // a narrow window collapses the rail; widening it brings back the saved choice
+  useEffect(() => setCollapsed(narrow || saved()), [narrow]);
   const toggle = () => {
-    localStorage.setItem("workbench.rail", collapsed ? "open" : "collapsed");
+    if (!narrow) localStorage.setItem("workbench.rail", collapsed ? "open" : "collapsed");
     setCollapsed(!collapsed);
   };
   const groups = [
@@ -40,8 +44,8 @@ export function Rail() {
                   <a
                     key={p.id}
                     href={`#/${p.id}`}
-                    className={`rail-item${p.id === project?.id ? " current" : ""}`}
-                    aria-current={p.id === project?.id ? "page" : undefined}
+                    className={`rail-item${p.id === project?.id && !tool ? " current" : ""}`}
+                    aria-current={p.id === project?.id && !tool ? "page" : undefined}
                     onClick={(e) => {
                       e.preventDefault();
                       openProject(p.id);
@@ -54,6 +58,19 @@ export function Rail() {
               </section>
             ) : null,
           )}
+          <section>
+            <h2>Tools</h2>
+            {[
+              { id: "blender", title: "Blender and Bonsai", status: blender?.reachable ? "connected" : "not running" },
+              { id: "cadcraft", title: "CADCraft", status: "MCP bridge" },
+            ].map((t) => (
+              <a key={t.id} href={`#/tools/${t.id}`} className={`rail-item${tool === t.id ? " current" : ""}`} aria-current={tool === t.id ? "page" : undefined}
+                onClick={(e) => { e.preventDefault(); openTool(t.id); }}>
+                <span className="rail-title">{t.title}</span>
+                <span className="rail-status">{t.status}</span>
+              </a>
+            ))}
+          </section>
         </nav>
       )}
       {!collapsed && (

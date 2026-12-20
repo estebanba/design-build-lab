@@ -93,3 +93,37 @@ class HardwareLine:
     def cost(self) -> float | None:
         p = self.product.price
         return None if p is None else round(self.units_to_buy * p, 2)
+
+
+@dataclass(frozen=True)
+class BoxPanel:
+    """A carcass panel declared as an axis-aligned box in project coordinates (mm):
+    box = (x, y, z, dx, dy, dz). Its cut size is derived from the box (the two largest extents;
+    the smallest is the thickness), so the cut list follows the model and can't drift from it.
+    The longest extent is taken as the length, along the grain."""
+    code: str                      # one letter per kind of panel, as on the drawing
+    name: str
+    unit: str                      # the carcass it belongs to ("Tray bay", "Bench")
+    box: tuple[float, float, float, float, float, float]
+    shows: str = ""                # edges on show in the finished piece
+
+    @property
+    def dims(self) -> tuple[float, float, float]:
+        d = sorted(self.box[3:], reverse=True)
+        return round(d[0], 1), round(d[1], 1), round(d[2], 1)
+
+
+def parts_from_panels(panels: list[BoxPanel], sheet: Sheet, edges: str = "sanded, arrises broken, oiled") -> list[Part]:
+    """Group identical panels (same code, name and cut size) into Parts for the cut list and nesting."""
+    groups: dict[tuple, list[BoxPanel]] = {}
+    for p in panels:
+        length, width, thick = p.dims
+        if abs(thick - sheet.thickness) > 0.5:
+            raise ValueError(f"panel {p.code} is {thick} thick, the sheet {sheet.thickness}")
+        groups.setdefault((p.code, p.name, length, width), []).append(p)
+    parts = []
+    for (code, name, length, width), ps in sorted(groups.items()):
+        parts.append(Part(code, name, len(ps), length, width, sheet, edges=edges,
+                          notes=("on show: " + ps[0].shows) if ps[0].shows else "",
+                          positions=[tuple(p.box[:3]) for p in ps]))
+    return parts

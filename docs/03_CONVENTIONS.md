@@ -23,7 +23,7 @@ Rules of thumb:
 2. **Used by two projects → `src/lab`.** Copy-paste between projects is the signal to move a helper into the package.
 3. **Inputs from outside go to `reference/`,** with a line in [00_OVERVIEW.md](00_OVERVIEW.md) section 3 saying where they came from.
 4. **Files with real names** stay in `local/<project>/` under their real name; the project folder links to them with a relative symlink under its neutral name (`ln -s ../../../local/<project>/<real> drawings/<neutral>`). Anything generated from them must take its names from the link, not from metadata inside the file (a DWG stores its own title). Some programs replace a link with a file on save (ifcopenshell's `write` does): generate such outputs in the project folder, and if an editor turns a link into a file, move the file back into `local/` and recreate the link.
-5. **Names:** folders in kebab-case (`niche-shelving`), Python modules in snake_case, a project's main generator is `build.py`, its doc is `README.md`. Sandbox notebooks are numbered `NN-topic.ipynb`; drafts get the next free number, not `XX`.
+5. **Names:** folders in kebab-case (`kitchen-niche`), Python modules in snake_case, a project's main generator is `build.py`, its doc is `README.md`. Sandbox notebooks are numbered `NN-topic.ipynb`; drafts get the next free number, not `XX`.
 
 ## 2. A project folder
 
@@ -59,9 +59,10 @@ When the work changes: update the project's README, the project's line in the ro
 
 1. A script generates the model (decision B1). Estimated dimensions are named constants at the top of the script, and derived values are computed from them.
 2. Check every build: `uv run python -m lab.ifc check projects/<name>/models/<name>.ifc` (decision B2).
-3. GlobalIds come from stable keys with `lab.ifc.stable_guid(namespace, key)` (UUID5), so a rebuild keeps them and edits made against an earlier build can be matched. Each project has its own namespace UUID.
-4. A project pset `<Project>_Provenance` records the sources, the method and what is estimated.
-5. IfcOpenShell API submodules must be imported explicitly (`import ifcopenshell.api.root`, etc.).
+3. IFC is right-handed. A project may measure in a handier frame (the kitchen niche: x along the wall, y out of the wall into the room, z up, which is left-handed), but the writer must turn it into a right-handed one, or every viewer shows the model mirrored (`lab.furniture.ifc` writes y negated). Check a new model in a front view against its drawing.
+4. GlobalIds come from stable keys with `lab.ifc.stable_guid(namespace, key)` (UUID5), so a rebuild keeps them and edits made against an earlier build can be matched. Each project has its own namespace UUID.
+5. A project pset `<Project>_Provenance` records the sources, the method and what is estimated.
+6. IfcOpenShell API submodules must be imported explicitly (`import ifcopenshell.api.root`, etc.).
 
 ## 4. Notebooks
 
