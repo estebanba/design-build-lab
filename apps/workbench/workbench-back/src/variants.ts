@@ -1,0 +1,134 @@
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { Router, type NextFunction, type Request, type Response } from "express";
+import { z } from "zod";
+import { PROJECTS } from "./config.js";
+import { LabError } from "./python.js";
+
+/** Design variants: named sets of input values, kept as JSON files in the project folder
+ * (projects/<id>/variants/<variant>.json), so git versions them with the project. Each save appends a numbered
+ * version with a note; nothing is overwritten, and any version can be built again (the model is never stored,
+ * the build script makes it from the values: decision B1). */
+export const variants = Router();
+
+const PROJECT_ID = /^[a-z0-9][a-z0-9_-]*$/;
+const VARIANT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
+
+const Values = z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), z.union([z.number().finite(), z.string().max(40)]));
+const Version = z.object({ v: z.number().int().positive(), at: z.string(), message: z.string().max(300), values: Values });
+const VariantFile = z.object({ name: z.string().min(1).max(80), notes: z.string().max(2000).default(""), versions: z.array(Version).min(1) });
+type VariantFile = z.infer<typeof VariantFile>;
+
+type Handler = (req: Request, res: Response) => Promise<void>;
+const wrap = (h: Handler) => (req: Request, res: Response, next: NextFunction) => h(req, res).catch(next);
+
+/** The variants folder of a parametric project (it must have a build.py). */
+function folder(req: Request): string {
+  const id = String(req.params.id);
+  if (!PROJECT_ID.test(id)) throw new LabError(400, "bad project id");
+  if (!existsSync(path.join(PROJECTS, id, "build.py"))) throw new LabError(404, `no parametric project ${id}`);
+  return path.join(PROJECTS, id, "variants");
+}
+function variantId(req: Request): string {
+  const v = String(req.params.vid);
+  if (!VARIANT_ID.test(v)) throw new LabError(400, "bad variant id");
+  return v;
+}
+
+const slug = (name: string) =>
+  name.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "variant";
+
+async function readVariant(file: string): Promise<VariantFile> {
+  const parsed = VariantFile.safeParse(JSON.parse(await readFile(file, "utf8")));
+  if (!parsed.success) throw new LabError(500, `variant file ${path.basename(file)} is not valid`, parsed.error.message);
+  return parsed.data;
+}
+/** Written whole to a temporary file, then renamed: a crash never leaves half a file. Keys sorted, two-space
+ * indent and a final newline, so git diffs stay small and readable. */
+async function writeVariant(file: string, data: VariantFile) {
+  const sorted = { ...data, versions: data.versions.map((v) => ({ ...v, values: Object.fromEntries(Object.entries(v.values).sort(([a], [b]) => a.localeCompare(b))) })) };
+  const tmp = `${file}.tmp`;
+  await writeFile(tmp, JSON.stringify(sorted, null, 2) + "\n");
+  await rename(tmp, file);
+}
+const out = (id: string, data: VariantFile) => ({ id, ...data });
+
+variants.get(
+  "/projects/:id/variants",
+  wrap(async (req, res) => {
+    const dir = folder(req);
+    if (!existsSync(dir)) return void res.json([]);
+    const files = (await readdir(dir)).filter((f) => f.endsWith(".json") && VARIANT_ID.test(f.slice(0, -5)));
+    const list = await Promise.all(files.map(async (f) => out(f.slice(0, -5), await readVariant(path.join(dir, f)))));
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    res.json(list);
+  }),
+);
+
+const Create = z.object({ name: z.string().trim().min(1).max(80), notes: z.string().max(2000).default(""), message: z.string().max(300).default(""), values: Values });
+
+variants.post(
+  "/projects/:id/variants",
+  wrap(async (req, res) => {
+    const dir = folder(req);
+    const body = Create.safeParse(req.body);
+    if (!body.success) throw new LabError(400, "bad variant", body.error.message);
+    await mkdir(dir, { recursive: true });
+    let id = slug(body.data.name);
+    for (let n = 2; existsSync(path.join(dir, `${id}.json`)); n++) id = `${slug(body.data.name).slice(0, 46)}-${n}`;
+    const data: VariantFile = {
+      name: body.data.name,
+      notes: body.data.notes,
+      versions: [{ v: 1, at: new Date().toISOString(), message: body.data.message || "first version", values: body.data.values }],
+    };
+    await writeVariant(path.join(dir, `${id}.json`), data);
+    res.status(201).json(out(id, data));
+  }),
+);
+
+const Save = z.object({ message: z.string().max(300).default(""), values: Values });
+
+variants.post(
+  "/projects/:id/variants/:vid/versions",
+  wrap(async (req, res) => {
+    const file = path.join(folder(req), `${variantId(req)}.json`);
+    if (!existsSync(file)) throw new LabError(404, "no such variant");
+    const body = Save.safeParse(req.body);
+    if (!body.success) throw new LabError(400, "bad version", body.error.message);
+    const data = await readVariant(file);
+    const last = data.versions[data.versions.length - 1];
+    const same = JSON.stringify(Object.entries(last.values).sort()) === JSON.stringify(Object.entries(body.data.values).sort());
+    if (same) throw new LabError(409, "nothing changed since the last version");
+    data.versions.push({ v: last.v + 1, at: new Date().toISOString(), message: body.data.message || `version ${last.v + 1}`, values: body.data.values });
+    await writeVariant(file, data);
+    res.status(201).json(out(variantId(req), data));
+  }),
+);
+
+const Edit = z.object({ name: z.string().trim().min(1).max(80).optional(), notes: z.string().max(2000).optional() });
+
+variants.patch(
+  "/projects/:id/variants/:vid",
+  wrap(async (req, res) => {
+    const file = path.join(folder(req), `${variantId(req)}.json`);
+    if (!existsSync(file)) throw new LabError(404, "no such variant");
+    const body = Edit.safeParse(req.body);
+    if (!body.success) throw new LabError(400, "bad edit", body.error.message);
+    const data = { ...(await readVariant(file)), ...body.data };
+    await writeVariant(file, data);
+    res.json(out(variantId(req), data));
+  }),
+);
+
+/** Removes the file; its history stays in git once it was committed. */
+variants.delete(
+  "/projects/:id/variants/:vid",
+  wrap(async (req, res) => {
+    const file = path.join(folder(req), `${variantId(req)}.json`);
+    if (!existsSync(file)) throw new LabError(404, "no such variant");
+    await rm(file);
+    res.status(204).end();
+  }),
+);

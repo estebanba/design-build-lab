@@ -54,13 +54,13 @@ Estimated cost about 640 EUR, of which the brackets are about 400 until a maker 
 
 Modelled from the 13 Nov design in 19 mm board, on the 450 line (fronts, seat) and the 869 line (counter, back blade); all fronts stand in the main wall's plane. Board priced as the shelf board until the base board is chosen (open item 4). About 750 EUR with the open corner, about 1380 EUR with the shelves.
 
-**The corner: five options** (proposals; one input switches the model between them, and [shop/bench.md](shop/bench.md) and the workbench table "Corner: five options" compare them). Same footprint: the tray bay in the step and the tower in the first 400 of the niche.
+**The corner: five options** (proposals; one input switches the model between them, and [shop/bench.md](shop/bench.md) and the workbench table "Corner: five options" compare them; since 2026-12-20 the five are also saved as workbench variants, `variants/corner-1-open-bin.json` to `corner-5-tray-slots-and-cubbies.json`, to load, change, version and compare side by side in the app). Same footprint: the tray bay in the step and the tower in the first 400 of the niche.
 
 | Option | What | Corner alone, about |
 | --- | --- | --- |
 | 1. Open bin (13 Nov design, modelled by default) | One front up to the 450 line; tray bay and tower open above it, one fixed shelf | 163 EUR |
 | 2. Tower door and shelves | Full-height tower door on soft-close Blum cup hinges, two adjustable shelves; two tray dividers in the bay | 209 EUR |
-| 3. Three drawers | Three drawers on Hettich full-extension runners with soft stop; two tray dividers | 316 EUR |
+| 3. Three drawers | Three drawers on Hettich full-extension runners with soft stop; two tray dividers | 337 EUR (runners at Hornbach's listed 36.95 a pair, 2026-12-20) |
 | 4. Lift-up counter over a deep bin | The counter over the tower is a lid (piano hinge, soft-close stay) over a closed bin with a lift-out shelf | 190 EUR |
 | 5. Tray slots and open cubbies | Three tray slots in the bay; the tower open with two shelves for baskets | 174 EUR |
 

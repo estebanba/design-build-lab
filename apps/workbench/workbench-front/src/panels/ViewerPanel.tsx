@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useHover, useStore } from "../store";
 import { loadIfc, type LoadedModel } from "../viewer/ifc";
+import { fitCamera, visibleBox, type ViewName } from "../viewer/fit";
 
-type ViewName = "iso" | "front" | "side" | "top";
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
 
@@ -136,31 +136,7 @@ export function ViewerPanel() {
     const t = three.current;
     const m = model.current;
     if (!t || !m) return;
-    m.group.updateMatrixWorld(true); // the meshes' placements are not applied until the first render
-    const box = new THREE.Box3(); // what is shown: hidden sub-projects don't count
-    m.group.children.forEach((o) => o.visible && box.expandByObject(o));
-    if (box.isEmpty()) box.setFromObject(m.group);
-    if (box.isEmpty()) return;
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3()).length() || 1;
-    const dir = {
-      // web-ifc turns IFC's z-up into three's y-up (x, z, -y); IFC models face -y (the lab writes the room
-      // towards -y, as is usual for a front view), so the front is three's +z
-      iso: new THREE.Vector3(-0.8, 0.6, 1.2), // from the left, in front: walls on the right stay behind
-      front: new THREE.Vector3(0, 0, 1),
-      side: new THREE.Vector3(1, 0, 0),
-      top: new THREE.Vector3(0, 1, 0.0001),
-    }[view].normalize();
-    // the model's bounding sphere must fit the narrower of the two view angles (tall tiles are narrow)
-    const vHalf = (t.camera.fov * Math.PI) / 360;
-    const hHalf = Math.atan(Math.tan(vHalf) * t.camera.aspect);
-    const dist = (size / 2) / Math.sin(Math.min(vHalf, hHalf)) * 1.02;
-    t.camera.position.copy(center).addScaledVector(dir, dist);
-    t.camera.near = dist / 200;
-    t.camera.far = dist * 50;
-    t.camera.updateProjectionMatrix();
-    t.controls.target.copy(center);
-    t.controls.update();
+    fitCamera(t.camera, t.controls, visibleBox(m.group), view);
     t.render();
   };
 

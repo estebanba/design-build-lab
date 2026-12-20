@@ -166,10 +166,11 @@ HETTICH_VOLLAUSZUG_350 = Product(
     name="Kugel-Vollauszug mit Anschlagdämpfung (full-extension ball-bearing runners, soft stop)",
     brand="Hettich",
     spec="350 mm, side mounting, 12.7 mm installation width per side, about 35 kg, pair",
-    unit="pair", price=30.00, price_status="estimate", price_date=D2,
-    supplier="Hornbach / OBI / online",
-    url="https://www.hornbach.ch/de/p/hettich-schubladenschiene-vollauszug-350-mm-mit-anschlagdaempfung-chromatiert-9126920-2-stueck/8663042/",
-    notes="Hornbach Switzerland lists the pair at 49 CHF; single runners sell online for about 14-28 EUR. Estimate.",
+    unit="pair", price=36.95, price_status="listed", price_date="2026-12-20",
+    supplier="Hornbach",
+    url="https://www.hornbach.de/p/schubladenschiene-vollauszug-350-mm-mit-anschlagdaempfung-chromatiert-9126920-2-stueck/8663042/",
+    notes="Hornbach Germany, article 8663042 (Hettich 9126920), 2 pieces = one pair, 36.95 EUR on 2026-12-20; "
+          "Hornbach Austria 39.95. OBI lists no price for this length.",
 )
 
 BLUM_CLIPTOP_110 = Product(
@@ -180,7 +181,9 @@ BLUM_CLIPTOP_110 = Product(
     unit="piece", price=9.00, price_status="estimate", price_date=D2,
     supplier="Hornbach / online",
     url="https://www.blum.com/de/de/produkte/scharniersysteme/clip-top-blumotion/uebersicht/",
-    notes="Integrated soft close. eBay lists the 71B3690 at about 7 EUR; plus about 2 EUR for the plate. Estimate.",
+    notes="Integrated soft close. No German DIY store lists the 71B3550 with a price (2026-12-20); a single one sells "
+          "for about 4.50 EUR on eBay and a Swiss trade shop lists it at 4.64 CHF net, plus the mounting plate. "
+          "Estimate, probably high.",
 )
 
 SHELF_PINS_5 = Product(

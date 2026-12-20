@@ -1,0 +1,37 @@
+{
+  "name": "Corner 5: tray slots and cubbies",
+  "notes": "",
+  "versions": [
+    {
+      "v": 1,
+      "at": "2026-12-20T20:41:50.724Z",
+      "message": "three tray slots in the bay, the tower open with two shelves for baskets",
+      "values": {
+        "anchor_at": 95,
+        "arm": 200,
+        "bar": "30x10",
+        "bench_inset": 100,
+        "blade_bottom": 380,
+        "books": 40,
+        "corner": "cubbies",
+        "counter_top": 869,
+        "end_inset": 100,
+        "front_z": 450,
+        "heavy": 60,
+        "lids": 3,
+        "n_brackets": 6,
+        "niche_w": 2305,
+        "person": 100,
+        "s2": 1650,
+        "s3": 2080,
+        "s4": 2510,
+        "shelf_d": 238,
+        "standoff": 50,
+        "tower_shelf_top": 639,
+        "tower_w": 400,
+        "upstand": 135,
+        "wall_gap": 12
+      }
+    }
+  ]
+}

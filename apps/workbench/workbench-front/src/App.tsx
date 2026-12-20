@@ -12,12 +12,13 @@ import { InputsPanel } from "./panels/InputsPanel";
 import { ElementsPanel } from "./panels/ElementsPanel";
 import { PropertiesPanel } from "./panels/PropertiesPanel";
 import { PartsPanel } from "./panels/PartsPanel";
+import { VariantsPanel } from "./panels/VariantsPanel";
 import { ToolPage } from "./components/ToolPage";
 
 /** One fixed frame the height of the window: the project rail on the left; then header, toolbar, the body
  * (left side panel, tiled workspace, right side panel) and the status bar. */
 export function App() {
-  const { select, project, elements, sides, toggleSide, result, tool } = useStore();
+  const { select, project, elements, sides, toggleSide, result, tool, variants } = useStore();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return; // a menu or popup already used this Escape
@@ -48,6 +49,11 @@ export function App() {
               {parametric && !!result?.parts?.length && (
                 <Section id="parts" title="Sub-projects" grow={false}>
                   <PartsPanel />
+                </Section>
+              )}
+              {parametric && (
+                <Section id="variants" title="Variants" grow={false} extra={<span className="section-count">{variants.length}</span>}>
+                  <VariantsPanel />
                 </Section>
               )}
               {parametric && (

@@ -22,6 +22,19 @@ One page in a fixed frame the height of the window. Nothing scrolls except the c
 6. **Dev Panel** (development only): Alt+Shift+D opens it on the right, 440 px. Every back-end call, newest first, with status and duration; a click shows the answer's JSON. Quieter than the page.
 7. The frame is pinned to the window (`position: fixed`); nothing inside a panel can scroll the page.
 
+### 2c. Variants and Compare
+
+**Variants** (a section of the left panel, above Inputs) are named sets of input values, saved as JSON files in the project: `projects/<id>/variants/<variant>.json`, tracked by git, so they are versioned twice: in the app, each save appends a numbered version with a note (nothing is overwritten), and in git, once committed. A file holds `name`, `notes` and `versions: [{v, at, message, values}]`, with every input's value (not only the changed ones, so a later change of a default doesn't change an old version). Models are never saved: any version is built again from its values (decision B1).
+
+- The section says where the inputs came from ("Inputs from Corner with a door v2", "· changed since"). **Save version** appends the next version of that variant (only if something changed); **Save as variant…** asks for a name and a note and starts a new file at v1.
+- Click a variant's name to load its latest version, or open its version list (v1, v2, … with note and time) and click one to load it. Loaded values go into the inputs and everything rebuilds; editing them doesn't touch the file until you save. Values for inputs that no longer exist are dropped; new inputs take their default.
+- Tick up to six entries (Current inputs, Decided design, any variant's latest, or any single version) and press **Compare**.
+- Delete asks first; a committed variant stays in git's history.
+
+**Compare** (a workspace view, also in Views) shows the ticked entries side by side, one column each: a 3D view, the build's summary values (bold where they differ from the first column, red when a check fails) and **Use these inputs**. All 3D views share one camera: orbit, pan or zoom one and the others follow; Fit, Front and Top set them all. Hidden sub-projects stay hidden in every column. Under the columns, **Inputs that differ** lists only the inputs whose values aren't the same everywhere. Each column is a normal build, cached by the back end, so comparing again is instant.
+
+**Compare all** next to a choice input (for example the corner option) builds every choice with the other inputs as they are, without saving anything.
+
 ### 2a. Help modal
 
 Opened from a summary value ("?" and the value are a button; hover or focus shows the tooltip sentence with **More…**). From top to bottom: the title and the tooltip's sentence; a **concept storyboard**; then **In one sentence**, **How it works**, **Why it matters**, and beside them **Words** (every technical term explained plainly) and **In this build** (the numbers, with pass/fail dots). Escape, the × or the backdrop closes it. Rendered in a portal at the page root.
@@ -93,6 +106,11 @@ The back end only answers on 127.0.0.1:4200; the front end proxies `/api`.
 | `POST /api/blender/select` `{guids}` | Selects those elements in Bonsai: `{selected, asked}` |
 | `GET /api/cadcraft/status` | Is CADCraft's control port (7979) open |
 | `GET /api/docs/:name` | `setup`, `decisions` or `workbench` as Markdown, read only |
+| `GET /api/projects/:id/variants` | The project's variants: `[{id, name, notes, versions: [{v, at, message, values}]}]` |
+| `POST /api/projects/:id/variants` `{name, notes?, message?, values}` | A new variant at v1; its id is made from the name (201) |
+| `POST /api/projects/:id/variants/:vid/versions` `{message?, values}` | Appends the next version; 409 if nothing changed |
+| `PATCH /api/projects/:id/variants/:vid` `{name?, notes?}` | Renames or annotates |
+| `DELETE /api/projects/:id/variants/:vid` | Removes the file (git keeps what was committed) |
 | `GET /api/projects/:id/files/:folder/:file` | A saved picture or drawing export (`folder` is `images` or `drawings`; PNG, JPEG, WebP, SVG, PDF) |
 
 Ids, file names and build keys are checked against patterns; values against `{key: number | short string}` (zod). The cache keeps the last 40 builds per project.
@@ -123,6 +141,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-20 | Variants and Compare (section 2c): named input sets saved as versioned JSON in `projects/<id>/variants/` (back end `variants.ts`, written atomically, ids checked), a Variants section in the left panel (load, save version, save as variant, version list, tick to compare), a Compare view with one 3D view per column on a shared camera, the summary values and the inputs that differ, and Compare all next to choice inputs. The camera fit moved to `viewer/fit.ts`, shared by the 3D view and Compare |
 | 2026-12-20 | Rest of the UI review: **keyboard** — table rows (Tab, Enter or Space selects), drawings (arrow keys step through the elements, Enter selects, + − 0 zoom and fit; zoom buttons too), the 3D view (arrows pan, Shift orbits), the side-panel edge (arrows, Home, End, Enter), the Views menu (menu-button pattern: focus moves in, arrows, Escape returns), the theme radios (arrows), a skip link to the workspace; focus rings on every control (`all: unset` had removed them); the help window starts on its title and gives focus back on close; the tooltip has a real `aria-describedby` id and closes on Escape. **Status for screen readers**: build state, Bonsai messages, field errors and "changed" inputs are announced. **Look**: control borders and muted text to contrast, press feedback everywhere, red only for its four meanings, Fit as a word in the views and a crosshair in the toolbar (the four corners read as full screen), one all-caps level, hairline headers on key-value tables, the help window raised in dark with an entrance and a sticky title, labels in the storyboards clear of the drawing with leaders, Tools diagram relaid (labels off their lines, right-angle routes), larger hit areas. **Content**: "No rows" and "This build has no elements", plurals, "and N more" on big selections, prices and dates through `Intl`, a non-breaking space before mm, a two-line project summary with More…, Reset to decided values and Reset layout can be undone, Open in Bonsai asks before replacing a file Bonsai has open, the collapsed rail shows project initials, Cmd-click on a project opens a new tab |
 | 2026-12-20 | Fixes after a UI review (break-ui, emil-design-eng, frontend-ui-engineering, web-design-guidelines; report-only, then these chosen): table names wrap instead of running into the next column; the loading line stops when a build is cancelled; inputs are tied to the project they were loaded for (a switch could save one project's inputs under another's name); Properties reads from the current model only (a closed model answers nothing; a rebuild reads again) and a failed load clears the old model; WebGL context released on unmount; Escape in a menu or the help window no longer clears the selection; a failed first build says so; hover lives in its own context (no app-wide re-render per hover); the dock is state, not a ref read during render. Narrow windows (< 1280 px): the rail collapses and Properties starts hidden, not saved, so the wide layout returns. Drawings with room context fit to the build and its labels (not the whole wall) and refit as the tile resizes until zoomed; text never under 11 px on screen; the sheet title is left out there (the tab names it) |
 | 2026-12-20 | Help redone after review: concept storyboards (five frames, generic example, axonometric line work, one accent) instead of 3D views of the model; plain-language text with a Words glossary; header labels in plain words (Shelf front drop, Lid bend, person, Board sheets). Bonsai link in the toolbar (open the model, selection both ways) through the pinned MCP server; Tools pages for Blender and Bonsai and for CADCraft with live status, a connection diagram and the setup notes |
@@ -138,7 +157,7 @@ Not built yet: see section 7.
 2. **Rendering**: a nicer still of the 3D view (three.js path tracing, or Blender over MCP with the security rules in decision C).
 3. **Drawings for architecture**: plans and sections cut from any IFC (IfcOpenShell's drawing tools or a section in three.js), not only the boxes a furniture build records.
 4. **ids-review link**: ids-review's issues carry GlobalIds; `#/<project>?select=…` already selects them, but its models (Medical-Dental Clinic) live in that repo (`~/GitHub/ids-review/models/`). ids-review prefers a path option (an allow-listed outside folder the back end may serve) to a symlink into this repo, which could be committed by accident (2026-12-18). On its side: `record_issue` gets an `elements` field and the report links each issue to the viewer.
-5. **Save design variants**: name a set of inputs, compare two builds side by side. Today the inputs are kept per browser only.
+5. ~~**Save design variants**~~: done 2026-12-20 (section 2c). Later: a variant's notes field in the app, and comparing drawings and tables column by column, not only the 3D view and the summary.
 6. **More parametric projects**: Casa ATO once its GlobalIds are stable. (The niche's base and lids: done 2026-12-19.)
 7. **Web-only later?** Not needed to go online: the same Python can run in the back end's container (Coolify, the `coolify-app` pipeline). Running the Python in the browser (Pyodide with IfcOpenShell's WebAssembly build) is possible later if a no-server version is wanted; the front end would not change because it only sees the JSON.
 8. Split the bundle (web-ifc on demand); test Safari and Firefox.

@@ -1,4 +1,4 @@
-import type { BuildResult, Description, Project, Values } from "./types";
+import type { BuildResult, Description, Project, Values, Variant } from "./types";
 
 /** Every back-end call, newest first, for the Dev Panel (development only). */
 export interface CallLog {
@@ -78,6 +78,14 @@ export const api = {
   describe: (id: string) => request<Description>("GET", `/projects/${id}`),
   build: (id: string, values: Values, signal?: AbortSignal) =>
     request<BuildResult>("POST", `/projects/${id}/build`, { values }, signal),
+  variants: (id: string) => request<Variant[]>("GET", `/projects/${id}/variants`),
+  createVariant: (id: string, body: { name: string; notes?: string; message?: string; values: Values }) =>
+    request<Variant>("POST", `/projects/${id}/variants`, body),
+  saveVersion: (id: string, vid: string, body: { message?: string; values: Values }) =>
+    request<Variant>("POST", `/projects/${id}/variants/${vid}/versions`, body),
+  editVariant: (id: string, vid: string, body: { name?: string; notes?: string }) =>
+    request<Variant>("PATCH", `/projects/${id}/variants/${vid}`, body),
+  deleteVariant: (id: string, vid: string) => request<null>("DELETE", `/projects/${id}/variants/${vid}`),
   modelUrl: (id: string, file: string) => `/api/projects/${id}/models/${file}`,
   fileUrl: (id: string, folder: string, file: string) =>
     `/api/projects/${id}/files/${folder}/${encodeURIComponent(file)}`,

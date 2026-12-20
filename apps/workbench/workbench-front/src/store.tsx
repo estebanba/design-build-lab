@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DockviewApi } from "dockview-react";
 import { api, ApiError, type BlenderStatus } from "./api";
-import type { BuildResult, Description, Element, Project, Values } from "./types";
+import type { BuildResult, CompareItem, Description, Element, Project, Values, Variant } from "./types";
 
 /** Properties of one element read from the IFC (viewer): group name to property to value. */
 export type ElementInfo = Record<string, Record<string, string>>;
@@ -53,6 +53,20 @@ interface Store {
   openTool: (id: string | null) => void;
   /** Blender's MCP add-on server, polled every few seconds */
   blender: BlenderStatus | null;
+  /** the project's saved variants (projects/<id>/variants/), and where the inputs came from */
+  variants: Variant[];
+  variantsError: string | null;
+  current: { id: string; v: number } | null;
+  /** the values with every input present: unknown keys dropped, missing ones at their default */
+  complete: (v: Values) => Values;
+  /** put values into the inputs; `from` names the variant version they came from (null: none) */
+  loadValues: (v: Values, from: { id: string; v: number } | null) => void;
+  saveVersion: (message: string) => Promise<void>;
+  saveVariant: (name: string, message: string) => Promise<void>;
+  removeVariant: (id: string) => Promise<void>;
+  /** what the Compare view shows, one column each */
+  compare: CompareItem[];
+  setCompare: (items: CompareItem[]) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -131,6 +145,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // the project the description and values were loaded for: on a switch, the render that sees the new
   // project still holds the old values, which must not be built or saved under the new project's name
   const [valuesFor, setValuesFor] = useState<string | null>(null);
+  const [variants, setVariants] = useState<Variant[]>([]);
+  const [variantsError, setVariantsError] = useState<string | null>(null);
+  const [current, setCurrent] = useState<{ id: string; v: number } | null>(null);
+  const [compare, setCompare] = useState<CompareItem[]>([]);
   const [result, setResult] = useState<BuildResult | null>(null);
   const [building, setBuilding] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
@@ -195,6 +213,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setDescription(null);
     setValuesFor(null);
+    setVariants([]);
+    setVariantsError(null);
+    setCurrent(read(`workbench.variant.${project?.id}`, null));
+    setCompare([]);
     setResult(null);
     setBuildError(null);
     setBuilding(false);
@@ -209,6 +231,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setModelFileState(read(`workbench.model.${project.id}`, project.models[0]?.file ?? null));
     if (!project.parametric) return;
     let live = true;
+    api.variants(project.id).then((v) => live && setVariants(v), (e: ApiError) => live && setVariantsError(e.message));
     api.describe(project.id).then(
       (d) => {
         if (!live) return;
@@ -264,9 +287,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [projectId]);
 
   const setValue = useCallback((key: string, v: number | string) => setValues((s) => ({ ...s, [key]: v })), []);
+  const markCurrent = useCallback((c: { id: string; v: number } | null) => {
+    setCurrent(c);
+    if (projectIdRef.current) write(`workbench.variant.${projectIdRef.current}`, c);
+  }, []);
   const resetValues = useCallback(() => {
     if (description) setValues(Object.fromEntries(description.params.map((p) => [p.key, p.default])));
+    markCurrent(null);
+  }, [description, markCurrent]);
+  const complete = useCallback((v: Values): Values => {
+    if (!description) return v;
+    return Object.fromEntries(description.params.map((p) => [p.key, p.key in v ? v[p.key] : p.default]));
   }, [description]);
+  const loadValues = useCallback((v: Values, from: { id: string; v: number } | null) => {
+    setValues(complete(v));
+    markCurrent(from);
+  }, [complete, markCurrent]);
+  const saveVersion = useCallback(async (message: string) => {
+    if (!project || !current) return;
+    const updated = await api.saveVersion(project.id, current.id, { message, values });
+    setVariants((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+    markCurrent({ id: updated.id, v: updated.versions[updated.versions.length - 1].v });
+  }, [project, current, values, markCurrent]);
+  const saveVariant = useCallback(async (name: string, message: string) => {
+    if (!project) return;
+    const made = await api.createVariant(project.id, { name, message, values });
+    setVariants((list) => [...list, made].sort((a, b) => a.name.localeCompare(b.name)));
+    markCurrent({ id: made.id, v: 1 });
+  }, [project, values, markCurrent]);
+  const removeVariant = useCallback(async (id: string) => {
+    if (!project) return;
+    await api.deleteVariant(project.id, id);
+    setVariants((list) => list.filter((x) => x.id !== id));
+    if (current?.id === id) markCurrent(null);
+  }, [project, current, markCurrent]);
   const rebuild = useCallback(() => setBuildTick((t) => t + 1), []);
 
   const setModelFile = useCallback(
@@ -325,11 +379,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     projects, projectsError, project, openProject, description, values, setValue, resetValues, result, building,
     buildError, rebuild, modelFile, setModelFile, modelUrl, elements, setModelElements, selection, select,
     setHover, modelInfo, setModelInfo, dock, setDock, viewRef, theme, setTheme, sides, toggleSide, hiddenParts,
-    togglePart, partOf, tool, openTool, blender,
+    togglePart, partOf, tool, openTool, blender, variants, variantsError, current, complete, loadValues, saveVersion,
+    saveVariant, removeVariant, compare, setCompare,
   }), [
     projects, projectsError, project, openProject, description, values, setValue, resetValues, result, building,
     buildError, rebuild, modelFile, setModelFile, modelUrl, elements, selection, select, modelInfo, setModelInfo,
-    dock, theme, setTheme, sides, toggleSide, hiddenParts, togglePart, partOf, tool, openTool, blender,
+    dock, theme, setTheme, sides, toggleSide, hiddenParts, togglePart, partOf, tool, openTool, blender, variants,
+    variantsError, current, complete, loadValues, saveVersion, saveVariant, removeVariant, compare,
   ]);
   return (
     <Ctx.Provider value={value}>

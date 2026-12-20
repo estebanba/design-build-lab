@@ -4,10 +4,10 @@ import { resetLayout, showView, viewsFor } from "./Workspace";
 import { BonsaiGroup } from "./BonsaiGroup";
 import {
   CheckIcon, ChecksIcon, ChevronDownIcon, CloseIcon, DownloadIcon, DrawingIcon, FitIcon, LayoutIcon, ModelIcon,
-  ImageIcon, RebuildIcon, SideLeftIcon, SideRightIcon, TableIcon, ViewsIcon,
+  CompareIcon, ImageIcon, RebuildIcon, SideLeftIcon, SideRightIcon, TableIcon, ViewsIcon,
 } from "./icons";
 
-const ICON = { viewer: ModelIcon, drawing: DrawingIcon, table: TableIcon, checks: ChecksIcon, image: ImageIcon } as const;
+const ICON = { viewer: ModelIcon, drawing: DrawingIcon, table: TableIcon, checks: ChecksIcon, image: ImageIcon, compare: CompareIcon } as const;
 
 /** The project's toolbar, always in the same order: views, layout, build, model, and the selection at the right end. */
 export function Toolbar() {

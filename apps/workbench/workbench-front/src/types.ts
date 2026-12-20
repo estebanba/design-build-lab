@@ -146,3 +146,25 @@ export interface BuildResult {
   build: string;
   modelUrl: string;
 }
+
+/** A design variant: named input values in projects/<id>/variants/<id>.json, versioned (each save appends). */
+export interface VariantVersion {
+  v: number;
+  at: string;
+  message: string;
+  values: Values;
+}
+export interface Variant {
+  id: string;
+  name: string;
+  notes: string;
+  versions: VariantVersion[];
+}
+
+/** One column of the Compare view: a label and the inputs to build. */
+export interface CompareItem {
+  key: string;
+  label: string;
+  sub?: string;
+  values: Values;
+}

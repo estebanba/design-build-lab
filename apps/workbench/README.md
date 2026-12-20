@@ -34,6 +34,7 @@ React, dockview windows  --/api-->  Express routes  --spawn-->  uv run python -m
 1. The Python does all design, checks, drawings and IFC writing. The app adds no engineering of its own.
 2. A build from the app goes to `workbench-back/.cache/<project>/<hash>/` (git-ignored), never to the project's own `shop/` or `models/`. `build.py` run by hand still writes those, unchanged.
 3. Same project, same inputs and same code: the same build, served from the cache. Editing `build.py` or anything in `src/lab/` changes the key.
+4. **Variants**: named sets of inputs, saved from the left panel as versioned JSON in `projects/<name>/variants/` (tracked, so commit them like code). **Compare** shows several side by side, each with its own 3D view on one shared camera, plus the summary and the inputs that differ; **Compare all** next to a choice input builds every choice. See [SPEC.md](SPEC.md) section 2c.
 
 ## Make a project parametric
 

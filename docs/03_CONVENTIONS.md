@@ -31,6 +31,7 @@ Rules of thumb:
 projects/<name>/
   README.md        the doc (template below)
   build.py         generates models/<name>.ifc (when the project has a model)
+  variants/        saved input sets from the workbench, versioned JSON (tracked)
   *.py, *.ipynb    other scripts and checks of this project
   drawings/        DWG/DXF and their PDF/PNG renders (ignored)
   models/          IFC, .blend (ignored)

@@ -7,6 +7,7 @@ import { DrawingPanel } from "../panels/DrawingPanel";
 import { TablePanel } from "../panels/TablePanel";
 import { ViewerPanel } from "../panels/ViewerPanel";
 import { ImagePanel } from "../panels/ImagePanel";
+import { ComparePanel } from "../panels/ComparePanel";
 import { MaximizeAction } from "./MaximizeAction";
 
 const components: Record<string, React.FunctionComponent<IDockviewPanelProps<any>>> = {
@@ -15,10 +16,11 @@ const components: Record<string, React.FunctionComponent<IDockviewPanelProps<any
   table: TablePanel,
   checks: ChecksPanel,
   image: ImagePanel,
+  compare: ComparePanel,
 };
 
 /** The views of the tiled workspace. Inputs, Elements and Properties live in the side panels instead. */
-export type ViewKind = "viewer" | "drawing" | "table" | "checks" | "image";
+export type ViewKind = "viewer" | "drawing" | "table" | "checks" | "image" | "compare";
 export interface ViewDef {
   id: string;
   title: string;
@@ -43,6 +45,7 @@ export function viewsFor(project: Project | null, result: BuildResult | null): V
     ...(result?.drawings ?? []).map((d): ViewDef => ({ id: `drawing:${d.id}`, title: d.title, component: "drawing", params: { id: d.id } })),
     ...(result?.tables ?? []).map((t): ViewDef => ({ id: `table:${t.id}`, title: t.title, component: "table", params: { id: t.id } })),
     { id: "checks", title: "Checks", component: "checks" },
+    { id: "compare", title: "Compare", component: "compare" },
     ...images,
   ];
 }

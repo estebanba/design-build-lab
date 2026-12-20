@@ -33,6 +33,8 @@ export const LayoutIcon = I(<><rect width="7" height="9" x="3" y="3" rx="1" /><r
 /** Fit to view (lucide: locate-fixed, without the dot: not the four corners of "full screen") */
 export const FitIcon = I(<><circle cx="12" cy="12" r="8" /><path d="M12 2v4" /><path d="M12 18v4" /><path d="M2 12h4" /><path d="M18 12h4" /></>);
 /** Collapse or open the project rail (lucide: panel-left) */
+/** Compare (lucide: columns-3) */
+export const CompareIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="M15 3v18" /></>);
 export const RailIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></>);
 export const CloseIcon = I(<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>);
 export const CheckIcon = I(<path d="M20 6 9 17l-5-5" />);

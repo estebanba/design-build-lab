@@ -461,3 +461,43 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 .text-button:active, .icon-button:active, .tool:active, .side-strip:active, .help-target:active, .rail-initial:active,
 .section-toggle:active, .menu button:active { transform: scale(.97); }
 .rail-item:active, .group-head:active, .elements li button:active { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+
+/* ---------------------------------------------------------------- variants and compare */
+.variants { padding: 2px 12px 10px; font-size: 13px; }
+.variants-now { margin: 0 0 6px; }
+.variants-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.variants-form { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.variants-form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.variants-form input { padding: 4px 6px; border: 1px solid var(--control); border-radius: 4px; background: var(--panel); font-size: 13px; color: var(--fg); }
+.variants-form input:focus-visible { outline: 2px solid var(--fg); outline-offset: 0; }
+.variant-list, .version-list { list-style: none; margin: 4px 0; padding: 0; }
+.variant-row { display: flex; align-items: center; gap: 6px; min-height: 26px; border-left: 2px solid transparent; padding-left: 4px; margin-left: -6px; }
+.variant-row.current { border-left-color: var(--hi); }
+.variant-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.variant-name.link-button:hover { text-decoration: underline; }
+.variant-count { font-size: 12px; letter-spacing: 0; text-transform: none; }
+.version-list { margin: 0 0 6px 22px; }
+.version-list li { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; font-size: 12px; }
+.version-list li.current .link-button { font-weight: 650; }
+.version-list .link-button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.variant-list input[type=checkbox], .version-list input[type=checkbox] { accent-color: var(--fg); margin: 0; }
+.link-button.small { font-size: 12px; }
+.compare-all { margin-right: 8px; }
+.compare { height: 100%; overflow: auto; display: flex; flex-direction: column; }
+.compare-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); }
+.compare-actions { display: flex; align-items: center; gap: 2px; }
+.compare-cols { display: grid; gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.compare-col { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); min-width: 0; }
+.compare-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.compare-head h2 { margin: 0; font-size: 14px; font-weight: 700; font-stretch: 112%; }
+.compare-head p { margin: 2px 0 0; font-size: 12px; }
+.compare-view { position: relative; aspect-ratio: 4 / 3; max-height: 46vh; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); overflow: hidden; }
+.compare-sum { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.compare-sum div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.compare-sum dt { color: var(--muted); }
+.compare-sum dd { margin: 0; text-align: right; }
+.compare-sum .fails dd { color: var(--hi); }
+.compare-sum .diff dd, table.data td.diff { font-weight: 650; }
+.compare-col .text-button { align-self: flex-start; }
+.compare-diff { padding: 6px 0 20px; }
+.compare-diff h2 { margin: 8px 10px 6px; font-size: 13px; font-weight: 650; }

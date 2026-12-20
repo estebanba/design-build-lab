@@ -3,6 +3,8 @@ import { ChevronDownIcon } from "../components/icons";
 import { useStore } from "../store";
 import type { Param } from "../types";
 import { ResetIcon } from "../components/icons";
+import { showView } from "../components/Workspace";
+import { COMPARE_VIEW } from "./VariantsPanel";
 
 const num = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false }); // 2305, as typed
 const fmt = (v: number | string) => (typeof v === "number" ? num.format(v) : v);
@@ -55,7 +57,7 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
 
 /** The project's inputs, drawn from its build.py (WORKBENCH["params"]), grouped as there. */
 export function InputsPanel() {
-  const { description, values, setValue, resetValues, buildError, project } = useStore();
+  const { description, values, setValue, resetValues, buildError, project, setCompare, dock } = useStore();
   const closedKey = `workbench.inputs.closed.${project?.id}`;
   const [closed, setClosed] = useState<string[]>(() => readClosed(closedKey));
   // the panel stays mounted across projects: read the closed groups again for the new one
@@ -129,6 +131,14 @@ export function InputsPanel() {
                   <NumberField p={p} value={Number(v)} onChange={(n) => setValue(p.key, n)} />
                 )}
                 <span className="field-note">
+                  {p.type === "choice" && (p.choices?.length ?? 0) > 1 && (
+                    <button className="link-button compare-all" onClick={() => {
+                      setCompare(p.choices!.map((c) => ({ key: `choice:${p.key}=${c}`, label: choiceLabel(c), sub: `${p.label}${c === p.default ? " (decided)" : ""}`, values: { ...values, [p.key]: c } })));
+                      if (dock) showView(dock, COMPARE_VIEW);
+                    }} title={`Build every ${p.label.toLowerCase()} with the other inputs as they are, side by side`}>
+                      Compare all {p.choices!.length}
+                    </button>
+                  )}
                   {isChanged ? (
                     <button className="link-button" onClick={() => setValue(p.key, p.default)}>decided: {fmt(p.default)}</button>
                   ) : (
