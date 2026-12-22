@@ -335,8 +335,18 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 }
 
 /* sub-projects */
-.parts { list-style: none; margin: 0 0 6px; padding: 0 10px 0 8px; }
-.parts li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+/* the model tree: sub-project, class, element */
+.tree-row { display: flex; align-items: center; gap: 2px; padding-right: 8px; }
+.tree-caret { all: unset; cursor: pointer; display: grid; place-items: center; width: 22px; height: 24px; flex: none; color: var(--muted); }
+.tree-caret:hover { color: var(--fg); }
+.tree-caret:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.tree-part { border-top: 1px solid var(--line); padding: 2px 0; }
+.tree-part:first-child { border-top: 0; }
+.tree-part > .tree-row .part-name { font-weight: 650; padding: 4px 0; }
+.tree-row .group-head { flex: 1; width: auto; padding: 4px 4px 3px 0; }
+.tree-class.depth-1 > .tree-row { padding-left: 14px; }
+.tree-class.depth-1 li button { padding-left: 50px; }
+.tree-class.depth-0 li button { padding-left: 32px; }
 .part-toggle { display: grid; place-items: center; width: 22px; height: 22px; cursor: pointer; }
 .part-toggle input { accent-color: var(--fg); margin: 0; cursor: pointer; }
 .part-name { all: unset; cursor: pointer; flex: 1; font-size: 13px; }

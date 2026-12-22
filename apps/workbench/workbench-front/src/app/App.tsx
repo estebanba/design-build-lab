@@ -12,9 +12,8 @@ import { DevPanel } from "../modules/integrations/DevPanel";
 import { Section, SidePanel } from "../ui/SidePanel";
 import { InputsIcon, PropertiesIcon } from "../ui/icons";
 import { InputsPanel } from "../modules/design/InputsPanel";
-import { ElementsPanel } from "../modules/inspect/ElementsPanel";
+import { ModelTree } from "../modules/inspect/ModelTree";
 import { PropertiesPanel } from "../modules/inspect/PropertiesPanel";
-import { PartsPanel } from "../modules/inspect/PartsPanel";
 import { DesignBar } from "../modules/design/DesignBar";
 import { ToolPage } from "../modules/integrations/ToolPage";
 
@@ -68,13 +67,8 @@ export function App() {
           <Workspace />
           {project && (
             <SidePanel side="right" title="Inspect" open={sides.right} onToggle={() => toggleSide("right")} icon={<PropertiesIcon />} defaultWidth={320}>
-              {parametric && !!result?.parts?.length && (
-                <Section id="parts" title="Sub-projects" grow={false}>
-                  <PartsPanel />
-                </Section>
-              )}
-              <Section id="elements" title="Elements" extra={<ElementCount />}>
-                <ElementsPanel />
+              <Section id="elements" title="Model" extra={<ElementCount />}>
+                <ModelTree />
               </Section>
               <Section id="properties" title="Properties">
                 <div className="side-scroll">
