@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../../core/api";
 import type { Element, ElementInfo } from "../../core/types";
-import { loadIfc, type LoadedModel } from "./ifc";
+import type { LoadedModel } from "./ifc";
+
+/** web-ifc and three are large (about 4 MB): loaded with the first model, not with the app (review E 2.9). */
+const loadIfc: typeof import("./ifc").loadIfc = (...args) => import("./ifc").then((m) => m.loadIfc(...args));
 import { useBuild } from "../build/state";
 import { parseHash, useProject } from "../project/state";
 import { read, write } from "../../core/storage";

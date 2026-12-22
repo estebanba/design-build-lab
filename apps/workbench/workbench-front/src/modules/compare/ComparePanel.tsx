@@ -9,7 +9,7 @@ import { useModel } from "../model/state";
 import { useProject } from "../project/state";
 import { buildMessage } from "../build/state";
 import { CloseIcon } from "../../ui/icons";
-import { loadIfc, type LoadedModel } from "../model/ifc";
+import { loadIfc, type LoadedModel } from "../model/ifc"; // this panel is itself loaded on demand (App)
 import { fitCamera, visibleBox, type ViewName } from "../views/viewer3d/fit";
 import type { BuildResult, CompareItem, Param } from "../../core/types";
 

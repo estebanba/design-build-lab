@@ -87,5 +87,5 @@ The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.
 1. One parametric project so far, and its drawings are boxes only (the shapes `FurnitureModel` records). Plans and sections of architecture models are not drawn.
 2. No editing in the views: change the inputs, not the model. Moving, stretching and undo are planned (see SPEC.md, open items).
 3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
-4. The front-end bundle is about 4.8 MB (web-ifc). Not split yet; fine on localhost.
+4. The front end loads about 0.7 MB first; three.js and web-ifc (about 4 MB and a 1.7 MB wasm) follow with the first 3D view or model.
 5. Tested in Chrome (headless and desktop). Safari and Firefox not yet.

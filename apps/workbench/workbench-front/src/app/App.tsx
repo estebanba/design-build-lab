@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { usePrefs } from "./prefs";
 import { useBuild } from "../modules/build/state";
 import { useModel } from "../modules/model/state";
@@ -8,7 +8,8 @@ import { Header } from "./Header";
 import { Toolbar } from "./Toolbar";
 import { Workspace } from "./Workspace";
 import { useWorkspace } from "./commands";
-import { ComparePanel } from "../modules/compare/ComparePanel";
+// loaded when first shown: Compare and the Tools pages carry three.js, web-ifc and the markdown reader
+const ComparePanel = lazy(() => import("../modules/compare/ComparePanel").then((m) => ({ default: m.ComparePanel })));
 import { StatusBar } from "./StatusBar";
 import { DevPanel } from "../modules/integrations/DevPanel";
 import { Section, SidePanel } from "../ui/SidePanel";
@@ -17,7 +18,8 @@ import { InputsPanel } from "../modules/design/InputsPanel";
 import { ModelTree } from "../modules/inspect/ModelTree";
 import { PropertiesPanel } from "../modules/inspect/PropertiesPanel";
 import { DesignBar } from "../modules/design/DesignBar";
-import { ToolPage } from "../modules/integrations/ToolPage";
+const ToolPage = lazy(() => import("../modules/integrations/ToolPage").then((m) => ({ default: m.ToolPage })));
+const loading = <p className="panel-note">Loading…</p>;
 
 /** Escape clears the selection, unless a menu, a popup or a field used it. Its own component, so a selection
  * doesn't re-render the frame. */
@@ -54,7 +56,7 @@ export function App() {
       <EscapeClears />
       <a className="skip-link" href="#workspace" onClick={(e) => { e.preventDefault(); document.getElementById("workspace")?.focus(); }}>Skip to the workspace</a>
       <Rail />
-      {tool ? <main className="main"><ToolPage id={tool} /></main> : <main className="main">
+      {tool ? <main className="main"><Suspense fallback={loading}><ToolPage id={tool} /></Suspense></main> : <main className="main">
         <Header />
         <Toolbar />
         <div className="body">
@@ -70,7 +72,7 @@ export function App() {
           )}
           {/* the dock stays mounted while comparing, so its tiles come back as they were */}
           <div className={`centre${comparing ? " hidden-centre" : ""}`}><Workspace /></div>
-          {comparing && <div className="centre compare-stage"><ComparePanel /></div>}
+          {comparing && <div className="centre compare-stage"><Suspense fallback={loading}><ComparePanel /></Suspense></div>}
           {project && !comparing && (
             <SidePanel side="right" title="Inspect" open={sides.right} onToggle={() => toggleSide("right")} icon={<PropertiesIcon />} defaultWidth={320}>
               <Section id="elements" title="Model tree" extra={<ElementCount />}>
