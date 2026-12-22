@@ -8,7 +8,8 @@ import type { Project } from "../core/types";
 import { viewComponents, viewsFor } from "./views";
 import { MaximizeAction } from "../ui/MaximizeAction";
 
-const theme: DockviewTheme = { name: "workbench", className: "dockview-theme-light wb-dock" };
+// a 6 px gap between the groups shows the darker ground: the tiles read as sheets on a table
+const theme: DockviewTheme = { name: "workbench", className: "dockview-theme-light wb-dock", gap: 6 };
 
 /** The workspace: views as split and tabbed windows, dragged into place; the arrangement is kept per project.
  * The dock and its effects live in ProjectDock, keyed by project, so a switch starts from a clean dock. */

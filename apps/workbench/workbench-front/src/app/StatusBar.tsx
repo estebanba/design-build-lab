@@ -3,11 +3,12 @@ import { useBuild } from "../modules/build/state";
 import { useHover, useModel } from "../modules/model/state";
 import { useProject } from "../modules/project/state";
 
-/** Bottom line: the build and the lab's model check on the left, what is under the pointer on the right. */
+/** Bottom line: the build and the lab's model check on the left, what is under the pointer on the right. The
+ * selection count lives in the toolbar only (each fact in one place). */
 export const StatusBar = memo(function StatusBar() {
   const { project } = useProject();
   const { result, buildError, building } = useBuild();
-  const { elements, selection, modelFile } = useModel();
+  const { elements, modelFile } = useModel();
   const hover = useHover();
   const hovered = hover ? elements.find((e) => e.guid === hover) : null;
   const c = result?.check;
@@ -24,7 +25,7 @@ export const StatusBar = memo(function StatusBar() {
               <span>build {result.build.slice(0, 8)}</span>
               <span className={c.ok ? undefined : "error"}>
                 <span className={`dot ${c.ok ? "ok" : "bad"}`} aria-hidden />
-                {c.schema}: {c.issues} issues, {c.triangulated} triangulated, {c.failed} failed (lab.ifc check)
+                model check {c.schema}: {c.issues === 1 ? "1 issue" : `${c.issues} issues`}, {c.failed ? `${c.failed} of ${c.triangulated + c.failed} not triangulated` : `all ${c.triangulated} triangulated`}
               </span>
             </>
           ) : null
@@ -34,7 +35,6 @@ export const StatusBar = memo(function StatusBar() {
       </span>
       <span className="status-right">
         {hovered && <span>{hovered.name} · {hovered.ifc_class}</span>}
-        {selection.length > 0 && <span>{selection.length} selected</span>}
       </span>
     </footer>
   );

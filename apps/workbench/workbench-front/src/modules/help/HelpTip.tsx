@@ -11,6 +11,8 @@ export function HelpTip({ entry, children }: { entry: HelpEntry | undefined; chi
   const timer = useRef(0);
   const target = useRef<HTMLButtonElement>(null);
   const tipId = useId();
+  // focus given back after the modal closes must not reopen the tooltip (it covered the tab bar: review B1)
+  const returning = useRef(false);
   if (!entry) return <>{children}</>;
   const show = () => {
     window.clearTimeout(timer.current);
@@ -22,7 +24,7 @@ export function HelpTip({ entry, children }: { entry: HelpEntry | undefined; chi
     timer.current = window.setTimeout(() => setTip(false), 200);
   };
   return (
-    <div className="help-anchor" onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}
+    <div className="help-anchor" onPointerEnter={show} onPointerLeave={hide} onFocus={() => (returning.current ? (returning.current = false) : show())} onBlur={hide}
       onKeyDown={(e) => {
         if (e.key === "Escape" && tip) {
           e.preventDefault(); // dismisses the tooltip only (WCAG 1.4.13), the selection stays
@@ -39,7 +41,7 @@ export function HelpTip({ entry, children }: { entry: HelpEntry | undefined; chi
           <button className="link-button" onClick={() => { setTip(false); setModal(true); }}>More…</button>
         </div>
       )}
-      {modal && createPortal(<HelpModal entry={entry} onClose={() => { setModal(false); requestAnimationFrame(() => target.current?.focus()); }} />, document.body)}
+      {modal && createPortal(<HelpModal entry={entry} onClose={() => { setModal(false); returning.current = true; requestAnimationFrame(() => target.current?.focus()); }} />, document.body)}
     </div>
   );
 }

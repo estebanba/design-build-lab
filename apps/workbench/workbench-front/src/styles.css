@@ -8,7 +8,8 @@
   --line: #d9d2c4;
   --control: #8f8778;    /* borders of inputs: 3:1 against the paper */
   --tile: #e8e2d5;
-  --panel: #f8f5ee;      /* the windows sit a step lighter than the frame */
+  --panel: #fbf9f4;      /* the windows sit a step lighter than the frame */
+  --ground: #e2dbcc;     /* under the workspace's tiles: the table the sheets lie on */
   --hi: #d0202e;
   --on-hi: #ffffff;
   --hi-tint: color-mix(in srgb, var(--hi) 12%, transparent);
@@ -21,13 +22,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #151413; --fg: #ece6da; --muted: #948d80; --line: #302d29; --tile: #22201d; --panel: #1b1a18;
+    --bg: #151413; --fg: #ece6da; --muted: #948d80; --line: #302d29; --tile: #22201d; --panel: #1f1d1b; --ground: #0e0d0c;
     --hi: #ff4a55; --on-hi: #151413; --ok: #5fbf85; --control: #6d675d;
     --wood: #b99a63; --wood-line: #e3c58f; --wood-ink: #1f1608;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #151413; --fg: #ece6da; --muted: #948d80; --line: #302d29; --tile: #22201d; --panel: #1b1a18;
+  --bg: #151413; --fg: #ece6da; --muted: #948d80; --line: #302d29; --tile: #22201d; --panel: #1f1d1b; --ground: #0e0d0c;
   --hi: #ff4a55; --on-hi: #151413; --ok: #5fbf85; --control: #6d675d;
   --wood: #b99a63; --wood-line: #e3c58f; --wood-ink: #1f1608;
 }
@@ -86,16 +87,24 @@ h1, h2, h3 { text-wrap: balance; }
 .icon-button:focus-visible { outline: 2px solid var(--fg); }
 
 /* header: the project's name set like Locus's statement */
-.header { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 16px 20px 10px; border-bottom: 1px solid var(--line); }
+.header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 16px 10px 20px; border-bottom: 1px solid var(--line); }
 .header h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 760; font-stretch: 125%; }
 .header p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
 .loading-line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--hi); transform-origin: left; transform: scaleX(0); opacity: 0; }
 .loading-line.on { opacity: 1; animation: load 1.1s linear infinite; transition: opacity .2s .15s; }
 @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.summary { display: flex; gap: 22px; margin: 0; flex-wrap: wrap; justify-content: flex-end; }
-.summary > div { display: flex; flex-direction: column; align-items: flex-end; }
-.summary .sum-label { font-size: 11px; color: var(--muted); }
-.summary .sum-value { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the build's verdict as a drawing sheet's title block: ruled cells, the values large, a failing cell tinted */
+.summary { display: flex; margin: 0; border: 1.5px solid var(--fg); background: var(--panel); flex-wrap: wrap; }
+.summary > div { display: flex; flex-direction: column; align-items: stretch; border-left: 1px solid var(--line); }
+.summary > div:first-child { border-left: 0; }
+.summary > div > .sum-label, .summary > div > .sum-value { padding: 0 12px; }
+.summary > div > .sum-label { padding-top: 5px; }
+.summary > div > .sum-value { padding-bottom: 6px; }
+.summary .help-anchor { display: flex; height: 100%; }
+.summary .help-target { align-items: flex-start; margin: 0; padding: 5px 12px 6px; border-radius: 0; width: 100%; box-sizing: border-box; }
+.summary .sum-label { font-size: 11.5px; color: var(--muted); }
+.summary .sum-value { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 650; font-stretch: 108%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.summary .fails { background: var(--hi-tint); box-shadow: inset 0 2px 0 var(--hi); }
 .summary .fails .sum-value { color: var(--hi); }
 
 /* toolbar: groups with thin dividers, same order on every project */
@@ -134,9 +143,9 @@ h1, h2, h3 { text-wrap: balance; }
 @keyframes tip { from { opacity: 0; } }
 
 /* ---------------------------------------------------------------- workspace (dockview in the Locus palette) */
-.workspace { flex: 1; min-width: 0; min-height: 0; position: relative; }
+.workspace { flex: 1; min-width: 0; min-height: 0; position: relative; background: var(--ground); }
 .workspace:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.dock-host { position: absolute; inset: 0; }
+.dock-host { position: absolute; inset: 6px; }
 .tile-actions { display: flex; align-items: center; height: 100%; padding: 0 6px; }
 
 /* side panels: outside the tiles, hidden to a strip, resized by their inner edge */
@@ -208,6 +217,8 @@ h1, h2, h3 { text-wrap: balance; }
 .wb-dock .dv-tabs-and-actions-container { border-bottom: 1px solid var(--line); }
 .wb-dock .dv-split-view-container > .dv-sash-container > .dv-sash { background: transparent; }
 .wb-dock .dv-view { border-color: var(--line); }
+.wb-dock { background: var(--ground); }
+.wb-dock .dv-groupview { border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 
 .panel-note { margin: 0; padding: 16px; color: var(--muted); }
 .panel-scroll { height: 100%; overflow: auto; }
