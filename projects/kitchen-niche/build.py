@@ -255,7 +255,7 @@ def corner_panels(d: Design) -> list[BoxPanel]:
     elif c == "doors":
         g = 2
         p.append(BoxPanel("D", "Tower door", "Corner tower", (xs1 + g, yc, g, d.tower_w - 2 * g, T, cz - 2 * g),
-                          "all edges"))
+                          "all edges; 2 cup bores 35, finger pocket 100 x 30 x 10 at the free edge"))
         for k in (1, 2):
             p.append(BoxPanel("H", "Tower shelf, adjustable", "Corner tower",
                               (xs1 + T + 1, T, T + k * (cz - T) / 3, inner - 2, yc - 2 * T, T), "front edge"))
@@ -268,7 +268,7 @@ def corner_panels(d: Design) -> list[BoxPanel]:
         for k in range(n):
             z0 = g + k * (fh + g)
             p.append(BoxPanel("W", "Drawer front", "Corner tower", (xs1 + g, yc, z0, d.tower_w - 2 * g, T, fh),
-                              "all edges"))
+                              "all edges; finger pocket 100 x 30 x 10 at the top"))
             hb = fh - 60                        # drawer box height
             zb = z0 + 25
             yb = yc - depth
@@ -444,6 +444,7 @@ STAY = (18, 140, 55)     # envelope of a soft-down lid stay, closed (x, y, z); t
 CUP = (35, 12.5, 22.5)   # hinge cup: bore, depth, centre from the door's hinge edge (Blum 3 mm boring distance)
 RUNNER = (12.7, 45)      # drawer runner: width per side and height
 PIN = (5, 8)             # shelf pin: diameter and what stands out of the side
+POCKET = (100, 30, 10)   # routed finger pocket (Griffmulde) in a door or drawer front: width, height, depth
 
 
 def shelf_chamfer(d: Design) -> float:
@@ -498,7 +499,12 @@ def panel_items(m, d: Design, p: BoxPanel):
     if p.code == "D":
         cx = x + CUP[2]
         bores = [m.cylinder("y", (cx, y - 1, zc), CUP[0], CUP[1] + 1) for zc in door_hinge_zs(p)]
-        return [m.subtract(m.box((x, y, z), (dx, dy, dz)), bores)]
+        # the finger pocket at the free edge (the hinges are on the left), near the top: a door without a handle
+        pocket = m.box((x + dx - 30 - POCKET[1], y + dy - POCKET[2], z + dz - 60 - POCKET[0]), (POCKET[1], POCKET[2] + 1, POCKET[0]))
+        return [m.subtract(m.box((x, y, z), (dx, dy, dz)), bores + [pocket])]
+    if p.code == "W":
+        pocket = m.box((x + (dx - POCKET[0]) / 2, y + dy - POCKET[2], z + dz - 15 - POCKET[1]), (POCKET[0], POCKET[2] + 1, POCKET[1]))
+        return [m.subtract(m.box((x, y, z), (dx, dy, dz)), [pocket])]
     return [m.box((x, y, z), (dx, dy, dz))]
 
 
@@ -600,6 +606,10 @@ def fit_checks(d: Design, shapes: dict) -> dict:
                      f"wall gap ≥ {t + BEND_R:g}, or a chamfer", True], [], ok=True))
     rows.append(row(["Finger room under a lid (it sits flush on the front)", f"{GRIP[1]:g} high, {GRIP[0]:g} deep",
                      "about 12", GRIP[1] >= 12], [], ok=GRIP[1] >= 12))
+    fronts = {"doors": "the tower door: a finger pocket at its free edge", "drawers": "each drawer front: a finger pocket at the top"}
+    if d.corner in fronts:
+        rows.append(row(["Fronts that open can be gripped", fronts[d.corner] + f", {POCKET[0]:g} × {POCKET[1]:g}, {POCKET[2]:g} deep",
+                         "a grip on every front that opens", True], [], ok=True))
     a = lid_opening(d)
     rows.append(row(["Lid opens before it leans on the back blade", f"{a:g}°", "≥ 95° (the stay holds it)", a >= 95],
                      [], ok=a >= 95))
@@ -787,6 +797,8 @@ BENCH_ASSUMPTIONS = [
     "about 100 degrees.",
     "The lift-up counter (corner option 4) hinges on a fixed 60 mm strip at the wall, like the bench lids: a "
     "piano hinge needs a fixed leaf.",
+    "The tower door and the drawer fronts (corner options 2 and 3) have no handles: each gets a routed finger "
+    "pocket (Griffmulde) 100 x 30, 10 deep, in a 19 mm front; a knob or push-to-open would also do.",
 ]
 
 

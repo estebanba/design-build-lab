@@ -10,6 +10,7 @@ Stand: 2026-12-18. Where things go, how a project is documented, and how models 
 | `sandbox/` | Experiments and learning: `notebooks/`, their `data/` exports and `models/` | Yes, except models |
 | `src/lab/` | Python tooling shared by projects (installed by `uv sync`, imported as `lab`) | Yes |
 | `src/lab/blender/` | Scripts that run inside Blender, with Bonsai's IfcOpenShell | Yes |
+| `tests/` | Tests of `src/lab` (pytest, `uv run pytest tests`): small models made in the test, no model files | Yes |
 | `src/lab/furniture/` | Furniture from one script: parts and German products in; cut list, cutting plan, shopping list, checks and IFC out. Workflow: `.claude/skills/furniture/SKILL.md` | Yes |
 | `apps/<name>/` | Node apps: Vite front end, Express back end, TypeScript | Yes, except `node_modules`, `dist`, `.env` |
 | `scripts/` | Repo maintenance only (notebook check, `sync_ignored.sh`, later `dev.sh`). Project scripts live in the project | Yes |

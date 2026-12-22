@@ -93,4 +93,4 @@ The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.
 2. Editing in the views changes inputs only, one at a time, through the grips a project names (ten in the kitchen niche). There is no free moving of elements, and nothing for models that come from CAD yet. A drag on a touch screen pans.
 3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
 4. The front end loads about 0.7 MB first; three.js and web-ifc (about 4 MB and a 1.7 MB wasm) follow with the first 3D view or model.
-5. Tested in Chrome (headless and desktop). Safari and Firefox not yet.
+5. Tested in Chrome (headless and desktop) and in WebKit, Safari's engine (Playwright, 2026-12-23: model, drawings, typing, undo, dragging). Firefox not yet.

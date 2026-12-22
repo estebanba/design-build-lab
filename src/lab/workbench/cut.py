@@ -294,7 +294,7 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
     head = 0.1 * W
     X = lambda a: a - x0                                # noqa: E731
     Y = lambda b: y1 - b + head                         # noqa: E731
-    fs = W / 60
+    fs = max(W, H) / 70
 
     def path(lps) -> str:
         return " ".join("M" + " L".join(f"{_g(X(p[0]))},{_g(Y(p[1]))}" for p in lp) + " Z" for lp in lps)
@@ -320,7 +320,8 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
     for p, text in view.labels:
         q = np.array(p, float)
         out.append(f'<text x="{_g(X(q @ u * 1000))}" y="{_g(Y(q @ v * 1000))}" font-size="{_g(fs)}" fill="#555" '
-                   f'class="label">{escape(text)}</text>')
+                   f'class="label{" room" if "m²" in text else ""}"{" text-anchor=\"middle\"" if "m²" in text else ""}>'
+                   f'{escape(text)}</text>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -355,6 +356,30 @@ def _slug(s: str) -> str:
 
 
 # ---------------------------------------------------------------- the views of a whole model
+def spaces(ifc_file) -> list[tuple[str, np.ndarray, np.ndarray, float]]:
+    """The rooms (IfcSpace): name, bounding box (lo, hi, metres, world) and floor area (m2, from the
+    footprint's triangles facing up)."""
+    import ifcopenshell.geom
+
+    s = ifcopenshell.geom.settings()
+    s.set("use-world-coords", True)
+    out = []
+    for sp in ifc_file.by_type("IfcSpace"):
+        try:
+            g = ifcopenshell.geom.create_shape(s, sp).geometry
+        except Exception:
+            continue
+        v = np.array(g.verts, float).reshape(-1, 3)
+        f = np.array(g.faces, int).reshape(-1, 3)
+        if not len(f):
+            continue
+        a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+        n = np.cross(b - a, c - a)
+        area = float(np.sum(n[n[:, 2] > 0, 2]) / 2)
+        out.append((sp.LongName or sp.Name or "", v.min(axis=0), v.max(axis=0), area))
+    return out
+
+
 def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
     """For any model: a plan of each storey (cut 1.2 m above its floor, looking down), two sections through
     the middle of the model (along x and along y, looking at the larger half), and the south elevation
@@ -364,11 +389,15 @@ def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
     mid = (lo + hi) / 2
     views: list[View] = []
     storeys = sorted(ifc_file.by_type("IfcBuildingStorey"), key=lambda s: _elevation(s))
+    rooms = spaces(ifc_file)
     for s in storeys:
         z = _elevation(s) + 1.2
         if lo[2] - 0.01 <= z <= hi[2]:
+            # the rooms this cut passes through, named at their middle with their floor area
+            names = [(((r_lo + r_hi) / 2 * [1, 1, 0]) + [0, 0, z], f"{name} {area:.1f} m²" if area > 0.5 else name)
+                     for name, r_lo, r_hi, area in rooms if r_lo[2] - 0.01 <= z <= r_hi[2] + 0.01 and name]
             views.append(View(f"plan-{s.GlobalId}", f"Plan, {s.Name or 'storey'} (cut at {z:.2f} m)",
-                              (1, 0, 0), (0, 1, 0), cut=-z))
+                              (1, 0, 0), (0, 1, 0), cut=-z, labels=[(tuple(p), t) for p, t in names]))
     if not views:
         z = lo[2] + 1.2
         views.append(View("plan", f"Plan (cut at {z:.2f} m)", (1, 0, 0), (0, 1, 0), cut=-z))

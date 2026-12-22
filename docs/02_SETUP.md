@@ -31,6 +31,7 @@ All from the repo root.
 ```bash
 uv run python projects/<name>/build.py                  # generate a project's model
 uv run python -m lab.ifc check <model.ifc> [...]        # validate + triangulate (the acceptance test)
+uv run pytest tests                                     # the lab's Python: shapes, clash check, drag handles, cut drawings
 uv run python scripts/check_notebooks.py sandbox/notebooks/*.ipynb projects/*/*.ipynb   # run every notebook in memory
 uv run python -m lab.blender_mcp '[["get_scene_info", {}]]'   # call Blender MCP tools directly
 uv run python -m lab.cadcraft out.json [--file plan.dwg]      # read a CADCraft drawing to JSON

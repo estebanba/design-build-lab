@@ -1,0 +1,75 @@
+"""The workbench bridge: drag handles measured from a build's shapes, and drawings cut from a model."""
+
+import uuid
+
+import ifcopenshell
+import pytest
+
+from lab.furniture.ifc import FurnitureModel, ShapeRecorder
+from lab.workbench import handles, stat, table
+from lab.workbench.cut import View, draw, meshes
+
+PARAMS = [{"key": "h", "label": "Height", "default": 400, "min": 100, "max": 900},
+          {"key": "w", "label": "Width", "default": 600, "min": 300, "max": 1200}]
+
+
+def populate(m, v):
+    m.element("IfcPlate", "Shelf", "shelf", [m.box((0, 0, v["h"]), (v["w"], 300, 19))], "board")
+    m.element("IfcPlate", "Side", "side", [m.box((v["w"], 0, 0), (19, 300, v["h"] + 19))], "board")
+
+
+def boxes_of(v):
+    r = ShapeRecorder()
+    populate(r, v)
+    return r.shapes
+
+
+def test_handles_measure_moves_and_stretches():
+    hs = handles(boxes_of, {"h": 400, "w": 600}, {"h": ["shelf"], "w": ["side"]}, {"shelf": "S", "side": "D"}, PARAMS)
+    by = {h["param"]: h for h in hs}
+    assert by["h"]["grips"] == ["S"]
+    eff = {(e["id"], e["axis"]): (e["lo"], e["hi"]) for e in by["h"]["effects"]}
+    assert eff[("S", "z")] == (1, 1)                    # the shelf moves up
+    assert eff[("D", "z")] == (0, 1)                    # the side stretches
+    eff = {(e["id"], e["axis"]): (e["lo"], e["hi"]) for e in by["w"]["effects"]}
+    assert eff[("D", "x")] == (1, 1) and eff[("S", "x")] == (0, 1)
+
+
+def test_handles_step_down_at_the_top_of_the_range():
+    hs = handles(boxes_of, {"h": 900, "w": 600}, {"h": ["shelf"]}, {"shelf": "S", "side": "D"}, PARAMS)
+    assert hs and all(e["lo"] in (0, 1) for e in hs[0]["effects"])
+
+
+def test_stat_and_table_carry_numbers_and_the_link_column():
+    s = stat("Cost", 1384, "EUR", approx=True, help="cost")
+    assert s["value"] == "about 1384 EUR" and s["number"] == 1384 and s["approx"] is True
+    assert stat("Checks", text="all pass", ok=True) == {"label": "Checks", "value": "all pass", "ok": True}
+    assert table("t", "T", ["A", "Where"], [], link_col="Where")["link_col"] == 1
+
+
+@pytest.fixture(scope="module")
+def model(tmp_path_factory):
+    m = FurnitureModel("test", uuid.uuid4())
+    m.material("board", "board", "wood", (0.8, 0.7, 0.5))
+    populate(m, {"h": 400, "w": 600})
+    path = tmp_path_factory.mktemp("ifc") / "m.ifc"
+    m.write(path)
+    return m, ifcopenshell.open(str(path))
+
+
+def test_a_section_cuts_and_an_elevation_does_not(model):
+    m, f = model
+    ms = meshes(f)
+    guid = {e["key"]: e["guid"] for e in m.elements}
+    elev = draw(ms, View("e", "Elevation", (1, 0, 0), (0, 0, 1)))
+    assert 'class="el cut' not in elev and f'data-id="{guid["shelf"]}"' in elev
+    # a section at x = 0.3 m looking along +x cuts the shelf; the side, at x = 0.6, is seen beyond
+    sec = draw(ms, View("s", "Section", (0, -1, 0), (0, 0, 1), cut=0.3))
+    assert sec.count('class="el cut') == 1 and f'data-id="{guid["shelf"]}" class="el cut' in sec
+    assert f'data-id="{guid["side"]}" class="el beyond' in sec     # seen beyond the plane
+
+
+def test_dimensions_are_drawn_in_mm(model):
+    _, f = model
+    svg = draw(meshes(f), View("e", "E", (1, 0, 0), (0, 0, 1), dims=[((0, 0, 0), (0.6, 0, 0), -0.1)]))
+    assert '>600</text>' in svg

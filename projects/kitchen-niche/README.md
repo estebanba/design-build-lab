@@ -78,11 +78,12 @@ The model was boxes; now each part has the shape it will be made in, and the fit
 - **Fittings:** a piano hinge on top at the back of each lid (knuckle on the joint to the hinge strip), a soft-down lid stay on the left of each lid (on the bench end or the joint's back post); tower door: two cup hinges in 35 mm bores, 22.5 from the edge and 100 from the ends; adjustable shelves: four pins each; drawers: a runner pair each. Sizes are typical; check them against the products bought.
 - **Drawings** are cut from this model (`lab.workbench.cut`): elevation, two sections and a plan at 600, with dimensions (the reveals, the bay, tower, bench and inset widths, the shelf heights, the 450 and 869 lines, wall gap, shelf depth, arm, bench depth).
 
-Modelling the real shapes found three things the boxes hid (proposed, 2026-12-22):
+Modelling the real shapes found four things the boxes hid (proposed, 2026-12-22):
 
 1. **The bracket's bend would cut into the shelf.** A cold-bent 30 × 10 bar has an inner radius of about its thickness; that fills the bracket's inside corner out to 20 from the wall, and the shelf starts at 12. A 10 × 10 chamfer under the shelf's back edge clears it (or ask the maker for a radius under 2); the bracket's spec now says "inner bend radius at most 10".
 2. **A finger can't get under a lid.** The lids sit flush on the bench front, so a grip routed underneath can't be reached. The finger chamfer under the front edge gives 12 mm.
 3. **The lift-up counter (corner option 4) had nothing to hinge on.** It ran to the wall, so the hinge's back leaf would have gone on the wall. It now hinges on a fixed 60 mm strip, like the bench lids (no change in price: the strip is board the lid no longer needs).
+4. **The tower door and the drawer fronts (options 2 and 3) had no grip:** flush fronts with 2 to 3 mm gaps and no handles. Each now gets a routed finger pocket (Griffmulde) 100 × 30, 10 deep; a knob or push-to-open would also do.
 
 A **fit check** runs with every build (table "Fit and clearances" in the workbench, and the header's Checks): no two parts run into each other, tested on the exact shapes with their holes and bores (`lab.furniture.clash`); the shelf clears the bend; the finger room; and how far a lid opens before it leans on the back blade (101°, the stay holds it at about 95°).
 

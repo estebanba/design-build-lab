@@ -1,0 +1,73 @@
+"""The furniture model's shapes: where profiles, cylinders and holes land, and the clash check on them."""
+
+import uuid
+
+import numpy as np
+import ifcopenshell
+import ifcopenshell.geom
+import pytest
+
+from lab.furniture.clash import clashes
+from lab.furniture.ifc import FurnitureModel, ShapeRecorder
+
+L = [(0, 0), (200, 0), (200, 10), (20, 10), (10, 20), (10, 135), (0, 135)]   # a bracket's side, (y, z)
+
+
+@pytest.fixture(scope="module")
+def written(tmp_path_factory):
+    m = FurnitureModel("test", uuid.uuid4())
+    m.material("s", "steel", "steel", (0.2, 0.2, 0.2))
+    items = {
+        "yz": m.profile("yz", L, 1000, 30),
+        "xz": m.profile("xz", [(0, 0), (300, 0), (300, 50), (0, 20)], 100, 40),
+        "xy": m.profile("xy", [(0, 0), (100, 0), (100, 60), (0, 60)], 500, 19),
+        "cx": m.cylinder("x", (0, 50, 50), 20, 300),
+        "cy": m.cylinder("y", (40, 0, 60), 10, 120),
+        "cz": m.cylinder("z", (70, 80, 0), 35, 13),
+        "holed": m.subtract(m.profile("yz", L, 2000, 30), [m.cylinder("y", (2015, -1, 95), 10.5, 12)]),
+    }
+    for k, it in items.items():
+        m.element("IfcDiscreteAccessory", k, k, [it], "s")
+    path = tmp_path_factory.mktemp("ifc") / "shapes.ifc"
+    m.write(path)
+    return m, ifcopenshell.open(str(path))
+
+
+def test_shapes_land_where_recorded(written):
+    """Each shape, triangulated by IfcOpenShell, fills the box recorded for the drawings and the workbench
+    (the IFC has y mirrored: the project's frame is left-handed)."""
+    m, f = written
+    rec = {e["key"]: e["shapes"][0] for e in m.elements}
+    s = ifcopenshell.geom.settings()
+    s.set("use-world-coords", True)
+    for el in f.by_type("IfcDiscreteAccessory"):
+        v = np.array(ifcopenshell.geom.create_shape(s, el).geometry.verts).reshape(-1, 3) * 1000
+        v[:, 1] *= -1
+        lo, hi = np.array(rec[el.Name]["min"]), np.array(rec[el.Name]["min"]) + np.array(rec[el.Name]["size"])
+        assert np.allclose(v.min(axis=0), lo, atol=0.6), el.Name
+        assert np.allclose(v.max(axis=0), hi, atol=0.6), el.Name
+
+
+def test_a_hole_is_a_csg_body(written):
+    _, f = written
+    holed = next(e for e in f.by_type("IfcDiscreteAccessory") if e.Name == "holed")
+    rep = holed.Representation.Representations[0]
+    assert rep.RepresentationType == "CSG" and rep.Items[0].is_a("IfcBooleanResult")
+
+
+def test_clash_sees_shapes_and_holes():
+    m = ShapeRecorder()
+    m.element("x", "bracket", "bracket", [m.subtract(m.profile("yz", L, 0, 30), [m.cylinder("y", (15, -1, 95), 10.5, 12)])], "s")
+    m.element("x", "anchor", "anchor", [m.cylinder_into_wall((15, 10, 95), 10, 120)], "s")       # through its hole
+    m.element("x", "shelf", "shelf", [m.profile("yz", [(22, 10), (250, 10), (250, 29), (12, 29), (12, 20)], 0, 300)], "s")
+    assert clashes(m.shapes) == []                      # the chamfer clears the bend, the anchor its hole
+    m.element("x", "square shelf", "square", [m.box((0, 12, 10), (300, 238, 19))], "s")
+    found = clashes(m.shapes, ignore=lambda a, b: {a, b} == {"shelf", "square"})
+    assert [(c["a"], c["b"]) for c in found] == [("bracket", "square")]
+
+
+def test_touching_is_not_a_clash():
+    m = ShapeRecorder()
+    m.element("x", "a", "a", [m.box((0, 0, 0), (100, 100, 19))], "s")
+    m.element("x", "b", "b", [m.box((0, 0, 19), (100, 100, 19))], "s")
+    assert clashes(m.shapes) == []
