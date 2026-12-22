@@ -3,13 +3,13 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/archivo/wdth.css";
 import "dockview-react/dist/styles/dockview.css";
 import "./styles.css";
-import { StoreProvider } from "./store";
-import { App } from "./App";
+import { Providers } from "./app/Providers";
+import { App } from "./app/App";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <StoreProvider>
+    <Providers>
       <App />
-    </StoreProvider>
+    </Providers>
   </StrictMode>,
 );

@@ -36,6 +36,37 @@ React, dockview windows  --/api-->  Express routes  --spawn-->  uv run python -m
 3. Same project, same inputs and same code: the same build, served from the cache. Editing `build.py` or anything in `src/lab/` changes the key.
 4. **Variants**: named sets of inputs, saved from the left panel as versioned JSON in `projects/<name>/variants/` (tracked, so commit them like code). **Compare** shows several side by side, each with its own 3D view on one shared camera, plus the summary and the inputs that differ; **Compare all** next to a choice input builds every choice. See [SPEC.md](SPEC.md) section 2c.
 
+## The front end as modules
+
+Since the 2026-12-21 review ([reviews/2026-12-21](reviews/2026-12-21/README.md)) the front end is split by module, each owning one slice of state and one part of the screen:
+
+```
+src/
+  main.tsx, styles.css
+  app/        the shell: App (regions), Providers (nesting), Header, Toolbar, StatusBar, Workspace (dockview),
+              prefs.tsx (theme, side panels), commands.tsx (useWorkspace: show, reset, fit3d)
+  core/       api.ts, types.ts, storage.ts (every localStorage read and write)
+  ui/         SidePanel and Section, icons, MaximizeAction
+  modules/
+    project/       state.tsx (useProject), Rail
+    design/        state.tsx (useDesign: inputs, decided design, variants, undo), InputsPanel, VariantsPanel
+    build/         state.tsx (useBuild: debounced build, buildOnce)
+    model/         state.tsx (useModel: the loaded IFC, elements, selection, hover, hidden sub-projects), ifc.ts
+    views/         viewer3d/, drawings/, sheets/, images/: show the model and the build, emit select and hover
+    inspect/       ElementsPanel, PropertiesPanel, PartsPanel
+    outcome/       ChecksPanel
+    compare/       state.tsx (useCompare, openCompare), ComparePanel
+    help/          HelpTip, HelpModal, Storyboard and their diagrams
+    integrations/  Blender poll, Bonsai, Tools pages, Dev panel
+```
+
+Rules:
+
+1. A component reads only the hooks it needs (`useDesign()`, `useModel()`, …), so it re-renders only when those slices change. Components without props are wrapped in `memo`.
+2. Providers nest in dependency order (`app/Providers.tsx`): a module's state may read the modules outside it, never the ones inside.
+3. Only `app/Workspace.tsx` and `app/commands.tsx` touch dockview; everything else asks `useWorkspace()` or `openCompare()`.
+4. A new module gets a folder under `modules/` with its `state.tsx` (if it has state) and its components.
+
 ## Make a project parametric
 
 Add to its `build.py` (see `projects/kitchen-niche/build.py`, section "workbench app"):

@@ -95,7 +95,7 @@ What not to do:
 | P3 | Loading a variant, version, the decided design or "Use these inputs" discards unsaved inputs without undo | G 2 · E L9 | done 2026-12-22 |
 | P4 | Compare: a failed first column hides all differences; a failed column says "Building…" forever and hides the reason | B 3, 4, 5 | done 2026-12-22 |
 | P5 | Concurrent saves can lose versions or corrupt a variant file; concurrent creates overwrite | E 2.4 | done 2026-12-22 |
-| P6 | Every change re-renders about 585 components (the Blender poll every 5 s, each selection click) | E 2.2 | poll fixed 2026-12-22; the rest is step 1 |
+| P6 | Every change re-renders about 585 components (the Blender poll every 5 s, each selection click) | E 2.2 | done 2026-12-22 (poll fixed; the rest with step 5) |
 
 ### Then: the migration, one shippable step at a time
 
@@ -107,7 +107,7 @@ Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 
 | 2 | Take `dock` and `viewRef` out of state: `useWorkspace().show()`, `useCompare().open()` | done 2026-12-22 (`openCompare`, `fit3d`) |
 | 3 | One build pipeline: `buildOnce()`, used by Compare | done 2026-12-22 |
 | 4 | Model owns model loading; Elements and Properties work with the 3D tab closed | done 2026-12-22 |
-| 5 | Files into `src/modules/*`, components on their module hooks, facade deleted | |
+| 5 | Files into `src/modules/*`, components on their module hooks, facade deleted | done 2026-12-22 (renders: idle 585 → 2, selection 591 → 89) |
 | 6 | View registry replaces `viewsFor` and the toolbar icon map | |
 | 7 | Left column = Design: variant bar and Inputs at full height | |
 | 8 | Right column = Inspect: model tree with visibility over Properties | |
