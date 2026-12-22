@@ -288,6 +288,10 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
         lo_, hi_ = np.maximum(lo_ - 0.15 * span, E[:, :2].min(axis=0)), np.minimum(hi_ + 0.15 * span, E[:, 2:].max(axis=0))
     else:
         lo_, hi_ = E[:, :2].min(axis=0), E[:, 2:].max(axis=0)
+    for a, b, _ in view.dims:                          # dimension lines stay on the sheet
+        for q in (np.array(a, float), np.array(b, float)):
+            p2 = np.array([q @ u, q @ v]) * 1000
+            lo_, hi_ = np.minimum(lo_, p2), np.maximum(hi_, p2)
     x0, y0 = lo_ - pad
     x1, y1 = hi_ + pad
     W, H = x1 - x0, y1 - y0
@@ -397,7 +401,8 @@ def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
             names = [(((r_lo + r_hi) / 2 * [1, 1, 0]) + [0, 0, z], f"{name} {area:.1f} m²" if area > 0.5 else name)
                      for name, r_lo, r_hi, area in rooms if r_lo[2] - 0.01 <= z <= r_hi[2] + 0.01 and name]
             views.append(View(f"plan-{s.GlobalId}", f"Plan, {s.Name or 'storey'} (cut at {z:.2f} m)",
-                              (1, 0, 0), (0, 1, 0), cut=-z, labels=[(tuple(p), t) for p, t in names]))
+                              (1, 0, 0), (0, 1, 0), cut=-z, labels=[(tuple(p), t) for p, t in names],
+                              dims=_overall(ms, z)))
     if not views:
         z = lo[2] + 1.2
         views.append(View("plan", f"Plan (cut at {z:.2f} m)", (1, 0, 0), (0, 1, 0), cut=-z))
@@ -407,6 +412,19 @@ def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
                       cut=float(mid[0])))
     views.append(View("elevation-south", "Elevation, looking north", (1, 0, 0), (0, 0, 1)))
     return views
+
+
+def _overall(ms: list[Mesh], z: float) -> list:
+    """Overall dimensions of a plan: the extent of the walls the cut passes through, along the bottom and up
+    the left side."""
+    pts = [m.verts for m in ms if m.ifc_class.startswith("IfcWall") and m.verts[:, 2].min() <= z <= m.verts[:, 2].max()]
+    if not pts:
+        return []
+    P = np.concatenate(pts)
+    lo, hi = P.min(axis=0), P.max(axis=0)
+    gap = 0.06 * max(hi[0] - lo[0], hi[1] - lo[1])
+    return [((lo[0], lo[1] - gap, z), (hi[0], lo[1] - gap, z), 0.0),
+            ((lo[0] - gap, hi[1], z), (lo[0] - gap, lo[1], z), 0.0)]
 
 
 def _elevation(storey) -> float:

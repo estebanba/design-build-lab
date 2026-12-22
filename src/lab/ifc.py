@@ -23,6 +23,22 @@ def stable_guid(namespace: uuid.UUID, key: str) -> str:
     return ifcopenshell.guid.compress(uuid.uuid5(namespace, key).hex)
 
 
+def stamp_guids(model, namespace: uuid.UUID, keep=None) -> int:
+    """Give every rooted entity a stable GlobalId from its class, name and how many like it came before (in
+    file order), so a deterministic build script writes the same ids every time. Entities whose GlobalId
+    `keep(entity)` says to keep (ids already made from keys) are left alone. Returns how many were stamped."""
+    seen: dict[tuple[str, str], int] = {}
+    n = 0
+    for e in sorted(model.by_type("IfcRoot"), key=lambda x: x.id()):
+        k = (e.is_a(), e.Name or "")
+        seen[k] = seen.get(k, 0) + 1
+        if keep and keep(e):
+            continue
+        e.GlobalId = stable_guid(namespace, f"{k[0]}/{k[1]}/{seen[k]}")
+        n += 1
+    return n
+
+
 def validate(model) -> list:
     logger = ifcopenshell.validate.json_logger()
     ifcopenshell.validate.validate(model, logger)

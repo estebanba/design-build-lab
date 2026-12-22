@@ -109,6 +109,7 @@ How it's modelled:
 - Every piped system forms **one connected network** through its ports. Extract has 2 by design: the bathrooms and the kitchen.
 - Power distribution (6 networks), home automation (4) and security (0) are partly logical. Their devices belong to the system without modelled cables between them.
 - There are 20 unconnected ports, all of them intentional ends: street main, sewer, reinjection depth, drip line ends, the tray top, the last light or outlet on each circuit, and the PV string starts.
+- 2026-12-23: stable GlobalIds. Two builds give the same 2,274 ids (all unique) and the same 1,389 products as the build before; `lab.ifc check` 0 issues, 527 triangulated. Plans, sections and an elevation of it open in the workbench (cut from the model).
 
 ## Viewing in Bonsai
 
@@ -140,7 +141,7 @@ Build gotcha: a radiant serpentine needs an even number of passes, or its return
 
 1. **Real dimensions.** The most useful inputs are the overall width and depth, the floor-to-floor heights and the wall spacing. Any drawings would help too. A rebuild with them takes minutes.
 2. **The real MEP.** The MEP is a proposal. Replace it with the installed systems, equipment sizes and routes if they're known.
-3. **Stable GlobalIds.** They are random on every build, so anything added in Bonsai is lost on a rebuild. Derive them from stable keys with UUID5 (`lab.ifc.stable_guid`), as the sample apartment's `build.py` does.
+3. ~~**Stable GlobalIds.**~~ Done 2026-12-23: `build.py` stamps them with `lab.ifc.stamp_guids` (from each entity's class, name and order), so two builds write the same ids. Before, they were random on every build, so anything added in Bonsai was lost on a rebuild. Derive them from stable keys with UUID5 (`lab.ifc.stable_guid`), as the sample apartment's `build.py` does.
 4. **Quantities.** No element or space has `Qto_*` sets yet.
 5. **Penetrations and clashes.** Add openings or sleeves where the MEP crosses walls and slabs, then run a clash check.
 6. **Drain falls.** Slope the gravity drains if the model is to be used beyond visualisation.

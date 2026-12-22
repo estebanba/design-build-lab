@@ -75,3 +75,24 @@ def test_touching_is_not_a_clash():
     m.element("x", "a", "a", [m.box((0, 0, 0), (100, 100, 19))], "s")
     m.element("x", "b", "b", [m.box((0, 0, 19), (100, 100, 19))], "s")
     assert clashes(m.shapes) == []
+
+
+def test_stamped_ids_are_stable_and_unique():
+    """Two identical builds get the same GlobalIds; ids made from keys are kept."""
+    import ifcopenshell.api as api
+    import ifcopenshell.api.root  # noqa: F401
+    from lab.ifc import stamp_guids
+
+    ns = uuid.UUID("00000000-0000-0000-0000-000000000001")
+
+    def build():
+        f = ifcopenshell.file(schema="IFC4")
+        for name in ("Wall", "Wall", "Slab"):
+            api.root.create_entity(f, ifc_class="IfcWall" if name == "Wall" else "IfcSlab", name=name)
+        kept = api.root.create_entity(f, ifc_class="IfcDoor", name="Door")
+        kept.GlobalId = "0123456789012345678901"
+        stamp_guids(f, ns, keep=lambda e: e.is_a("IfcDoor"))
+        return [e.GlobalId for e in f.by_type("IfcRoot")]
+
+    a, b = build(), build()
+    assert a == b and len(set(a)) == len(a) and "0123456789012345678901" in a

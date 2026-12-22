@@ -25,11 +25,14 @@ Reading of the building (from the text and photos):
   ends curve down.
 """
 
+import uuid
 from pathlib import Path
 
 import numpy as np
 import ifcopenshell
 import ifcopenshell.api as api
+
+from lab.ifc import stamp_guids
 import ifcopenshell.api.aggregate  # noqa: F401  (submodules must be imported explicitly)
 import ifcopenshell.api.context  # noqa: F401
 import ifcopenshell.api.feature  # noqa: F401
@@ -465,6 +468,8 @@ api.pset.edit_pset(f, pset=pset, properties={
            "routed to fit the reconstructed plan. Gravity drains drawn level.",
 })
 
+# stable GlobalIds: the same element keeps its id from build to build (selections and links survive a rebuild)
+stamp_guids(f, uuid.UUID("5c2f8e0a-9b1d-4a7e-8f3c-2d6b1e4a9c70"))
 OUT.parent.mkdir(exist_ok=True)
 f.write(str(OUT))
 print(f"wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KB), {len(list(f.by_type('IfcProduct')))} products")

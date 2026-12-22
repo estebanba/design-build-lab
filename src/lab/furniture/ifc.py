@@ -30,7 +30,7 @@ import ifcopenshell.api.spatial  # noqa: F401
 import ifcopenshell.api.style  # noqa: F401
 import ifcopenshell.api.unit  # noqa: F401
 
-from lab.ifc import stable_guid
+from lab.ifc import stable_guid, stamp_guids
 
 from .model import Product
 
@@ -198,6 +198,9 @@ class FurnitureModel:
         api.pset.edit_pset(self.f, pset=ps, properties=props)
 
     def write(self, path: Path) -> None:
+        # relationships and property sets get stable ids too (the elements' come from their keys), so the same
+        # build writes the same file
+        stamp_guids(self.f, self.ns, keep=lambda e: not (e.is_a("IfcRelationship") or e.is_a("IfcPropertyDefinition")))
         path.parent.mkdir(parents=True, exist_ok=True)
         self.f.write(str(path))
 
