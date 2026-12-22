@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { useHover, useStore } from "../store";
+import { useHover, useStore, useWorkspace } from "../store";
 import { loadIfc, type LoadedModel } from "../viewer/ifc";
 import { fitCamera, visibleBox, type ViewName } from "../viewer/fit";
 
@@ -11,7 +11,8 @@ const cssVar = (name: string) => getComputedStyle(document.documentElement).getP
 /** The 3D view: the project's IFC through web-ifc and three.js. Click picks (Shift adds), drag orbits,
  * right-drag pans, wheel zooms. The selection and the pointer's element show in every view. */
 export function ViewerPanel() {
-  const { modelUrl, project, selection, select, setHover, setModelElements, setModelInfo, viewRef, hiddenParts, partOf } = useStore();
+  const { modelUrl, project, selection, select, setHover, setModelElements, setModelInfo, hiddenParts, partOf } = useStore();
+  const { registerFit } = useWorkspace();
   const hover = useHover();
   const host = useRef<HTMLDivElement>(null);
   const three = useRef<{
@@ -142,9 +143,9 @@ export function ViewerPanel() {
 
   fitNow.current = () => setView("iso");
   useEffect(() => {
-    viewRef.current = { fit: () => setView("iso") };
+    registerFit(() => setView("iso"));
     return () => {
-      viewRef.current = null;
+      registerFit(null);
     };
   });
 

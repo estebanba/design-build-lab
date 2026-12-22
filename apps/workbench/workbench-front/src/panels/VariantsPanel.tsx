@@ -2,19 +2,23 @@ import { useState } from "react";
 import { ApiError } from "../api";
 import { useStore } from "../store";
 import { ChevronDownIcon, CloseIcon } from "../components/icons";
-import { showView } from "../components/Workspace";
 import type { CompareItem, Values, Variant } from "../types";
 
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const at = (iso: string) => when.format(new Date(iso));
+const whenOtherYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** a version's time; a date that can't be read (a hand-edited file) is shown as written, never thrown on */
+const at = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return (d.getFullYear() === new Date().getFullYear() ? when : whenOtherYear).format(d);
+};
 const same = (a: Values, b: Values) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
-export const COMPARE_VIEW = { id: "compare", title: "Compare", component: "compare" as const };
 
 /** Saved variants of the design (files in projects/<id>/variants/, versioned with git): load one, save the
  * current inputs as a new version or a new variant, and tick several (or versions) to compare them side by side. */
 export function VariantsPanel() {
-  const { project, description, values, variants, variantsError, current, complete, loadValues, saveVersion, saveVariant, removeVariant, setCompare, dock } = useStore();
+  const { project, description, values, variants, variantsError, current, undo, undoLoad, complete, loadValues, saveVersion, saveVariant, removeVariant, openCompare } = useStore();
   const [picked, setPicked] = useState<string[]>([]);
   const [open, setOpen] = useState<string[]>([]);
   const [form, setForm] = useState<null | "version" | "variant">(null);
@@ -40,9 +44,10 @@ export function VariantsPanel() {
       const ver = x?.versions.find((y) => y.v === Number(m![2]));
       return x && ver ? [{ key: `variant:${x.id}@${ver.v}`, label: x.name, sub: `v${ver.v} · ${ver.message}`, values: ver.values }] : [];
     });
+  // a tick whose variant or version is gone (deleted, renamed on disk) doesn't count
+  const ticked = items().length;
   const doCompare = () => {
-    setCompare(items());
-    if (dock) showView(dock, COMPARE_VIEW);
+    openCompare(items());
   };
 
   const submit = async () => {
@@ -63,10 +68,16 @@ export function VariantsPanel() {
 
   return (
     <div className="variants">
-      <p className="variants-now" role="status">
+      <p className="variants-now">
         {cur ? <>Inputs from <strong>{cur.name}</strong> v{current!.v}</> : "Inputs not saved as a variant"}
         {dirty && <span className="muted">{cur ? " · changed since" : ""}</span>}
       </p>
+      {undo && undo.what !== "reset" && (
+        <p className="variants-undo" role="status">
+          Loaded {undo.what}. <button className="link-button" onClick={undoLoad}>Undo</button>
+          <span className="muted"> brings back the inputs before it</span>
+        </p>
+      )}
       <div className="variants-actions">
         {cur && <button className="text-button outlined" disabled={!dirty} onClick={() => setForm(form === "version" ? null : "version")} title={dirty ? `Save the inputs as version ${latest(cur).v + 1} of ${cur.name}` : "Nothing changed"}>Save version</button>}
         <button className="text-button outlined" onClick={() => setForm(form === "variant" ? null : "variant")}>Save as variant…</button>
@@ -90,7 +101,7 @@ export function VariantsPanel() {
           <li key={k} className="variant-row">
             <input type="checkbox" checked={picked.includes(k)} onChange={() => toggle(k)} aria-label={`Compare ${label}`} />
             <span className="variant-name muted">{label}</span>
-            {k === "decided" && dirty && <button className="link-button small" onClick={() => loadValues(defaults, null)}>load</button>}
+            {k === "decided" && dirty && <button className="link-button small" onClick={() => loadValues(defaults, null, "the decided design")}>load</button>}
           </li>
         ))}
         {variants.map((x) => {
@@ -100,7 +111,7 @@ export function VariantsPanel() {
             <li key={x.id}>
               <div className={`variant-row${cur?.id === x.id ? " current" : ""}`}>
                 <input type="checkbox" checked={picked.includes(`${x.id}@${l.v}`)} onChange={() => toggle(`${x.id}@${l.v}`)} aria-label={`Compare ${x.name}, latest version`} />
-                <button className="variant-name link-button" onClick={() => loadValues(l.values, { id: x.id, v: l.v })} title={`Load v${l.v}: ${l.message}`}>{x.name}</button>
+                <button className="variant-name link-button" onClick={() => loadValues(l.values, { id: x.id, v: l.v }, `${x.name} v${l.v}`)} title={`Load v${l.v}: ${l.message}`}>{x.name}</button>
                 <button className="section-toggle variant-count" aria-expanded={isOpen} onClick={() => setOpen((o) => (isOpen ? o.filter((y) => y !== x.id) : [...o, x.id]))}
                   aria-label={`${x.versions.length} versions of ${x.name}`}>
                   v{l.v} <span className={`caret${isOpen ? " open" : ""}`}><ChevronDownIcon size={12} /></span>
@@ -114,7 +125,7 @@ export function VariantsPanel() {
                   {[...x.versions].reverse().map((ver) => (
                     <li key={ver.v} className={cur?.id === x.id && current!.v === ver.v ? "current" : undefined}>
                       <input type="checkbox" checked={picked.includes(`${x.id}@${ver.v}`)} onChange={() => toggle(`${x.id}@${ver.v}`)} aria-label={`Compare ${x.name} v${ver.v}`} />
-                      <button className="link-button" onClick={() => loadValues(ver.values, { id: x.id, v: ver.v })} title="Load this version into the inputs">
+                      <button className="link-button" onClick={() => loadValues(ver.values, { id: x.id, v: ver.v }, `${x.name} v${ver.v}`)} title="Load this version into the inputs">
                         v{ver.v} {ver.message}
                       </button>
                       <span className="muted">{at(ver.at)}</span>
@@ -127,9 +138,9 @@ export function VariantsPanel() {
         })}
       </ul>
       {!variants.length && <p className="field-note">No variants yet. Change some inputs and press Save as variant; each later save adds a version.</p>}
-      <div className="variants-actions">
-        <button className="text-button outlined" disabled={picked.length < 1} onClick={doCompare}>
-          Compare{picked.length ? ` ${picked.length}` : ""}
+      <div className="variants-actions variants-foot">
+        <button className="text-button outlined" disabled={ticked < 1} onClick={doCompare}>
+          Compare{ticked ? ` ${ticked}` : ""}
         </button>
         {picked.length > 0 && <button className="text-button" onClick={() => setPicked([])}>Untick all</button>}
       </div>

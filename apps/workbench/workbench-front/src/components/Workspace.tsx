@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewPanelProps } from "dockview-react";
-import { useStore } from "../store";
-import type { BuildResult, Project } from "../types";
+import { useStore, useWorkspace } from "../store";
+import { defaultLayout, layoutKey } from "../state/workspace";
+import type { BuildResult, Project, ViewDef } from "../types";
 import { ChecksPanel } from "../panels/ChecksPanel";
 import { DrawingPanel } from "../panels/DrawingPanel";
 import { TablePanel } from "../panels/TablePanel";
@@ -18,15 +19,6 @@ const components: Record<string, React.FunctionComponent<IDockviewPanelProps<any
   image: ImagePanel,
   compare: ComparePanel,
 };
-
-/** The views of the tiled workspace. Inputs, Elements and Properties live in the side panels instead. */
-export type ViewKind = "viewer" | "drawing" | "table" | "checks" | "image" | "compare";
-export interface ViewDef {
-  id: string;
-  title: string;
-  component: ViewKind;
-  params?: { id: string; folder?: string; file?: string };
-}
 
 /** The views a project offers in the workspace: every project has the 3D view; a parametric one adds its
  * drawings, its tables and Checks. */
@@ -50,39 +42,6 @@ export function viewsFor(project: Project | null, result: BuildResult | null): V
   ];
 }
 
-const add = (api: DockviewApi, v: ViewDef, position?: Parameters<DockviewApi["addPanel"]>[0]["position"], size?: { initialWidth?: number; initialHeight?: number }) =>
-  api.addPanel({ id: v.id, component: v.component, title: v.title, params: v.params, position, ...size });
-
-/** Two tiles to start with: the 3D view, and beside it the drawings, tables and Checks as tabs.
- * Drag a tab to split further; the full-screen button in a tile's tab bar fills the workspace with it. */
-export function defaultLayout(api: DockviewApi, views: ViewDef[]) {
-  api.clear();
-  const [viewer, ...rest] = views;
-  const v = add(api, viewer);
-  if (rest.length) {
-    const width = api.width ? Math.round(api.width * 0.48) : 560;
-    const first = add(api, rest[0], { referencePanel: v, direction: "right" }, { initialWidth: width });
-    rest.slice(1).forEach((r) => add(api, r, { referencePanel: first, direction: "within" }));
-    first.api.setActive();
-  }
-  v.api.setActive();
-}
-
-const LAYOUT_VERSION = 3; // 2: inputs, elements and properties in the side panels; 3: sub-projects and images
-const layoutKey = (id: string) => `workbench.layout.${id}.v${LAYOUT_VERSION}`;
-
-export function resetLayout(api: DockviewApi, project: Project, result: BuildResult | null) {
-  localStorage.removeItem(layoutKey(project.id));
-  defaultLayout(api, viewsFor(project, result));
-}
-
-/** Opens a view, or brings it to the front when it is open. */
-export function showView(api: DockviewApi, v: ViewDef) {
-  const open = api.getPanel(v.id);
-  if (open) open.api.setActive();
-  else add(api, v);
-}
-
 const theme: DockviewTheme = { name: "workbench", className: "dockview-theme-light wb-dock" };
 
 /** The workspace: views as split and tabbed windows, dragged into place; the arrangement is kept per project.
@@ -93,7 +52,8 @@ export function Workspace() {
 }
 
 function ProjectDock({ project }: { project: Project }) {
-  const { result, setDock, buildError } = useStore();
+  const { result, buildError } = useStore();
+  const { attach } = useWorkspace();
   const [api, setApi] = useState<DockviewApi | null>(null);
   const laidOut = useRef(false);
 
@@ -116,12 +76,12 @@ function ProjectDock({ project }: { project: Project }) {
 
   useEffect(() => {
     if (!api) return;
-    setDock(api);
+    attach(api);
     const d = api.onDidLayoutChange(() => {
       if (laidOut.current) localStorage.setItem(layoutKey(project.id), JSON.stringify(api.toJSON()));
     });
     return () => {
-      setDock(null);
+      attach(null);
       try {
         d.dispose();
       } catch {

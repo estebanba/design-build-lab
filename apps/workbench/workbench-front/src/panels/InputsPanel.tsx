@@ -3,8 +3,6 @@ import { ChevronDownIcon } from "../components/icons";
 import { useStore } from "../store";
 import type { Param } from "../types";
 import { ResetIcon } from "../components/icons";
-import { showView } from "../components/Workspace";
-import { COMPARE_VIEW } from "./VariantsPanel";
 
 const num = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false }); // 2305, as typed
 const fmt = (v: number | string) => (typeof v === "number" ? num.format(v) : v);
@@ -26,7 +24,7 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
   const out = text.trim() === "" || !Number.isFinite(n)
     ? "a number"
     : (p.min != null && n < p.min) || (p.max != null && n > p.max)
-      ? `${p.min} to ${p.max}`
+      ? p.min != null && p.max != null ? `${fmt(p.min)} to ${fmt(p.max)}` : p.min != null ? `at least ${fmt(p.min)}` : `at most ${fmt(p.max!)}`
       : null;
   return (
     <span className={`num-field${out ? " invalid" : ""}`}>
@@ -57,15 +55,12 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
 
 /** The project's inputs, drawn from its build.py (WORKBENCH["params"]), grouped as there. */
 export function InputsPanel() {
-  const { description, values, setValue, resetValues, buildError, project, setCompare, dock } = useStore();
+  const { description, values, setValue, resetValues, undo, undoLoad, buildError, project, openCompare } = useStore();
   const closedKey = `workbench.inputs.closed.${project?.id}`;
   const [closed, setClosed] = useState<string[]>(() => readClosed(closedKey));
   // the panel stays mounted across projects: read the closed groups again for the new one
   useEffect(() => setClosed(readClosed(closedKey)), [closedKey]);
   const [moreText, setMoreText] = useState(false);
-  // "Decided values" can be taken back: the values before it, kept until the next change
-  const [undo, setUndo] = useState<typeof values | null>(null);
-  useEffect(() => setUndo(null), [project?.id]);
   const toggle = (g: string) => {
     const next = closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g];
     localStorage.setItem(closedKey, JSON.stringify(next));
@@ -90,12 +85,12 @@ export function InputsPanel() {
       {buildError && <p className="banner error" role="alert">{buildError}</p>}
       <div className="inputs-bar">
         <span role="status">{changed.length ? `${changed.length} changed from the decided design` : "The decided design"}</span>
-        {undo && !changed.length ? (
-          <button className="text-button with-icon" onClick={() => { Object.entries(undo).forEach(([k, v]) => setValue(k, v)); setUndo(null); }}>
+        {undo?.what === "reset" ? (
+          <button className="text-button with-icon" onClick={undoLoad}>
             <ResetIcon /> Undo the reset
           </button>
         ) : (
-          <button className="text-button with-icon" disabled={!changed.length} onClick={() => { setUndo({ ...values }); resetValues(); }}
+          <button className="text-button with-icon" disabled={!changed.length} onClick={resetValues}
             title={changed.length ? "Set every input back to the decided design (can be undone)" : "Nothing changed"}>
             <ResetIcon /> Reset to decided values
           </button>
@@ -133,8 +128,7 @@ export function InputsPanel() {
                 <span className="field-note">
                   {p.type === "choice" && (p.choices?.length ?? 0) > 1 && (
                     <button className="link-button compare-all" onClick={() => {
-                      setCompare(p.choices!.map((c) => ({ key: `choice:${p.key}=${c}`, label: choiceLabel(c), sub: `${p.label}${c === p.default ? " (decided)" : ""}`, values: { ...values, [p.key]: c } })));
-                      if (dock) showView(dock, COMPARE_VIEW);
+                      openCompare(p.choices!.map((c) => ({ key: `choice:${p.key}=${c}`, label: choiceLabel(c), sub: `${p.label}${c === p.default ? " (decided)" : ""}`, values: { ...values, [p.key]: c } })));
                     }} title={`Build every ${p.label.toLowerCase()} with the other inputs as they are, side by side`}>
                       Compare all {p.choices!.length}
                     </button>

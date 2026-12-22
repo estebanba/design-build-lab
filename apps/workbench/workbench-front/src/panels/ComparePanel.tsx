@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { api, ApiError } from "../api";
 import { useStore } from "../store";
+import { buildMessage } from "../state/build";
 import { CloseIcon } from "../components/icons";
 import { loadIfc, type LoadedModel } from "../viewer/ifc";
 import { fitCamera, visibleBox, type ViewName } from "../viewer/fit";
@@ -183,7 +183,7 @@ const fmt = (p: Param | undefined, v: unknown) =>
  * The columns come from the Variants section (saved variants and versions, the current inputs, the decided
  * design) or from "Compare all" next to a choice input. */
 export function ComparePanel() {
-  const { project, description, compare, setCompare, complete, loadValues, hiddenParts } = useStore();
+  const { project, description, compare, setCompare, complete, loadValues, hiddenParts, buildOnce } = useStore();
   const [built, setBuilt] = useState<Record<string, Built>>({});
   const sync = useMemo(() => new CameraSync(), []);
   const items = useMemo(() => compare.map((c) => ({ ...c, values: complete(c.values) })), [compare, complete]);
@@ -198,11 +198,11 @@ export function ComparePanel() {
         const k = keyOf(c);
         if (built[k] || ctl.signal.aborted) continue;
         try {
-          const r = await api.build(project.id, c.values, ctl.signal);
+          const r = await buildOnce(c.values, ctl.signal);
           setBuilt((b) => ({ ...b, [k]: { result: r } }));
         } catch (e) {
           if ((e as Error).name === "AbortError") return;
-          setBuilt((b) => ({ ...b, [k]: { error: e instanceof ApiError ? e.message : "build failed" } }));
+          setBuilt((b) => ({ ...b, [k]: { error: buildMessage(e) } }));
         }
       }
     })();
@@ -228,6 +228,12 @@ export function ComparePanel() {
   const results = items.map((c) => built[keyOf(c)]);
   const labels = results.find((r) => r && "result" in r) as { result: BuildResult } | undefined;
   const summaryLabels = labels?.result.summary.map((s) => s.label) ?? [];
+  // a value is marked when the built columns don't all agree on it; it's compared with the first column that
+  // built (not column 1, which may have failed: then nothing would be marked)
+  const reference = (label: string) => {
+    const vals = results.flatMap((r) => (r && "result" in r ? [r.result.summary.find((x) => x.label === label)?.value] : []));
+    return new Set(vals).size > 1 ? vals[0] : undefined;
+  };
 
   return (
     <div className="compare">
@@ -265,20 +271,20 @@ export function ComparePanel() {
               <dl className="compare-sum">
                 {summaryLabels.map((label, si) => {
                   const s = r?.summary.find((x) => x.label === label);
-                  const first = (results[0] && "result" in results[0] ? results[0].result.summary : []).find((x) => x.label === label);
-                  const diff = i > 0 && s && first && s.value !== first.value;
+                  const ref = reference(label);
+                  const diff = !!s && ref !== undefined && s.value !== ref;
                   return (
                     <div key={si} className={`${s?.ok === false ? "fails" : ""}${diff ? " diff" : ""}`}>
                       <dt>{label}</dt>
                       <dd>
                         {s?.ok !== undefined && <span className={`dot ${s.ok ? "ok" : "bad"}`} aria-hidden />}
-                        {s ? s.value : r ? "–" : "Building…"}
+                        {s ? s.value : r || (b && "error" in b) ? "–" : "Building…"}
                       </dd>
                     </div>
                   );
                 })}
               </dl>
-              <button className="text-button outlined" onClick={() => loadValues(c.values, variant ? { id: variant[1], v: Number(variant[2]) } : null)}
+              <button className="text-button outlined" onClick={() => loadValues(c.values, variant ? { id: variant[1], v: Number(variant[2]) } : null, variant ? `${c.label} v${variant[2]}` : c.label)}
                 title="Put these values into the inputs (the workspace's other views follow)">
                 Use these inputs
               </button>

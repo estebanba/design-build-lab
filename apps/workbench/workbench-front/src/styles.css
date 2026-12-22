@@ -157,8 +157,9 @@ h1, h2, h3 { text-wrap: balance; }
 .side.resizing { user-select: none; }
 .side-section { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
 .side-section.open { flex: 1 1 0; }
-.side-section.open.fixed { flex: none; }
-.side-section.fixed .section-body { overflow: visible; }
+/* a fixed section is as tall as its content, up to 40 % of the panel, then scrolls (review P1: 30 variants
+   pushed Inputs and Elements to nothing) */
+.side-section.open.fixed { flex: 0 1 auto; max-height: 40%; }
 .section-head { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 4px; min-height: 30px; }
 .section-toggle { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .section-toggle:hover { color: var(--fg); }
@@ -465,6 +466,8 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 /* ---------------------------------------------------------------- variants and compare */
 .variants { padding: 2px 12px 10px; font-size: 13px; }
 .variants-now { margin: 0 0 6px; }
+.variants-undo { margin: 0 0 6px; padding: 4px 8px; border-radius: 4px; background: var(--tile); }
+.variants-foot { position: sticky; bottom: -10px; margin-bottom: -10px; padding: 6px 0 10px; background: var(--panel); }
 .variants-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .variants-form { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .variants-form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }

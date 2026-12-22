@@ -78,7 +78,7 @@ export const api = {
   describe: (id: string) => request<Description>("GET", `/projects/${id}`),
   build: (id: string, values: Values, signal?: AbortSignal) =>
     request<BuildResult>("POST", `/projects/${id}/build`, { values }, signal),
-  variants: (id: string) => request<Variant[]>("GET", `/projects/${id}/variants`),
+  variants: (id: string) => request<{ variants: Variant[]; invalid: { file: string; error: string }[] }>("GET", `/projects/${id}/variants`),
   createVariant: (id: string, body: { name: string; notes?: string; message?: string; values: Values }) =>
     request<Variant>("POST", `/projects/${id}/variants`, body),
   saveVersion: (id: string, vid: string, body: { message?: string; values: Values }) =>

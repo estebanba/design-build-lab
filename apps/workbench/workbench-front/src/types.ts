@@ -168,3 +168,12 @@ export interface CompareItem {
   sub?: string;
   values: Values;
 }
+
+/** The views of the tiled workspace. Inputs, Elements and Properties live in the side panels instead. */
+export type ViewKind = "viewer" | "drawing" | "table" | "checks" | "image" | "compare";
+export interface ViewDef {
+  id: string;
+  title: string;
+  component: ViewKind;
+  params?: { id: string; folder?: string; file?: string };
+}

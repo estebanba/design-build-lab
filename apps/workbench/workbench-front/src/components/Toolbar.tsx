@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useStore } from "../store";
-import { resetLayout, showView, viewsFor } from "./Workspace";
+import { useStore, useWorkspace } from "../store";
+import { viewsFor } from "./Workspace";
 import { BonsaiGroup } from "./BonsaiGroup";
 import {
   CheckIcon, ChecksIcon, ChevronDownIcon, CloseIcon, DownloadIcon, DrawingIcon, FitIcon, LayoutIcon, ModelIcon,
@@ -11,7 +11,8 @@ const ICON = { viewer: ModelIcon, drawing: DrawingIcon, table: TableIcon, checks
 
 /** The project's toolbar, always in the same order: views, layout, build, model, and the selection at the right end. */
 export function Toolbar() {
-  const { project, result, building, rebuild, dock, viewRef, modelUrl, selection, select, modelFile, setModelFile, sides, toggleSide } = useStore();
+  const { project, result, building, rebuild, modelUrl, selection, select, modelFile, setModelFile, sides, toggleSide } = useStore();
+  const ws = useWorkspace();
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -22,18 +23,18 @@ export function Toolbar() {
     setUndoLayout(null);
   }, [project?.id]);
   useEffect(() => {
-    if (!undoLayout || !dock) return;
+    if (!undoLayout || !ws.ready) return;
     let first = true; // resetting fires one change itself
-    const d = dock.onDidLayoutChange(() => {
+    const off = ws.onChange(() => {
       if (first) first = false;
       else setUndoLayout(null);
     });
     const t = window.setTimeout(() => setUndoLayout(null), 10000);
     return () => {
       window.clearTimeout(t);
-      try { d.dispose(); } catch { /* the dock went first */ }
+      off();
     };
-  }, [undoLayout, dock]);
+  }, [undoLayout, ws]);
 
   // the Views menu follows the menu-button pattern: focus moves into it, arrows move, Escape returns
   const items = () => [...(menuRef.current?.querySelectorAll<HTMLButtonElement>(".menu button") ?? [])];
@@ -86,14 +87,14 @@ export function Toolbar() {
           onKeyDown={(e) => { if (e.key === "ArrowDown" && !menu) { e.preventDefault(); setMenu(true); } }}>
           <ViewsIcon /> Views <ChevronDownIcon size={14} />
         </button>
-        {menu && dock && (
+        {menu && ws.ready && (
           <ul className="menu" role="menu" aria-label="Views" onKeyDown={onMenuKey}>
             {views.map((v) => {
               const Icon = ICON[v.component];
-              const open = !!dock.getPanel(v.id);
+              const open = ws.isOpen(v.id);
               return (
                 <li key={v.id} role="none">
-                  <button role="menuitemcheckbox" aria-checked={open} tabIndex={-1} onClick={() => { showView(dock, v); closeMenu(false); }}>
+                  <button role="menuitemcheckbox" aria-checked={open} tabIndex={-1} onClick={() => { ws.show(v); closeMenu(false); }}>
                     <Icon /> <span>{v.title}</span> {open && <CheckIcon size={14} />}
                   </button>
                 </li>
@@ -102,17 +103,17 @@ export function Toolbar() {
           </ul>
         )}
         {undoLayout ? (
-          <button className="text-button with-icon" onClick={() => { if (dock) dock.fromJSON(undoLayout as never); setUndoLayout(null); }} title="Put the tiles back as they were">
+          <button className="text-button with-icon" onClick={() => { ws.restore(undoLayout); setUndoLayout(null); }} title="Put the tiles back as they were">
             <LayoutIcon /> Undo the reset
           </button>
         ) : (
-          <button className="text-button with-icon" disabled={!dock} onClick={() => { if (!dock) return; setUndoLayout(dock.toJSON()); resetLayout(dock, project, result); }} title="Put the tiles back where they start (can be undone)">
+          <button className="text-button with-icon" disabled={!ws.ready} onClick={() => { setUndoLayout(ws.snapshot()); ws.reset(viewsFor(project, result)); }} title="Put the tiles back where they start (can be undone)">
             <LayoutIcon /> Reset layout
           </button>
         )}
       </div>
       <div className="tool-group">
-        <button className="text-button with-icon" onClick={() => viewRef.current?.fit()} disabled={!modelUrl}>
+        <button className="text-button with-icon" onClick={ws.fit3d} disabled={!modelUrl}>
           <FitIcon /> Fit 3D
         </button>
         {project.parametric ? (

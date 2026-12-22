@@ -16,12 +16,24 @@ const PROJECT_ID = /^[a-z0-9][a-z0-9_-]*$/;
 const VARIANT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 const Values = z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), z.union([z.number().finite(), z.string().max(40)]));
+// `at` is read leniently (a hand-edited file may hold any text: the app shows it as written) and written as ISO
 const Version = z.object({ v: z.number().int().positive(), at: z.string(), message: z.string().max(300), values: Values });
 const VariantFile = z.object({ name: z.string().min(1).max(80), notes: z.string().max(2000).default(""), versions: z.array(Version).min(1) });
 type VariantFile = z.infer<typeof VariantFile>;
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 const wrap = (h: Handler) => (req: Request, res: Response, next: NextFunction) => h(req, res).catch(next);
+
+/** Every write goes through one queue: a save reads the file, appends and writes it back, so two saves at
+ * once (two tabs, a double click) would otherwise both read the old file and one version would be lost, and
+ * two creates with the same name would both pick the same id. One user, few writes: a single queue is enough. */
+let queue: Promise<unknown> = Promise.resolve();
+const serial = <T,>(f: () => Promise<T>): Promise<T> => {
+  const run = queue.then(f, f);
+  queue = run.catch(() => undefined);
+  return run;
+};
+const writing = (h: Handler): Handler => (req, res) => serial(() => h(req, res));
 
 /** The variants folder of a parametric project (it must have a build.py). */
 function folder(req: Request): string {
@@ -49,7 +61,7 @@ async function readVariant(file: string): Promise<VariantFile> {
  * indent and a final newline, so git diffs stay small and readable. */
 async function writeVariant(file: string, data: VariantFile) {
   const sorted = { ...data, versions: data.versions.map((v) => ({ ...v, values: Object.fromEntries(Object.entries(v.values).sort(([a], [b]) => a.localeCompare(b))) })) };
-  const tmp = `${file}.tmp`;
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
   await writeFile(tmp, JSON.stringify(sorted, null, 2) + "\n");
   await rename(tmp, file);
 }
@@ -59,11 +71,19 @@ variants.get(
   "/projects/:id/variants",
   wrap(async (req, res) => {
     const dir = folder(req);
-    if (!existsSync(dir)) return void res.json([]);
+    if (!existsSync(dir)) return void res.json({ variants: [], invalid: [] });
     const files = (await readdir(dir)).filter((f) => f.endsWith(".json") && VARIANT_ID.test(f.slice(0, -5)));
-    const list = await Promise.all(files.map(async (f) => out(f.slice(0, -5), await readVariant(path.join(dir, f)))));
+    // one unreadable file (a bad merge, a hand edit) is named, the others are still listed
+    const read = await Promise.all(files.map(async (f) => {
+      try {
+        return { ok: out(f.slice(0, -5), await readVariant(path.join(dir, f))) };
+      } catch (e) {
+        return { bad: { file: f, error: e instanceof SyntaxError ? "not valid JSON" : e instanceof LabError ? (e.detail ?? e.message).split("\n")[0] : String(e) } };
+      }
+    }));
+    const list = read.flatMap((r) => ("ok" in r && r.ok ? [r.ok] : []));
     list.sort((a, b) => a.name.localeCompare(b.name));
-    res.json(list);
+    res.json({ variants: list, invalid: read.flatMap((r) => ("bad" in r && r.bad ? [r.bad] : [])) });
   }),
 );
 
@@ -71,7 +91,7 @@ const Create = z.object({ name: z.string().trim().min(1).max(80), notes: z.strin
 
 variants.post(
   "/projects/:id/variants",
-  wrap(async (req, res) => {
+  wrap(writing(async (req, res) => {
     const dir = folder(req);
     const body = Create.safeParse(req.body);
     if (!body.success) throw new LabError(400, "bad variant", body.error.message);
@@ -85,14 +105,14 @@ variants.post(
     };
     await writeVariant(path.join(dir, `${id}.json`), data);
     res.status(201).json(out(id, data));
-  }),
+  })),
 );
 
 const Save = z.object({ message: z.string().max(300).default(""), values: Values });
 
 variants.post(
   "/projects/:id/variants/:vid/versions",
-  wrap(async (req, res) => {
+  wrap(writing(async (req, res) => {
     const file = path.join(folder(req), `${variantId(req)}.json`);
     if (!existsSync(file)) throw new LabError(404, "no such variant");
     const body = Save.safeParse(req.body);
@@ -104,14 +124,14 @@ variants.post(
     data.versions.push({ v: last.v + 1, at: new Date().toISOString(), message: body.data.message || `version ${last.v + 1}`, values: body.data.values });
     await writeVariant(file, data);
     res.status(201).json(out(variantId(req), data));
-  }),
+  })),
 );
 
 const Edit = z.object({ name: z.string().trim().min(1).max(80).optional(), notes: z.string().max(2000).optional() });
 
 variants.patch(
   "/projects/:id/variants/:vid",
-  wrap(async (req, res) => {
+  wrap(writing(async (req, res) => {
     const file = path.join(folder(req), `${variantId(req)}.json`);
     if (!existsSync(file)) throw new LabError(404, "no such variant");
     const body = Edit.safeParse(req.body);
@@ -119,16 +139,16 @@ variants.patch(
     const data = { ...(await readVariant(file)), ...body.data };
     await writeVariant(file, data);
     res.json(out(variantId(req), data));
-  }),
+  })),
 );
 
 /** Removes the file; its history stays in git once it was committed. */
 variants.delete(
   "/projects/:id/variants/:vid",
-  wrap(async (req, res) => {
+  wrap(writing(async (req, res) => {
     const file = path.join(folder(req), `${variantId(req)}.json`);
     if (!existsSync(file)) throw new LabError(404, "no such variant");
     await rm(file);
     res.status(204).end();
-  }),
+  })),
 );
