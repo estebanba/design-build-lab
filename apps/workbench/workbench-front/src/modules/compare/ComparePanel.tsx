@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useBuild } from "../build/state";
+import { useWorkspace } from "../../app/commands";
 import { useCompare } from "./state";
 import { useDesign } from "../design/state";
 import { useModel } from "../model/state";
@@ -183,6 +184,16 @@ type Built = { result: BuildResult } | { error: string };
 const fmt = (p: Param | undefined, v: unknown) =>
   v == null ? "–" : typeof v === "number" ? `${new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false }).format(v)}${p?.unit ? ` ${p.unit}` : ""}` : String(v).replace(/x/g, " × ");
 
+/** The sub-project of each element of a build, memoized per build (it was rebuilt on every render). */
+const partsCache = new WeakMap<BuildResult, Map<string, string>>();
+const partsOf = (r: BuildResult | null) => {
+  if (!r) return EMPTY;
+  let m = partsCache.get(r);
+  if (!m) partsCache.set(r, (m = new Map(r.elements.filter((e) => e.part).map((e) => [e.guid, e.part as string]))));
+  return m;
+};
+const EMPTY = new Map<string, string>();
+
 /** Variants side by side: a 3D view each (one camera for all), the build's summary, and the inputs that differ.
  * The columns come from the Variants section (saved variants and versions, the current inputs, the decided
  * design) or from "Compare all" next to a choice input. */
@@ -190,6 +201,7 @@ export function ComparePanel() {
   const { project } = useProject();
   const { description, complete, loadValues } = useDesign();
   const { compare, setCompare } = useCompare();
+  const { setMode } = useWorkspace();
   const { hiddenParts } = useModel();
   const { buildOnce } = useBuild();
   const [built, setBuilt] = useState<Record<string, Built>>({});
@@ -221,12 +233,16 @@ export function ComparePanel() {
   useEffect(() => sync.reset(), [compare]);
 
   if (!project?.parametric) return <p className="panel-note">Compare works on parametric projects.</p>;
+  const back = (
+    <button className="text-button outlined" onClick={() => setMode("design")}>Back to the design</button>
+  );
   if (!items.length)
     return (
-      <div className="panel-scroll">
+      <div className="compare">
+        <div className="compare-bar"><span>Nothing to compare yet</span><span className="compare-actions">{back}</span></div>
         <p className="panel-note">
-          Nothing to compare yet. In the left panel, tick variants or versions under <strong>Variants</strong> and press
-          Compare, or press <strong>Compare all</strong> next to a choice input (for example the corner option).
+          Open <strong>Variants</strong> in the Design column, tick variants or versions and press Compare, or press
+          <strong> Compare all</strong> next to a choice input (for example the corner option).
         </p>
       </div>
     );
@@ -242,86 +258,99 @@ export function ComparePanel() {
     const vals = results.flatMap((r) => (r && "result" in r ? [r.result.summary.find((x) => x.label === label)?.value] : []));
     return new Set(vals).size > 1 ? vals[0] : undefined;
   };
+  // the views sit over the table's value columns: the same 170 px label column first, then equal columns
+  const cols = { gridTemplateColumns: `170px repeat(${items.length}, minmax(220px, 1fr))` };
+  const use = (c: (typeof items)[number]) => {
+    const variant = c.key.match(/^variant:(.+)@(\d+)$/);
+    loadValues(c.values, variant ? { id: variant[1], v: Number(variant[2]) } : null, variant ? `${c.label} v${variant[2]}` : c.label);
+    setMode("design");
+  };
 
   return (
     <div className="compare">
       <div className="compare-bar">
-        <span>{items.length} side by side · orbit one view, they all turn</span>
+        <span>Comparing {items.length} · orbit one view, they all turn</span>
         <span className="compare-actions">
           {(["iso", "front", "top"] as ViewName[]).map((v) => (
             <button key={v} className="tool text" onClick={() => sync.fit(v)}>{v === "iso" ? "Fit" : v === "front" ? "Front" : "Top"}</button>
           ))}
           <button className="text-button" onClick={() => setCompare([])}>Clear</button>
+          {back}
         </span>
       </div>
-      <div className="compare-cols" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(170px, 1fr))` }}>
-        {items.map((c, i) => {
-          const b = results[i];
-          const r = b && "result" in b ? b.result : null;
-          const partOf = new Map((r?.elements ?? []).filter((e) => e.part).map((e) => [e.guid, e.part as string]));
-          const variant = c.key.match(/^variant:(.+)@(\d+)$/);
-          return (
-            <section key={c.key} className="compare-col" aria-label={c.label}>
-              <header className="compare-head">
-                <div>
-                  <h2>{c.label}</h2>
-                  {c.sub && <p className="muted">{c.sub}</p>}
-                </div>
-                <button className="icon-button small" aria-label={`Remove ${c.label}`} data-tip="Remove" onClick={() => setCompare(compare.filter((x) => x.key !== c.key))}>
-                  <CloseIcon size={14} />
-                </button>
-              </header>
-              {b && "error" in b ? (
-                <p className="banner error">{b.error}</p>
-              ) : (
-                <MiniViewer url={r?.modelUrl ?? null} partOf={partOf} hidden={hiddenParts} sync={sync} label={c.label} />
-              )}
-              <dl className="compare-sum">
-                {summaryLabels.map((label, si) => {
-                  const s = r?.summary.find((x) => x.label === label);
-                  const ref = reference(label);
-                  const diff = !!s && ref !== undefined && s.value !== ref;
-                  return (
-                    <div key={si} className={`${s?.ok === false ? "fails" : ""}${diff ? " diff" : ""}`}>
-                      <dt>{label}</dt>
-                      <dd>
+      <div className="compare-scroll">
+        <div className="compare-cols" style={cols}>
+          <div className="compare-corner" aria-hidden />
+          {items.map((c, i) => {
+            const b = results[i];
+            const r = b && "result" in b ? b.result : null;
+            return (
+              <section key={c.key} className="compare-col" aria-label={c.label}>
+                <header className="compare-head">
+                  <h2 title={c.sub ? `${c.label} · ${c.sub}` : c.label}>{c.label}</h2>
+                  <button className="icon-button small" aria-label={`Remove ${c.label}`} data-tip="Remove" onClick={() => setCompare(compare.filter((x) => x.key !== c.key))}>
+                    <CloseIcon size={14} />
+                  </button>
+                </header>
+                {b && "error" in b ? (
+                  <p className="banner error compare-error">{b.error}</p>
+                ) : (
+                  <MiniViewer url={r?.modelUrl ?? null} partOf={partsOf(r)} hidden={hiddenParts} sync={sync} label={c.label} />
+                )}
+              </section>
+            );
+          })}
+        </div>
+        <table className="data compare-table" style={{ minWidth: 170 + items.length * 221 }}>
+          <thead>
+            <tr>
+              <th scope="col"><span className="sr-only">Value</span></th>
+              {items.map((c) => <th key={c.key} scope="col" title={c.sub ? `${c.label} · ${c.sub}` : c.label}>{c.label}{c.sub && <span className="th-sub">{c.sub}</span>}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {summaryLabels.map((label) => {
+              const ref = reference(label);
+              return (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  {items.map((c, i) => {
+                    const b = results[i];
+                    const r = b && "result" in b ? b.result : null;
+                    const s = r?.summary.find((x) => x.label === label);
+                    const diff = !!s && ref !== undefined && s.value !== ref;
+                    return (
+                      <td key={c.key} className={`${s?.ok === false ? "fails" : ""}${diff ? " diff" : ""}`}>
                         {s?.ok !== undefined && <span className={`dot ${s.ok ? "ok" : "bad"}`} aria-hidden />}
                         {s ? s.value : r || (b && "error" in b) ? "–" : "Building…"}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-              <button className="text-button outlined" onClick={() => loadValues(c.values, variant ? { id: variant[1], v: Number(variant[2]) } : null, variant ? `${c.label} v${variant[2]}` : c.label)}
-                title="Put these values into the inputs (the workspace's other views follow)">
-                Use these inputs
-              </button>
-            </section>
-          );
-        })}
-      </div>
-      <div className="compare-diff">
-        <h2>{differs.length ? "Inputs that differ" : "All inputs are the same"}</h2>
-        {differs.length > 0 && (
-          <table className="data">
-            <thead>
-              <tr>
-                <th scope="col">Input</th>
-                {items.map((c) => <th key={c.key} scope="col">{c.label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {differs.map((p) => (
-                <tr key={p.key}>
-                  <td>{p.label}</td>
-                  {items.map((c, i) => (
-                    <td key={c.key} className={i > 0 && c.values[p.key] !== items[0].values[p.key] ? "diff" : undefined}>{fmt(p, c.values[p.key])}</td>
-                  ))}
+                      </td>
+                    );
+                  })}
                 </tr>
+              );
+            })}
+            {differs.length > 0 && (
+              <tr className="compare-group"><th scope="rowgroup" colSpan={items.length + 1}>Inputs that differ</th></tr>
+            )}
+            {differs.map((p) => (
+              <tr key={p.key}>
+                <th scope="row">{p.label}</th>
+                {items.map((c, i) => (
+                  <td key={c.key} className={i > 0 && c.values[p.key] !== items[0].values[p.key] ? "diff" : undefined}>{fmt(p, c.values[p.key])}</td>
+                ))}
+              </tr>
+            ))}
+            <tr className="compare-use">
+              <th scope="row"><span className="sr-only">Use</span></th>
+              {items.map((c) => (
+                <td key={c.key}>
+                  <button className="text-button outlined" onClick={() => use(c)} title="Put these values into the inputs and go back to the design">Use these inputs</button>
+                </td>
               ))}
-            </tbody>
-          </table>
-        )}
+            </tr>
+          </tbody>
+        </table>
+        {!differs.length && <p className="panel-note">All inputs are the same.</p>}
       </div>
     </div>
   );

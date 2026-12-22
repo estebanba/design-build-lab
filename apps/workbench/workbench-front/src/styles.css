@@ -521,23 +521,26 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 .variant-list input[type=checkbox], .version-list input[type=checkbox] { accent-color: var(--fg); margin: 0; }
 .link-button.small { font-size: 12px; }
 .compare-all { margin-right: 8px; }
-.compare { height: 100%; overflow: auto; display: flex; flex-direction: column; }
-.compare-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); }
-.compare-actions { display: flex; align-items: center; gap: 2px; }
-.compare-cols { display: grid; gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
-.compare-col { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); min-width: 0; }
-.compare-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-.compare-head h2 { margin: 0; font-size: 14px; font-weight: 700; font-stretch: 112%; }
-.compare-head p { margin: 2px 0 0; font-size: 12px; }
-.compare-view { position: relative; aspect-ratio: 4 / 3; max-height: 46vh; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); overflow: hidden; }
-.compare-sum { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-.compare-sum div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
-.compare-sum dt { color: var(--muted); }
-.compare-sum dd { margin: 0; text-align: right; }
-.compare-sum .fails dd { color: var(--hi); }
-.compare-sum .diff dd, table.data td.diff { font-weight: 650; }
-.compare-col .text-button { align-self: flex-start; }
-.compare-diff { padding: 6px 0 20px; }
+.compare { height: 100%; display: flex; flex-direction: column; }
+.compare-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--muted); flex: none; }
+.compare-actions { display: flex; align-items: center; gap: 4px; }
+.compare-scroll { flex: 1; min-height: 0; overflow: auto; }
+.compare-cols { display: grid; gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); min-width: max-content; }
+.compare-col { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel); min-width: 0; }
+.compare-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.compare-head h2 { margin: 0; font-size: 14px; font-weight: 700; font-stretch: 112%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-view { position: relative; height: clamp(180px, 38vh, 420px); border: 1px solid var(--line); border-radius: 4px; background: var(--bg); overflow: hidden; }
+.compare-error { margin: 0; overflow-wrap: anywhere; }
+table.compare-table { width: 100%; table-layout: fixed; }
+.compare-corner { background: var(--panel); position: sticky; left: 0; }
+table.compare-table th[scope=row] { width: 170px; text-align: left; font-weight: 400; color: var(--muted); position: sticky; left: 0; background: var(--panel); }
+table.compare-table thead th { white-space: normal; vertical-align: bottom; }
+table.compare-table td { white-space: normal; }
+.th-sub { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.compare-table td.fails { color: var(--hi); }
+table.compare-table td.diff { font-weight: 650; }
+.compare-group th { padding-top: 14px; font-size: 12px; font-weight: 650; text-align: left; color: var(--fg); }
+.compare-use td { border-bottom: 0; padding-top: 10px; }
 .compare-diff h2 { margin: 8px 10px 6px; font-size: 13px; font-weight: 650; }
 
 /* one view, several sheets: a picker bar over the sheet */
@@ -547,3 +550,15 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 .sheet-picker .muted { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sheet-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .sheet-body > * { flex: 1; min-height: 0; }
+
+/* the centre: the dock, or Compare (a mode that takes the whole centre) */
+.centre { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
+.centre.hidden-centre { display: none; }
+.compare-stage { background: var(--ground); padding: 6px; }
+.compare-stage > .compare { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); overflow: hidden; }
+.mode-switch { display: inline-flex; margin-left: 6px; border: 1px solid var(--control); border-radius: 5px; overflow: hidden; }
+.mode-switch button { all: unset; cursor: pointer; padding: 3px 10px; font-size: 13px; color: var(--muted); }
+.mode-switch button + button { border-left: 1px solid var(--control); }
+.mode-switch button.on { background: var(--fg); color: var(--bg); }
+.mode-switch button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+@media (hover: hover) { .mode-switch button:not(.on):hover { color: var(--fg); background: var(--tile); } }

@@ -7,6 +7,8 @@ import { Rail } from "../modules/project/Rail";
 import { Header } from "./Header";
 import { Toolbar } from "./Toolbar";
 import { Workspace } from "./Workspace";
+import { useWorkspace } from "./commands";
+import { ComparePanel } from "../modules/compare/ComparePanel";
 import { StatusBar } from "./StatusBar";
 import { DevPanel } from "../modules/integrations/DevPanel";
 import { Section, SidePanel } from "../ui/SidePanel";
@@ -42,6 +44,8 @@ function ElementCount() {
  * (left side panel, tiled workspace, right side panel) and the status bar. */
 export function App() {
   const { project, tool } = useProject();
+  const { mode } = useWorkspace();
+  const comparing = mode === "compare" && !!project?.parametric;
   const { sides, toggleSide } = usePrefs();
   const { result } = useBuild();
   const parametric = !!project?.parametric;
@@ -64,8 +68,10 @@ export function App() {
               </div>
             </SidePanel>
           )}
-          <Workspace />
-          {project && (
+          {/* the dock stays mounted while comparing, so its tiles come back as they were */}
+          <div className={`centre${comparing ? " hidden-centre" : ""}`}><Workspace /></div>
+          {comparing && <div className="centre compare-stage"><ComparePanel /></div>}
+          {project && !comparing && (
             <SidePanel side="right" title="Inspect" open={sides.right} onToggle={() => toggleSide("right")} icon={<PropertiesIcon />} defaultWidth={320}>
               <Section id="elements" title="Model" extra={<ElementCount />}>
                 <ModelTree />

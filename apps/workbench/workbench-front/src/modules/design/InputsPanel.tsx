@@ -9,7 +9,8 @@ import { ResetIcon } from "../../ui/icons";
 
 const num = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false }); // 2305, as typed
 const fmt = (v: number | string) => (typeof v === "number" ? num.format(v) : v);
-const choiceLabel = (c: string) => c.replace(/x/g, " × ");
+// "30x10" reads as 30 × 10; a word with an x in it ("box") stays a word
+const choiceLabel = (c: string) => c.replace(/(\d)\s*x\s*(\d)/g, "$1 × $2");
 const readClosed = (key: string): string[] => {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -113,7 +114,8 @@ export const InputsPanel = memo(function InputsPanel() {
                 <span className="field-note">
                   {p.type === "choice" && (p.choices?.length ?? 0) > 1 && (
                     <button className="link-button compare-all" onClick={() => {
-                      openCompare(p.choices!.map((c) => ({ key: `choice:${p.key}=${c}`, label: choiceLabel(c), sub: `${p.label}${c === p.default ? " (decided)" : ""}`, values: { ...values, [p.key]: c } })));
+                      // six at most: each column is its own WebGL view
+                      openCompare(p.choices!.slice(0, 6).map((c) => ({ key: `choice:${p.key}=${c}`, label: choiceLabel(c), sub: `${p.label}${c === p.default ? " (decided)" : ""}`, values: { ...values, [p.key]: c } })));
                     }} title={`Build every ${p.label.toLowerCase()} with the other inputs as they are, side by side`}>
                       Compare all {p.choices!.length}
                     </button>

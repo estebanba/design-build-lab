@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DockviewApi } from "dockview-react";
 import type { ViewDef } from "../core/types";
 import { useProject } from "../modules/project/state";
@@ -24,6 +24,9 @@ export interface WorkspaceState {
   registerFit: (f: (() => void) | null) => void;
   /** for the Workspace component only */
   attach: (api: DockviewApi | null) => void;
+  /** what the centre shows: the design's views (the dock) or Compare, which takes the whole centre */
+  mode: "design" | "compare";
+  setMode: (m: "design" | "compare") => void;
 }
 
 const Ctx = createContext<WorkspaceState | null>(null);
@@ -34,7 +37,7 @@ export function useWorkspace(): WorkspaceState {
   return s;
 }
 
-const LAYOUT_VERSION = 4; // 2: side panels; 3: sub-projects and images; 4: one Drawings and one Sheets view, the stage and a strip
+const LAYOUT_VERSION = 5; // 2: side panels; 3: sub-projects and images; 4: one Drawings and one Sheets view, the stage and a strip; 5: Compare is a mode, not a tab
 export const layoutKey = (id: string) => `workbench.layout.${id}.v${LAYOUT_VERSION}`;
 
 const add = (api: DockviewApi, v: ViewDef, position?: Parameters<DockviewApi["addPanel"]>[0]["position"], size?: { initialWidth?: number; initialHeight?: number }) =>
@@ -64,6 +67,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { project } = useProject();
   const [dock, setDock] = useState<DockviewApi | null>(null);
   const fit = useRef<(() => void) | null>(null);
+  const [mode, setModeState] = useState<"design" | "compare">("design");
+  const setMode = useCallback((m: "design" | "compare") => setModeState(m), []);
+  useEffect(() => setModeState("design"), [project]);
   // the dock is attached by the Workspace's ProjectDock (keyed by project) and detached when it unmounts
 
   const show = useCallback((v: ViewDef) => {
@@ -97,7 +103,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({
-    ready: !!dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, registerFit, attach: setDock,
-  }), [dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, registerFit]);
+    ready: !!dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, registerFit, attach: setDock, mode, setMode,
+  }), [dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, registerFit, mode, setMode]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

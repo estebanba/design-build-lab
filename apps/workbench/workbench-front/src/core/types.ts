@@ -170,7 +170,7 @@ export interface CompareItem {
 }
 
 /** The views of the tiled workspace. Inputs, Elements and Properties live in the side panels instead. */
-export type ViewKind = "viewer" | "drawings" | "sheets" | "checks" | "compare";
+export type ViewKind = "viewer" | "drawings" | "sheets" | "checks";
 export interface ViewDef {
   id: string;
   title: string;

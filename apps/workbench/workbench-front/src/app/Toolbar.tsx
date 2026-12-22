@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { useWorkspace } from "./commands";
+import { useCompare } from "../modules/compare/state";
 import { usePrefs } from "./prefs";
 import { useBuild } from "../modules/build/state";
 import { useModel } from "../modules/model/state";
@@ -16,6 +17,7 @@ export const Toolbar = memo(function Toolbar() {
   const { modelUrl, selection, select, modelFile, setModelFile } = useModel();
   const { sides, toggleSide } = usePrefs();
   const ws = useWorkspace();
+  const { compare } = useCompare();
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -82,9 +84,15 @@ export const Toolbar = memo(function Toolbar() {
     <div className="toolbar" role="toolbar" aria-label="Project">
       {project.parametric && (
         <div className="tool-group">
-          <button className={`text-button with-icon toggle${sides.left ? " on" : ""}`} aria-pressed={sides.left} onClick={() => toggleSide("left")}>
+          <button className={`text-button with-icon toggle${sides.left ? " on" : ""}`} aria-pressed={sides.left} onClick={() => toggleSide("left")} aria-label="Design column">
             <SideLeftIcon /> Design
           </button>
+          <div className="mode-switch" role="group" aria-label="What the centre shows">
+            <button className={ws.mode === "design" ? "on" : undefined} aria-pressed={ws.mode === "design"} onClick={() => ws.setMode("design")}>Views</button>
+            <button className={ws.mode === "compare" ? "on" : undefined} aria-pressed={ws.mode === "compare"} onClick={() => ws.setMode("compare")}>
+              Compare{compare.length ? ` ${compare.length}` : ""}
+            </button>
+          </div>
         </div>
       )}
       <div className="tool-group" ref={menuRef}>
