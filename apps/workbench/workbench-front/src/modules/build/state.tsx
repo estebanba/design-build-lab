@@ -45,8 +45,8 @@ export function BuildProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!project?.parametric || !description || valuesFor !== project.id) return;
     const ctl = new AbortController();
+    setBuilding(true); // from the first keystroke: the line doesn't go off and on between keys
     const timer = setTimeout(() => {
-      setBuilding(true);
       api.build(project.id, values, ctl.signal).then(
         (r) => {
           setResult(r);
@@ -62,8 +62,7 @@ export function BuildProvider({ children }: { children: ReactNode }) {
     }, 300);
     return () => {
       clearTimeout(timer);
-      ctl.abort();
-      setBuilding(false); // the next build, if any, sets it again
+      ctl.abort(); // the next run of this effect sets building again; a project switch resets it
     };
   }, [project, description, values, valuesFor, tick]);
 

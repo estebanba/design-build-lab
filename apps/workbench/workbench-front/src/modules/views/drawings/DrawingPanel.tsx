@@ -127,6 +127,15 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
     if (e.key === "+" || e.key === "=") return e.preventDefault(), zoom(0.8);
     if (e.key === "-" || e.key === "_") return e.preventDefault(), zoom(1.25);
     if (e.key === "0") return e.preventDefault(), fit();
+    // Shift and arrows pan by a fifth of the view (the mouse's drag, from the keyboard)
+    if (e.shiftKey && v && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      const dx = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      const dy = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+      view.current = { ...v, x: v.x + dx * v.w * 0.2, y: v.y + dy * v.h * 0.2 };
+      moved.current = true;
+      return apply();
+    }
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     const list = shapes();
     if (!list.length) return;
@@ -136,6 +145,13 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       kfocus.current = (kfocus.current + step + list.length) % list.length;
       const n = list[kfocus.current];
       n.classList.add("kfocus");
+      // a shape outside the view is brought into it, keeping the zoom
+      const b = n.getBBox(), cur = view.current;
+      if (cur && (b.x < cur.x || b.y < cur.y || b.x + b.width > cur.x + cur.w || b.y + b.height > cur.y + cur.h)) {
+        view.current = { ...cur, x: b.x + b.width / 2 - cur.w / 2, y: b.y + b.height / 2 - cur.h / 2 };
+        moved.current = true;
+        apply();
+      }
       handlers.current.setHover(n.getAttribute("data-id"));
       setSpoken(n.querySelector("title")?.textContent ?? "");
     } else if ((e.key === "Enter" || e.key === " ") && kfocus.current >= 0) {
@@ -228,7 +244,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
         tabIndex={0}
         role="group"
         aria-roledescription="drawing"
-        aria-label={`${drawing?.title ?? "Drawing"}. Arrow keys step through the elements, Enter selects (Shift adds); plus and minus zoom, 0 fits.`}
+        aria-label={`${drawing?.title ?? "Drawing"}. Arrow keys step through the elements, Enter selects (Shift adds); Shift and arrows pan; plus and minus zoom, 0 fits.`}
         onKeyDown={onKey}
         onBlur={() => {
           host.current?.querySelector(".kfocus")?.classList.remove("kfocus");

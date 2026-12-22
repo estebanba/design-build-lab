@@ -13,6 +13,7 @@
   --hi: #d0202e;
   --on-hi: #ffffff;
   --hi-tint: color-mix(in srgb, var(--hi) 12%, transparent);
+  --hi-ink: #a3121c;     /* red text on the red tint: 5.9:1 (--hi there is 3.9:1) */
   --wood: #e3c58f; --wood-line: #6b5128; --wood-ink: #3a2a10;  /* board in the drawings */
   --ok: #2f7d4f;
   --font: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -23,13 +24,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #151413; --fg: #ece6da; --muted: #948d80; --line: #302d29; --tile: #22201d; --panel: #1f1d1b; --ground: #0e0d0c;
-    --hi: #ff4a55; --on-hi: #151413; --ok: #5fbf85; --control: #6d675d;
+    --hi: #ff4a55; --hi-ink: #ff8a91; --on-hi: #151413; --ok: #5fbf85; --control: #6d675d;
     --wood: #b99a63; --wood-line: #e3c58f; --wood-ink: #1f1608;
   }
 }
 :root[data-theme="dark"] {
   --bg: #151413; --fg: #ece6da; --muted: #948d80; --line: #302d29; --tile: #22201d; --panel: #1f1d1b; --ground: #0e0d0c;
-  --hi: #ff4a55; --on-hi: #151413; --ok: #5fbf85; --control: #6d675d;
+  --hi: #ff4a55; --hi-ink: #ff8a91; --on-hi: #151413; --ok: #5fbf85; --control: #6d675d;
   --wood: #b99a63; --wood-line: #e3c58f; --wood-ink: #1f1608;
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -223,6 +224,7 @@ h1, h2, h3 { text-wrap: balance; }
 .panel-note { margin: 0; padding: 16px; color: var(--muted); }
 .panel-scroll { height: 100%; overflow: auto; }
 .banner { margin: 0 0 10px; padding: 8px 10px; border-left: 2px solid var(--hi); background: var(--hi-tint); }
+.banner.error { color: var(--hi-ink); }
 
 /* inputs */
 .inputs { padding: 2px 14px 20px; }
@@ -253,7 +255,7 @@ h1, h2, h3 { text-wrap: balance; }
 .viewer-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .viewer-canvas canvas:focus-visible, .drawing-sheet:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .drawing-sheet svg [data-id]:focus-visible { outline: none; }
-.drawing-sheet svg .kfocus rect { stroke: var(--fg); stroke-width: 3px; }
+
 .viewer-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel) 88%, transparent); }
 .tool { all: unset; cursor: pointer; display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 4px; color: var(--muted); font-size: 12px; }
 .tool.text { padding: 0 7px; }
@@ -278,6 +280,8 @@ h1, h2, h3 { text-wrap: balance; }
 .drawing-sheet svg .hov rect { fill: color-mix(in srgb, var(--hi) 45%, #ffffff); }
 .drawing-sheet svg .sel rect { fill: var(--hi); stroke: var(--hi); }
 .drawing-sheet svg .sel text { fill: var(--on-hi); }
+/* keyboard focus in a drawing: an ink outline on every kind of shape, over the selection's red */
+.drawing-sheet svg .kfocus > :is(rect, path, line, polygon, polyline, circle, ellipse) { stroke: var(--fg); stroke-width: 3px; }
 
 /* tables */
 .table-frame { overflow: auto; }
@@ -571,3 +575,15 @@ table.compare-table td.diff { font-weight: 650; }
 .menu .menu-reason { flex-basis: 100%; padding-left: 24px; font-size: 11.5px; white-space: normal; }
 .menu button .muted { font-size: 11.5px; }
 .menu-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 6px 8px 2px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+
+/* review leftovers: focus you can see, rows Tab can reach, long text that wraps */
+.wb-dock .dv-tab:focus-visible::after { outline: 2px solid var(--fg) !important; outline-offset: -2px; }
+.side-handle:focus-visible { background: linear-gradient(to right, transparent 3px, var(--fg) 3px, var(--fg) 7px, transparent 7px); }
+.panel-scroll, .table-frame { scroll-padding-top: 34px; }
+table.data tr.pickable { scroll-margin-top: 34px; }
+table.data td { overflow-wrap: anywhere; }
+table.data tbody tr.sel:hover td { background: color-mix(in srgb, var(--hi) 18%, transparent); }
+.image-panel iframe { background: var(--panel); }
+.bonsai-msg { min-width: 0; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; }
+.compare-scroll { scroll-padding-top: 8px; }
+table.compare-table td.diff::after { content: " ≠"; color: var(--muted); font-weight: 400; }

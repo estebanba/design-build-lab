@@ -30,6 +30,13 @@ const str = (v: unknown): string => {
   return String(v);
 };
 
+const decimals = new Intl.NumberFormat("en", { maximumFractionDigits: 4, useGrouping: false });
+/** A property value as text; a number with at most four decimals (IFC floats carry binary noise). */
+const num = (v: unknown): string => {
+  const inner = typeof v === "object" && v !== null && "value" in v ? (v as { value: unknown }).value : v;
+  return typeof inner === "number" && Number.isFinite(inner) ? decimals.format(inner) : str(v);
+};
+
 /** Loads an IFC from the back end into three.js objects: one mesh per placed geometry, with its
  * element's GlobalId in userData, plus thin edges for a drawn look. */
 export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedModel> {
@@ -136,7 +143,7 @@ export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedM
         const props: Record<string, string> = {};
         for (const p of s.HasProperties ?? s.Quantities ?? []) {
           const val = p.NominalValue ?? p.LengthValue ?? p.AreaValue ?? p.VolumeValue ?? p.CountValue ?? p.WeightValue;
-          props[str(p.Name)] = str(val);
+          props[str(p.Name)] = num(val);
         }
         out[name] = props;
       }

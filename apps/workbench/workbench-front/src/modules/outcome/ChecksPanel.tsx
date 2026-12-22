@@ -18,7 +18,7 @@ export function ChecksPanel() {
         <h2>Model</h2>
         <p>
           <span className={`dot ${c.ok ? "ok" : "bad"}`} aria-hidden />
-          {c.schema}: {c.issues} validation issues, {c.triangulated} elements triangulated, {c.failed} failed
+          {c.schema}: {c.issues === 1 ? "1 validation issue" : `${c.issues} validation issues`}, {c.triangulated === 1 ? "1 element" : `${c.triangulated} elements`} triangulated, {c.failed} failed
           {c.ok ? " (passes the lab's check)" : ""}.
         </p>
         {c.messages.length > 0 && <ul>{c.messages.map((m, i) => <li key={i}>{m}</li>)}</ul>}

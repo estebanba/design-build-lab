@@ -5,7 +5,7 @@ import { calls, type CallLog } from "../../core/api";
 export function DevPanel() {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<CallLog | null>(null);
-  const list = useSyncExternalStore(calls.subscribe, () => calls.list().length, () => 0);
+  const list = useSyncExternalStore(calls.subscribe, calls.version, () => 0);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && e.shiftKey && e.code === "KeyD") {

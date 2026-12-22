@@ -9,6 +9,18 @@ import { viewComponents, viewsFor } from "./views";
 import { MaximizeAction } from "../ui/MaximizeAction";
 
 // a 6 px gap between the groups shows the darker ground: the tiles read as sheets on a table
+/** What the empty workspace says; one component type (an inline one was a new type on every render). */
+function Watermark() {
+  const { project } = useProject();
+  const { result, buildError } = useBuild();
+  const failed = !!buildError && !result;
+  return (
+    <p className={`panel-note${failed ? " error" : ""}`}>
+      {!project?.parametric ? "Open a view from Views" : failed ? "The build failed: the reason is at the top of the Design column" : result ? "Open a view from Views" : "Building the first version…"}
+    </p>
+  );
+}
+
 const theme: DockviewTheme = { name: "workbench", className: "dockview-theme-light wb-dock", gap: 6 };
 
 /** The workspace: views as split and tabbed windows, dragged into place; the arrangement is kept per project.
@@ -39,6 +51,14 @@ function ProjectDock({ project }: { project: Project }) {
       }
     }
     defaultLayout(api, viewsFor(project, result));
+  }, [api, result]);
+
+  // a build that no longer makes a kind of view (no drawings, no tables) closes its tile; a saved layout
+  // would otherwise keep showing "no such …" (review L20)
+  useEffect(() => {
+    if (!api || !laidOut.current || (project.parametric && !result)) return;
+    const offered = new Set(viewsFor(project, result).map((v) => v.id));
+    for (const panel of [...api.panels]) if (!offered.has(panel.id)) panel.api.close();
   }, [api, result]);
 
   useEffect(() => {
@@ -73,11 +93,7 @@ function ProjectDock({ project }: { project: Project }) {
       theme={theme}
       defaultRenderer="always"
       rightHeaderActionsComponent={MaximizeAction}
-      watermarkComponent={() => (
-        <p className={`panel-note${buildError && !result ? " error" : ""}`}>
-          {!project.parametric ? "Open a view from Views" : buildError && !result ? "The build failed: the reason is at the top of Inputs" : result ? "Open a view from Views" : "Building the first version…"}
-        </p>
-      )}
+      watermarkComponent={Watermark}
     />
     </div>
   );

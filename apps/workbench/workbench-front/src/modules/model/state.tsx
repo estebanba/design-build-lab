@@ -144,6 +144,13 @@ export function ModelProvider({ children }: { children: ReactNode }) {
   );
   const partOf = useMemo(() => new Map(elements.filter((e) => e.part).map((e) => [e.guid, e.part as string])), [elements]);
 
+  // a rebuild that drops elements drops them from the selection too (Properties showed a raw GlobalId)
+  useEffect(() => {
+    if (!elements.length) return;
+    const known = new Set(elements.map((e) => e.guid));
+    setSelection((cur) => (cur.every((g) => known.has(g)) ? cur : cur.filter((g) => known.has(g))));
+  }, [elements]);
+
   // a selection asked for in the address: applied once the elements are known
   useEffect(() => {
     const want = pendingSelect.current;

@@ -11,14 +11,17 @@ export interface CallLog {
 }
 const log: CallLog[] = [];
 const listeners = new Set<() => void>();
+let version = 0; // counts every change: the length stops changing once the log is full (200)
 export const calls = {
   list: () => log,
+  version: () => version,
   subscribe(fn: () => void) {
     listeners.add(fn);
     return () => listeners.delete(fn);
   },
   clear() {
     log.length = 0;
+    version++;
     listeners.forEach((l) => l());
   },
 };
@@ -56,6 +59,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     if (import.meta.env.DEV) {
       log.unshift({ at: Date.now(), method, path, status, ms: Math.round(performance.now() - t0), body: text.slice(0, 20000) });
       if (log.length > 200) log.pop();
+      version++;
       listeners.forEach((l) => l());
     }
   }
@@ -65,6 +69,7 @@ export interface BlenderStatus { reachable: boolean; port: number; server: strin
 
 export const api = {
   blenderStatus: () => request<BlenderStatus>("GET", "/blender/status"),
+  cadcraftStatus: () => request<BlenderStatus>("GET", "/cadcraft/status"),
   blenderInfo: () => request<{ blender: string; bonsai: string | null; file: string | null }>("GET", "/blender/info"),
   blenderOpen: (body: { project: string; build?: string; file: string }) => request<{ loaded: string }>("POST", "/blender/open", body),
   blenderSelection: () => request<{ guids: string[]; file: string | null }>("GET", "/blender/selection"),

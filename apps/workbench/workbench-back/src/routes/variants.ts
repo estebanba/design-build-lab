@@ -94,6 +94,12 @@ variants.post(
     const body = Create.safeParse(req.body);
     if (!body.success) throw new LabError(400, "bad variant", body.error.message);
     await mkdir(dir, { recursive: true });
+    // the name is the only label people see: two variants may not share one (review B31)
+    const norm = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ");
+    for (const f of (await readdir(dir)).filter((f) => f.endsWith(".json"))) {
+      const other = await readVariant(path.join(dir, f)).catch(() => null);
+      if (other && norm(other.name) === norm(body.data.name)) throw new LabError(409, `a variant named ${other.name} exists`);
+    }
     let id = slug(body.data.name);
     for (let n = 2; existsSync(path.join(dir, `${id}.json`)); n++) id = `${slug(body.data.name).slice(0, 46)}-${n}`;
     const data: VariantFile = {

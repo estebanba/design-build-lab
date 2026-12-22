@@ -12,7 +12,7 @@ const TOOLS: Record<string, { title: string; sub: string; doc: string; section: 
 /** A Tools page: live status, how the pieces connect, what you can do, and the setup notes from docs/02_SETUP.md. */
 export function ToolPage({ id }: { id: string }) {
   const t = TOOLS[id];
-  const blender = useBlender();
+  const blender = useBlender(id === "blender");
   const [cad, setCad] = useState<BlenderStatus | null>(null);
   const [doc, setDoc] = useState<string>("");
   const [info, setInfo] = useState<string>("");
@@ -20,7 +20,18 @@ export function ToolPage({ id }: { id: string }) {
   useEffect(() => {
     if (!t) return;
     api.doc(t.doc).then((md) => setDoc(marked.parse((md.match(t.section)?.[0] ?? md)) as string), () => setDoc("<p>Could not read docs/02_SETUP.md.</p>"));
-    if (id === "cadcraft") fetch("/api/cadcraft/status").then((r) => r.json()).then(setCad, () => setCad(null));
+  }, [id]);
+  // CADCraft's bridge, every 5 seconds while this page is open (as the page says)
+  useEffect(() => {
+    if (id !== "cadcraft") return;
+    let live = true;
+    const poll = () => api.cadcraftStatus().then((s) => live && setCad(s), () => live && setCad(null));
+    poll();
+    const t = window.setInterval(() => document.visibilityState === "visible" && poll(), 5000);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
   }, [id]);
   if (!t) return <p className="panel-note">No such tool.</p>;
   const status = id === "blender" ? blender : cad;

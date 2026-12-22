@@ -52,7 +52,7 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
         onBlur={() => out && setText(fmt(value))}
       />
       {p.unit && <span className="unit" id={`unit-${p.key}`}>{p.unit}</span>}
-      {out && <span className="field-error" id={`err-${p.key}`} role="alert">{out}</span>}
+      {out && <span className="field-error" id={`err-${p.key}`}>{out}</span>}
     </span>
   );
 }

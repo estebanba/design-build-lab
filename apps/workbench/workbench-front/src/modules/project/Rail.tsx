@@ -13,7 +13,7 @@ const THEMES: { t: Theme; label: string; Icon: () => React.ReactElement }[] = [
 /** The side rail: the app's name, the lab's projects, the theme and the version. */
 /** A plain click opens in place; Cmd, Ctrl, Shift or a middle click keeps the browser's own behaviour. */
 const plainClick = (e: React.MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
-const initials = (title: string) => title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+const initials = (title: string) => title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]!.toUpperCase()).join("");
 
 export const Rail = memo(function Rail() {
   const { projects, projectsError, project, openProject, tool, openTool } = useProject();

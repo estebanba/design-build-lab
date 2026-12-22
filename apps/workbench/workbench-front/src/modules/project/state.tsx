@@ -66,7 +66,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   const openProject = useCallback((id: string) => {
     setTool(null);
-    if (location.hash.startsWith("#/tools/")) history.pushState(null, "", `#/${id}`);
+    if (location.hash.startsWith("#/tools/") || id !== projectId) history.pushState(null, "", `#/${id}`);
     if (id !== projectId) setProjectId(id);
   }, [projectId]);
   const openTool = useCallback((id: string | null) => {

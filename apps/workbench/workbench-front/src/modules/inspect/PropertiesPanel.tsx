@@ -95,10 +95,10 @@ export const PropertiesPanel = memo(function PropertiesPanel() {
       )}
       {p && (
         <KV title="Product" rows={[
-          ["Product", `${p.brand}: ${p.name}`],
+          ["Product", p.brand ? `${p.brand}: ${p.name}` : p.name],
           ["Ask for", p.spec],
           ["Where", p.url ? <a href={p.url} target="_blank" rel="noreferrer noopener">{p.supplier}</a> : p.supplier],
-          ["Price", `${p.price == null ? "–" : `${eur.format(p.price)} per ${p.unit}`} (${p.price_status}, ${date(p.price_date)})`],
+          ["Price", `${p.price == null ? "–" : `${eur.format(p.price)} per ${p.unit}`} (${[p.price_status, p.price_date && date(p.price_date)].filter(Boolean).join(", ")})`.replace(" ()", "")],
         ]} />
       )}
       {info && Object.entries(info).map(([group, props]) => <KV key={group} title={group} rows={Object.entries(props)} />)}

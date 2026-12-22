@@ -293,7 +293,7 @@ export function ComparePanel() {
                   </button>
                 </header>
                 {b && "error" in b ? (
-                  <p className="banner error compare-error">{b.error}</p>
+                  <p className="banner error compare-error" role="alert">{b.error}</p>
                 ) : (
                   <MiniViewer url={r?.modelUrl ?? null} partOf={partsOf(r)} hidden={hiddenParts} sync={sync} label={c.label} />
                 )}

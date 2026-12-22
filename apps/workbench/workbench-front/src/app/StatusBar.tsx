@@ -14,9 +14,9 @@ export const StatusBar = memo(function StatusBar() {
   const c = result?.check;
   return (
     <footer className="statusbar">
-      <span className="status-left" role="status" aria-live="polite">
+      <span className="status-left">
         {buildError ? (
-          <span className="error" title={buildError}>{buildError}</span>
+          <span className="error" title={buildError} role="alert">{buildError}</span>
         ) : project?.parametric ? (
           building && !result ? (
             "Building…"
