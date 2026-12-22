@@ -26,6 +26,9 @@ export const RebuildIcon = I(<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74
 export const DownloadIcon = I(<><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></>);
 /** Back to the decided values (lucide: undo-2) */
 export const ResetIcon = I(<><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></>);
+/** Undo and redo a change of the inputs (lucide: undo, redo) */
+export const UndoIcon = I(<><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></>);
+export const RedoIcon = I(<><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></>);
 /** Views menu (lucide: panels-top-left) */
 export const ViewsIcon = I(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></>);
 /** Reset layout (lucide: layout-dashboard) */

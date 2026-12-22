@@ -106,6 +106,21 @@ export interface Drawing {
   id: string;
   title: string;
   svg: string;
+  /** the project axes the sheet shows, right and up ("xz": an elevation, "yz": a section); none: not a view */
+  axes?: string;
+}
+
+export type Axis = "x" | "y" | "z";
+/** How an element's low and high faces along an axis move per unit of an input (1 and 1: it moves along;
+ * 0 and 1: it stretches). */
+export interface Effect { id: string; axis: Axis; lo: number; hi: number }
+/** An input that can be changed by dragging elements in a view (lab.workbench.handles). */
+export interface Handle {
+  param: string;
+  label: string;
+  /** the GlobalIds you grab it by */
+  grips: string[];
+  effects: Effect[];
 }
 
 export interface ModelCheck {
@@ -149,6 +164,8 @@ export interface BuildResult {
   checks: Table[];
   drawings: Drawing[];
   summary: SummaryItem[];
+  /** inputs that can be dragged in the views */
+  handles?: Handle[];
   notes: string[];
   model: string;
   check: ModelCheck;

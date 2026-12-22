@@ -1,6 +1,10 @@
 import { memo, useEffect, useState } from "react";
 import { type ElementInfo } from "../../core/types";
 import { useModel } from "../model/state";
+import { useBuild } from "../build/state";
+import { useDesign } from "../design/state";
+import { gripsOf } from "../edit/edit";
+import { MOD } from "../../core/format";
 
 const mmFmt = new Intl.NumberFormat("en", { maximumFractionDigits: 1, useGrouping: false }); // 1650, as in the drawings
 const mm = (v: number) => mmFmt.format(v);
@@ -93,6 +97,7 @@ export const PropertiesPanel = memo(function PropertiesPanel() {
           ["At", shape ? `x${NB}${mm(shape.min[0])}, y${NB}${mm(shape.min[1])}, z${NB}${mm(shape.min[2])}${NB}mm` : ""],
         ]} />
       )}
+      {one && <EditRows id={one.guid} />}
       {p && (
         <KV title="Product" rows={[
           ["Product", p.brand ? `${p.brand}: ${p.name}` : p.name],
@@ -105,3 +110,22 @@ export const PropertiesPanel = memo(function PropertiesPanel() {
     </div>
   );
 });
+
+/** What dragging this element changes: shown for an element that stands for an input (lab.workbench.handles). */
+function EditRows({ id }: { id: string }) {
+  const { result } = useBuild();
+  const { values, description } = useDesign();
+  const grips = gripsOf(result?.handles, id);
+  if (!grips.length) return null;
+  const seen = new Set<string>();
+  const rows = grips.filter((g) => !seen.has(g.handle.param) && seen.add(g.handle.param)).map((g) => {
+    const unit = description?.params.find((x) => x.key === g.handle.param)?.unit ?? "";
+    return [g.handle.label, `${mm(Number(values[g.handle.param]))}${unit ? `${NB}${unit}` : ""} · along ${g.axis}`] as [string, string];
+  });
+  return (
+    <>
+      <KV title="Drag to change" rows={rows} />
+      <p className="field-note">Drag it in the 3D view or a drawing, or press Alt and the arrows in a drawing; {MOD}Z undoes.</p>
+    </>
+  );
+}

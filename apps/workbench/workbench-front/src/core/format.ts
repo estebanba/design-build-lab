@@ -28,3 +28,6 @@ export function summaryValue(s: SummaryItem): string {
   const unit = s.unit && s.unit !== "EUR" ? `${NB}${s.unit}` : "";
   return `${s.approx ? `≈${NB}` : ""}${n}${of}${unit}`;
 }
+
+/** The modifier key's name for shortcuts: ⌘ on a Mac, Ctrl elsewhere. */
+export const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";

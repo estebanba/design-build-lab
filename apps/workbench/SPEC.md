@@ -35,6 +35,18 @@ One page in a fixed frame the height of the window. Nothing scrolls except the c
 
 **Compare all** next to a choice input (for example the corner option) builds every choice with the other inputs as they are, without saving anything.
 
+### 2d. Editing in the views
+
+A parametric project can say which elements stand for an input: the shelf S2 and its brackets for "Underside S2", the tower's right side for "Corner tower width", the lids for "Front line and seat". Selecting such an element (a **grip**) makes it draggable, in the 3D view and in any drawing that is a view of the model (elevation, sections; not a cutting plan).
+
+- **Drag** a selected grip: a drawing shows how (↕ up and down, ↔ across, ✥ both); in 3D the pointer becomes a hand, and a grip behind other elements is still grabbed. The drag moves along the input's axis only, snaps to the input's step and stays within its range. While dragging, every view shows the result in advance, as the build will make it (things that stretch stretch, three lids move a third each), with dashed red outlines in the drawings and "Underside S2 1650 → 1720 mm · Esc cancels" at the top of the view. Esc cancels. On release the value goes into the inputs and the build follows; the preview stays until the rebuilt model is in.
+- One element with two inputs (a shelf in a section: its height and its depth): the way you pull decides, up for the height, across for the depth; in 3D, the axis closest to the drag on screen.
+- **Keys**: in a focused drawing, Alt and an arrow change the focused (or the one selected) element's input by one step.
+- **Properties** lists, for a selected grip, the inputs it changes, their values and axes.
+- **Undo and redo** (⌘Z, ⇧⌘Z; Ctrl+Z, Ctrl+Y; and the two arrows in the Design bar, which name the step): every change of the inputs is one step, whether typed, dragged, nudged, loaded from a variant or reset. Typing into one field, or nudging one input, within 1.2 s is one step. In a field, ⌘Z undoes the typing as everywhere. 100 steps are kept per project, and a switch starts afresh.
+
+How: the build returns `handles` (section 4). For each input it can be dragged by, `lab.workbench.handles` changes the input by 10 and compares every element's box (the build's own element code run against `lab.furniture.ifc.ShapeRecorder`, no IFC: under a millisecond), so the app knows how far each face moves per unit of the input. A project only names its grips (`GRIPS` in the kitchen niche's `build.py`); how everything else follows is measured, not written twice. A drawing that is a view says which project axes it shows (`axes`: "xz" for the elevation, "yz" for a section).
+
 ### 2a. Help modal
 
 Opened from a summary value ("?" and the value are a button; hover or focus shows the tooltip sentence with **More…**). From top to bottom: the title and the tooltip's sentence; a **concept storyboard**; then **In one sentence**, **How it works**, **Why it matters**, and beside them **Words** (every technical term explained plainly) and **In this build** (the numbers, with pass/fail dots). Escape, the × or the backdrop closes it. Rendered in a portal at the page root.
@@ -121,8 +133,9 @@ Ids, file names and build keys are checked against patterns; values against `{ke
 elements  [{guid, key, name, ifc_class, tag, material, product, part, shapes: [{min, size}]}]   mm, project coordinates
 parts     [{id, title}]                 sub-projects, optional
 tables    [{id, title, columns, rows: [{cells, ids, ok, link}], units?, link_col?}]   link_col: the column that shows `link`
+handles   [{param, label, grips: [GlobalId], effects: [{id, axis, lo, hi}]}]   optional; section 2d
 checks    same shape as tables; ok per row
-drawings  [{id, title, svg}]            shapes carry data-id = GlobalId
+drawings  [{id, title, svg, axes?}]     shapes carry data-id = GlobalId; axes: the project axes a view shows
 summary   [{label, value, number?, unit?, of?, approx?, ok?, help?}]   lab.workbench.stat(); the app formats the number
 notes     [str]                         assumptions to confirm
 model     "kitchen-niche.ifc"          in the build folder
@@ -141,6 +154,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-22 | Editing in the views (open item 1, section 2d): a selected element that stands for an input is dragged in 3D or in a drawing; every view previews the drag as the build will make it; on release the value goes into the inputs. A section's shelf has two inputs, picked by the drag's direction; a grip behind another element is still grabbed in 3D; Alt and arrows step an input in a drawing; Properties names a grip's inputs. Undo and redo for every change of the inputs (⌘Z, ⇧⌘Z and two buttons in the Design bar). Python: `lab.workbench.handles` measures how each element moves per unit of an input, from the build's own element code run against `lab.furniture.ifc.ShapeRecorder`; the kitchen niche names grips for ten inputs (S2 to S4, shelf depth, counter top, front line, tower width, tower shelf, bench inset, back blade), and the refactor left its IFC the same apart from the random ids of relationships. Tests: front 18 |
 | 2026-12-22 | Review leftovers, last small items: hover styles only for a mouse or trackpad (`@media (hover: hover) and (pointer: fine)`, 24 rules; a tap on a tablet no longer leaves a hover state). The 3D view's and the drawing's tool pills sit bottom right, Fit first in both; the 3D gesture hint keeps clear of the pill (above it in a narrow tile). A maximized tile says "2 more tiles · Esc to restore" in its tab bar, and Escape restores the tiles before it clears the selection. A spacing scale (`--space-1` to `--space-10`: 2, 4, 6, 8, 10, 12, 16, 20, 24, 32 px) replaces 251 raw values; 16 loose insets (14, 18, 22 px) snapped to it, about 30 optical 1 to 5 px values left. Python: `table(..., link_col="Where")` names the link column (the app no longer looks for the header text), and `stat()` gives each summary value its number, unit, limit and whether it's an estimate, so the app formats it ("≈ €1,384", the euro as in Properties; a number keeps its unit on one line in Compare). The back end refuses a variant whose values the project's inputs don't allow (422, reasons named); the five saved corner variants pass. Tests: front 13, back 8 |
 | 2026-12-22 | Review leftovers, batch 6 (lint and tests): ESLint (TypeScript recommended, React's rules of hooks; `npm run lint`, 0 errors; 16 warnings left are effects that run on one value on purpose). Vitest: front end 10 tests (choice labels, version times including an unreadable date, sheet titles, the camera fit in three views; `npm test`), back end 7 tests of the variants API in a temporary projects folder (`WORKBENCH_PROJECTS`): create, duplicate name 409, unchanged version 409, ten saves at once keep all eleven versions, an unreadable file listed apart, ids that would leave the folder refused, delete. The small text helpers moved to `core/format.ts`; the model tree no longer rebuilds on every render (its sub-project list was a new array each time) |
 | 2026-12-22 | Review leftovers, batch 5 (bundle): the app no longer loads as one 4.98 MB script. web-ifc is imported with the first model, the 3D view, Compare and the Tools pages are loaded when first shown, and React, dockview, three and web-ifc are chunks of their own. Loaded up front: about 718 kB (index, React, dockview, the API client; about 190 kB gzipped), against 4,979 kB before; three (558 kB) and web-ifc (3.6 MB and its wasm) follow with the first 3D view or model |
@@ -172,7 +186,7 @@ Not built yet: see section 7.
 
 ## 7. Open items
 
-1. **Editing in the views** (agreed for later): move and stretch in 3D or in a drawing, written back as input values, with undo. Depends on the sample apartment's round-trip test.
+1. ~~**Editing in the views**~~: first version done 2026-12-22 (section 2d) for parametric projects: drag a grip to change its input, with a preview in every view, and undo and redo. Later: grips for more inputs (the gap to each reveal, the bracket spacing, the arm), dragging several inputs at once, touch (a drag on a tablet pans), and editing models that come from CAD (the sample apartment), which waits on its round-trip test.
 2. **Rendering**: a nicer still of the 3D view (three.js path tracing, or Blender over MCP with the security rules in decision C).
 3. **Drawings for architecture**: plans and sections cut from any IFC (IfcOpenShell's drawing tools or a section in three.js), not only the boxes a furniture build records.
 4. **ids-review link**: ids-review's issues carry GlobalIds; `#/<project>?select=…` already selects them, but its models (Medical-Dental Clinic) live in that repo (`~/GitHub/ids-review/models/`). ids-review prefers a path option (an allow-listed outside folder the back end may serve) to a symlink into this repo, which could be committed by accident (2026-12-18). On its side: `record_issue` gets an `elements` field and the report links each issue to the viewer.

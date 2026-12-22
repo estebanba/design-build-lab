@@ -53,13 +53,14 @@ src/
   ui/         SidePanel and Section, icons, MaximizeAction
   modules/
     project/       state.tsx (useProject), Rail
-    design/        state.tsx (useDesign: inputs, decided design, variants, undo), InputsPanel, VariantsPanel
+    design/        state.tsx (useDesign: inputs, decided design, variants, undo and redo), InputsPanel, DesignBar
     build/         state.tsx (useBuild: debounced build, buildOnce)
     model/         state.tsx (useModel: the loaded IFC, elements, selection, hover, hidden sub-projects), ifc.ts
     views/         viewer3d/, drawings/, sheets/, images/: show the model and the build, emit select and hover
     inspect/       ElementsPanel, PropertiesPanel, PartsPanel
     outcome/       ChecksPanel
     compare/       state.tsx (useCompare, openCompare), ComparePanel
+    edit/          edit.ts (grips, drag values, moves), state.tsx (useEdit: the drag's preview, shared by the views)
     help/          HelpTip, HelpModal, Storyboard and their diagrams
     integrations/  Blender poll, Bonsai, Tools pages, Dev panel
 ```
@@ -80,15 +81,16 @@ Add to its `build.py` (see `projects/kitchen-niche/build.py`, section "workbench
 2. `workbench(values: dict, out_dir: Path) -> dict`: builds into `out_dir` and returns `elements`, `tables`, `checks`, `drawings`, `summary`, `notes` and `model` (the IFC file name). Helpers: `lab.workbench.row`, `table` (with `link_col` for the column that shows each row's link), `stat` (a summary value as a number, unit and limit; the app formats it), `ortho_svg`. Refuse bad input with `ValueError("message for the user")`.
 3. Optional **sub-projects**: `parts: [{id, title}]` in `WORKBENCH` and in the result, `part` on each input and each element (`FurnitureModel.element(..., part=...)`, which also writes an `IfcGroup`). The app then groups the inputs by sub-project and lets you show or hide each one in 3D and the drawings.
 4. **Bonsai**: nothing to add: every project's model can be opened in Bonsai from the toolbar, and selections move both ways by GlobalId (needs Blender with the MCP add-on server started). See [SPEC.md](SPEC.md) section 2b.
-5. **Help**: give a summary item a `help` id and add the entry to the result's `help` (tooltip sentence, modal sections, this build's numbers, and a 3D diagram's data). See [SPEC.md](SPEC.md) section 2a.
-6. **Images**: pictures and drawing exports in the project's `images/` or `drawings/` (PNG, JPEG, WebP, SVG, PDF) open as tiles. They stay git-ignored where the repo ignores them; the app serves them locally only.
+5. **Editing in the views** (optional): name the elements you grab to change an input (`GRIPS` in `projects/kitchen-niche/build.py`), and return `handles=lab.workbench.handles(boxes_of, values, GRIPS, guid_of, params)`, where `boxes_of(values)` runs the build's element code against `lab.furniture.ifc.ShapeRecorder`. Give each drawing that is a view its `axes` (`"xz"`, `"yz"`). See [SPEC.md](SPEC.md) section 2d.
+6. **Help**: give a summary item a `help` id and add the entry to the result's `help` (tooltip sentence, modal sections, this build's numbers, and a 3D diagram's data). See [SPEC.md](SPEC.md) section 2a.
+7. **Images**: pictures and drawing exports in the project's `images/` or `drawings/` (PNG, JPEG, WebP, SVG, PDF) open as tiles. They stay git-ignored where the repo ignores them; the app serves them locally only.
 
 The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.md](SPEC.md) section 4.
 
 ## Known limits
 
 1. One parametric project so far, and its drawings are boxes only (the shapes `FurnitureModel` records). Plans and sections of architecture models are not drawn.
-2. No editing in the views: change the inputs, not the model. Moving, stretching and undo are planned (see SPEC.md, open items).
+2. Editing in the views changes inputs only, one at a time, through the grips a project names (ten in the kitchen niche). There is no free moving of elements, and nothing for models that come from CAD yet. A drag on a touch screen pans.
 3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
 4. The front end loads about 0.7 MB first; three.js and web-ifc (about 4 MB and a 1.7 MB wasm) follow with the first 3D view or model.
 5. Tested in Chrome (headless and desktop). Safari and Firefox not yet.

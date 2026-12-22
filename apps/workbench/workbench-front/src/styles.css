@@ -285,6 +285,14 @@ h1, h2, h3 { text-wrap: balance; }
 .drawing-sheet { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 .drawing-sheet:active { cursor: grabbing; }
 .drawing-sheet svg { display: block; width: 100%; height: 100%; user-select: none; }
+/* editing in the views: a selected element that stands for an input shows how it can be dragged */
+.drawing-sheet svg [data-id].grip { cursor: move; }
+.drawing-sheet svg [data-id].grip-ns { cursor: ns-resize; }
+.drawing-sheet svg [data-id].grip-ew { cursor: ew-resize; }
+.drawing-sheet svg [data-id].previewed rect { stroke: var(--hi); stroke-dasharray: 4 3; }
+.edit-readout { position: absolute; top: var(--space-4); left: var(--space-4); z-index: 2; margin: 0; padding: var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-size: var(--fs-body); font-variant-numeric: tabular-nums; pointer-events: none; }
+.edit-readout.committed { color: var(--muted); }
+.edit-hint { color: var(--muted); font-size: var(--fs-label); }
 /* the drawings' own colours give way to the theme */
 .drawing-sheet svg text { fill: var(--muted); font-family: var(--font); }
 .drawing-sheet svg .title { fill: var(--fg); }
@@ -522,6 +530,8 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 .design-source strong { font-weight: 700; font-stretch: 108%; }
 .design-now .muted { font-size: var(--fs-label); }
 .design-undo { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-4); border-radius: 4px; background: var(--tile); font-size: var(--fs-label); }
+.design-history { display: inline-flex; gap: var(--space-1); }
+.design-history .icon-button:disabled { opacity: .35; cursor: default; }
 .design-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
 .design-list-button { margin-left: auto; }
 .variants-pop { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column;

@@ -147,3 +147,35 @@ class FurnitureModel:
     def write(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.f.write(str(path))
+
+
+class ShapeRecorder:
+    """Stands in for FurnitureModel where only the elements' boxes are wanted: the same `material`, `group`,
+    `box`, `cylinder_into_wall` and `element` calls, no IFC. A build script's element code runs against it in a
+    few milliseconds, so the workbench can ask "what moves if this input changes" (`lab.workbench.handles`)."""
+
+    def __init__(self, *_args, **_kwargs):
+        self.shapes: dict[str, list[dict]] = {}
+        self.elements: list[dict] = []
+
+    def material(self, *_args, **_kwargs):
+        pass
+
+    def group(self, *_args, **_kwargs):
+        pass
+
+    def box(self, origin, size):
+        return {"min": list(origin), "size": list(size)}
+
+    def cylinder_into_wall(self, at, diameter, length):
+        x, y, z = at
+        r = diameter / 2
+        return {"min": [x - r, y - length, z - r], "size": [diameter, length, diameter]}
+
+    def element(self, ifc_class, name, key, items, mat, **_kwargs):
+        self.shapes[key] = list(items)
+        self.elements.append({"key": key, "name": name, "material": mat, "shapes": list(items)})
+        return None
+
+    def write(self, _path) -> None:
+        pass

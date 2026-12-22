@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { usePrefs } from "./prefs";
 import { useModel } from "../modules/model/state";
+import { useDesign } from "../modules/design/state";
 import { useProject } from "../modules/project/state";
 import { Rail } from "../modules/project/Rail";
 import { Header } from "./Header";
@@ -38,6 +39,26 @@ function EscapeClears() {
   return null;
 }
 
+/** ⌘Z and ⇧⌘Z (Ctrl+Z, Ctrl+Y) undo and redo a change of the inputs, unless a field has the focus: there
+ * they undo the typing, as everywhere. */
+function UndoKeys() {
+  const { undoStep, redoStep } = useDesign();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.defaultPrevented) return;
+      const k = e.key.toLowerCase();
+      if (k !== "z" && k !== "y") return;
+      if ((e.target as HTMLElement).closest("input, select, textarea, [contenteditable]")) return;
+      e.preventDefault();
+      if (k === "y" || e.shiftKey) redoStep();
+      else undoStep();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undoStep, redoStep]);
+  return null;
+}
+
 function ElementCount() {
   return <span className="section-count">{useModel().elements.length}</span>;
 }
@@ -53,6 +74,7 @@ export function App() {
   return (
     <div className="app">
       <EscapeClears />
+      <UndoKeys />
       <a className="skip-link" href="#workspace" onClick={(e) => { e.preventDefault(); document.getElementById("workspace")?.focus(); }}>Skip to the workspace</a>
       <Rail />
       {tool ? <main className="main"><Suspense fallback={loading}><ToolPage id={tool} /></Suspense></main> : <main className="main">

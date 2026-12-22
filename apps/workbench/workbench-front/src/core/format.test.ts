@@ -23,7 +23,7 @@ describe("splitTitle", () => {
 });
 
 describe("summaryValue", () => {
-  const NB = " ";
+  const NB = "\u00a0";
   it("formats a checked number with its limit and unit on one line", () => {
     expect(summaryValue({ label: "x", value: "1.41 of 1.5 mm", number: 1.41, unit: "mm", of: 1.5 })).toBe(`1.41${NB}of${NB}1.5${NB}mm`);
   });

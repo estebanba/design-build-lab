@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useBuild } from "../../build/state";
 import { useHover, useModel } from "../../model/state";
+import { dragValue, gripsOf, readout, type Grip } from "../../edit/edit";
+import { EditReadout, useEdit } from "../../edit/state";
+import { useDesign } from "../../design/state";
+import { previewSvg, restoreSvg } from "./editSvg";
 
 type Box = { x: number; y: number; w: number; h: number };
 const parseBox = (s: string | null): Box | null => {
@@ -31,12 +35,25 @@ function fitBox(s: SVGSVGElement, sheet: Box | null): Box | null {
 
 /** A 2D drawing from the build (SVG). Wheel zooms at the pointer, drag pans, double-click fits (to the build,
  * see fitBox; refitting as the tile resizes until you zoom or pan). Text never gets smaller than MIN_TEXT.
- * Shapes carry data-id (GlobalId): click selects (Shift adds), and the selection shows here too. */
+ * Shapes carry data-id (GlobalId): click selects (Shift adds), and the selection shows here too.
+ * Editing: on a sheet that is a view of the model (`axes`), a selected element that stands for an input (a
+ * grip, lab.workbench.handles) is dragged to change it, or stepped with Alt and the arrows. */
 export function DrawingPanel({ params }: { params: { id: string } }) {
   const { result } = useBuild();
   const { selection, select, setHover, hiddenParts, partOf } = useModel();
   const hover = useHover();
   const drawing = result?.drawings.find((d) => d.id === params.id);
+  const edit = useEdit();
+  const source = `drawing:${params.id}`;
+  // what the pointer and key handlers (set up once) need of this render
+  const { values, description } = useDesign();
+  const now = { handles: result?.handles, axes: drawing?.axes ?? "", selection, svg: drawing?.svg ?? "", values, description };
+  const live = useRef(now);
+  live.current = now;
+  /** the inputs an element can be dragged by here (none on a sheet that isn't a view: a cutting plan) */
+  const gripsHere = (id: string) => (live.current.axes ? gripsOf(live.current.handles, id, live.current.axes) : []);
+  // the svg a released drag was previewed on: once the rebuilt one is in, the preview is the drawing
+  const svgAtCommit = useRef<string | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const orig = useRef<Box | null>(null);
   const view = useRef<Box | null>(null);
@@ -89,7 +106,19 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       fit();
     }
     paint();
+    showPreview();
   }, [drawing?.svg]);
+
+  const showPreview = () => {
+    const h = host.current;
+    if (!h) return;
+    const p = edit.store.get();
+    if (p?.committed && svgAtCommit.current === null) svgAtCommit.current = live.current.svg;
+    if (!p) svgAtCommit.current = null;
+    if (!p || !live.current.axes || (p.committed && svgAtCommit.current !== live.current.svg)) return restoreSvg(h);
+    previewSvg(h, p, live.current.axes);
+  };
+  useEffect(() => edit.store.subscribe(showPreview), [edit.store]);
 
   const paint = () => {
     const h = host.current;
@@ -100,9 +129,15 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       n.classList.toggle("sel", sel.has(id));
       n.classList.toggle("hov", hover === id);
       n.classList.toggle("part-hidden", hiddenParts.includes(partOf.get(id) ?? ""));
+      // a selected grip says how it can be dragged: across (the first axis), up and down, or both
+      const g = sel.has(id) ? gripsHere(id) : [];
+      const across = g.some((x) => x.axis === live.current.axes[0]), up = g.some((x) => x.axis === live.current.axes[1]);
+      n.classList.toggle("grip", g.length > 0);
+      n.classList.toggle("grip-ew", across && !up);
+      n.classList.toggle("grip-ns", up && !across);
     });
   };
-  useEffect(paint, [selection, hover, drawing?.svg, hiddenParts, partOf]);
+  useEffect(paint, [selection, hover, drawing?.svg, hiddenParts, partOf, result?.handles]);
 
   /** The shapes a keyboard can step through: shown, and not the room. Reading order: top to bottom, left to right. */
   const shapes = () => {
@@ -135,6 +170,24 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       view.current = { ...v, x: v.x + dx * v.w * 0.2, y: v.y + dy * v.h * 0.2 };
       moved.current = true;
       return apply();
+    }
+    // Alt and an arrow: the focused (or the one selected) element's input, one step that way
+    if (e.altKey && e.key.startsWith("Arrow")) {
+      const id = (kfocus.current >= 0 ? host.current?.querySelector(".kfocus")?.getAttribute("data-id") : null)
+        ?? (live.current.selection.length === 1 ? live.current.selection[0] : null);
+      const along = e.key === "ArrowLeft" || e.key === "ArrowRight" ? live.current.axes[0] : live.current.axes[1];
+      const sign = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1;
+      const g = id ? gripsHere(id).find((x) => x.axis === along) : undefined;
+      if (!g) return;
+      e.preventDefault();
+      const param = live.current.description?.params.find((x) => x.key === g.handle.param);
+      const from = Number(live.current.values[g.handle.param]);
+      const to = dragValue(param, from, sign * (param?.step || 1) * Math.abs(g.coef), g.coef);
+      if (to !== from) {
+        edit.nudge(g.handle, to);
+        setSpoken(readout(g.handle.label, from, to, param?.unit ?? ""));
+      }
+      return;
     }
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     const list = shapes();
@@ -180,11 +233,40 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       moved.current = true;
       apply();
     };
+    // a drag that started on a selected grip edits its input; anywhere else it pans
+    let grab: { grips: Grip[]; at: DOMPoint; x: number; y: number; grip: Grip | null } | null = null;
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      const id = (e.target as Element).closest?.("[data-id]")?.getAttribute("data-id");
+      const grips = id && live.current.selection.includes(id) ? gripsHere(id) : [];
+      const at = toSvg(e);
+      if (grips.length && at) {
+        grab = { grips, at, x: e.clientX, y: e.clientY, grip: null };
+        return;
+      }
       drag = { x: e.clientX, y: e.clientY, moved: false };
     };
+    const onEditMove = (e: PointerEvent) => {
+      const g = grab!;
+      const p = toSvg(e);
+      if (!p) return;
+      const du = p.x - g.at.x, dv = -(p.y - g.at.y); // drawing units are mm; up is -y
+      if (!g.grip) {
+        if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 4) return;
+        // two inputs on one element (a shelf: its height and its depth in a section): the way you pull decides
+        const axes = live.current.axes;
+        const want = Math.abs(du) >= Math.abs(dv) ? axes[0] : axes[1];
+        g.grip = g.grips.find((x) => x.axis === want) ?? g.grips[0];
+        h.setPointerCapture(e.pointerId);
+        edit.begin(g.grip.handle, source);
+        handlers.current.setHover(null);
+      }
+      const mm = g.grip.axis === live.current.axes[0] ? du : dv;
+      const pv = edit.store.get();
+      if (pv) edit.update(dragValue(pv.param, pv.from, mm, g.grip.coef));
+    };
     const onMove = (e: PointerEvent) => {
+      if (grab && e.buttons & 1) return onEditMove(e);
       if (drag && e.buttons & 1) {
         const dx = e.clientX - drag.x;
         const dy = e.clientY - drag.y;
@@ -205,6 +287,13 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       handlers.current.setHover(t ? t.getAttribute("data-id") : null);
     };
     const onUp = (e: PointerEvent) => {
+      if (grab) {
+        const dragged = !!grab.grip;
+        grab = null;
+        if (h.hasPointerCapture(e.pointerId)) h.releasePointerCapture(e.pointerId);
+        if (dragged) return edit.commit();
+        drag = { x: e.clientX, y: e.clientY, moved: false }; // no drag: a click, which selects as always
+      }
       if (!drag) return;
       const moved = drag.moved;
       drag = null;
@@ -216,6 +305,13 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       else if (!additive) handlers.current.select([]);
     };
     const onLeave = () => handlers.current.setHover(null);
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !grab?.grip) return;
+      e.preventDefault(); // cancels the drag only
+      grab = null;
+      edit.cancel();
+    };
+    window.addEventListener("keydown", onEsc, true);
     h.addEventListener("wheel", onWheel, { passive: false });
     h.addEventListener("pointerdown", onDown);
     h.addEventListener("pointermove", onMove);
@@ -227,6 +323,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
     ro.observe(h);
     return () => {
       ro.disconnect();
+      window.removeEventListener("keydown", onEsc, true);
       h.removeEventListener("wheel", onWheel);
       h.removeEventListener("pointerdown", onDown);
       h.removeEventListener("pointermove", onMove);
@@ -244,7 +341,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
         tabIndex={0}
         role="group"
         aria-roledescription="drawing"
-        aria-label={`${drawing?.title ?? "Drawing"}. Arrow keys step through the elements, Enter selects (Shift adds); Shift and arrows pan; plus and minus zoom, 0 fits.`}
+        aria-label={`${drawing?.title ?? "Drawing"}. Arrow keys step through the elements, Enter selects (Shift adds); Shift and arrows pan; plus and minus zoom, 0 fits.${drawing?.axes && result?.handles?.length ? " Alt and arrows change the input of the focused element, where it has one; a selected element can be dragged." : ""}`}
         onKeyDown={onKey}
         onBlur={() => {
           host.current?.querySelector(".kfocus")?.classList.remove("kfocus");
@@ -253,6 +350,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
         }}
       />
       <span className="sr-only" aria-live="polite">{spoken}</span>
+      <EditReadout source={source} />
       <div className="viewer-tools" role="toolbar" aria-label="Drawing">
         <button className="tool text" onClick={fit} title="Fit the drawing (double-click, or 0)">Fit</button>
         <button className="tool text" onClick={() => onKey({ key: "-", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom out" title="Zoom out (−)">−</button>

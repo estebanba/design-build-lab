@@ -11,7 +11,7 @@ A lab for design, openBIM, CAD and 3D, LLMs and MCP, applied to construction and
 | [kitchen-niche](projects/kitchen-niche/README.md) | Design stage | Kitchen niche (DIY): shelves (decided) and bench with the corner (proposal: five corner options, bench on a timber frame with working lids) from one script, with the wall as context: cut lists, cutting plans, shopping lists with German products, checks, IFC. Corner option, base board, plinth and some wall dimensions still open |
 | [fzk-haus-edits](projects/fzk-haus-edits/README.md) | Done | First Bonsai-over-MCP test on the KIT FZK-Haus: compare, edit a value, barrel roof. Made interactively, so not reproducible |
 
-The projects open in **[workbench](apps/workbench/README.md)**, the lab's app: a 3D viewer for every project's IFC, and for a parametric project (the kitchen niche so far) an inputs form that rebuilds the model, drawings, tables and checks on every change, all linked by the elements' GlobalIds, with saved variants compared side by side. Local only: `cd apps/workbench && ./dev.sh`.
+The projects open in **[workbench](apps/workbench/README.md)**, the lab's app: a 3D viewer for every project's IFC, and for a parametric project (the kitchen niche so far) an inputs form (or a drag in the 3D view or a drawing) that rebuilds the model, drawings, tables and checks on every change, all linked by the elements' GlobalIds, with saved variants compared side by side. Local only: `cd apps/workbench && ./dev.sh`.
 
 Each project's README ends with its open items. The lab-wide docs are in [docs/](docs/00_OVERVIEW.md): overview, decisions, setup, conventions, milestone, working preferences.
 

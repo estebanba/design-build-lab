@@ -4,7 +4,8 @@ import { useCompare } from "../compare/state";
 import { useDesign } from "./state";
 import { versionTime } from "../../core/format";
 import { useProject } from "../project/state";
-import { ChevronDownIcon, CloseIcon, ResetIcon } from "../../ui/icons";
+import { ChevronDownIcon, CloseIcon, RedoIcon, ResetIcon, UndoIcon } from "../../ui/icons";
+import { MOD } from "../../core/format";
 import type { CompareItem, Values, Variant } from "../../core/types";
 
 const at = (iso: string) => versionTime(iso);
@@ -17,7 +18,7 @@ const same = (a: Values, b: Values) => JSON.stringify(Object.entries(a).sort()) 
  * to compare. The files live in projects/<id>/variants/ and are versioned with git. */
 export const DesignBar = memo(function DesignBar() {
   const { project } = useProject();
-  const { description, values, variants, variantsError, current, undo, undoLoad, complete, loadValues, resetValues, saveVersion, saveVariant, removeVariant } = useDesign();
+  const { description, values, variants, variantsError, current, undo, undoLoad, history, undoStep, redoStep, complete, loadValues, resetValues, saveVersion, saveVariant, removeVariant } = useDesign();
   const { openCompare } = useCompare();
   const [picked, setPicked] = useState<string[]>([]);
   const [open, setOpen] = useState<string[]>([]);
@@ -125,6 +126,10 @@ export const DesignBar = memo(function DesignBar() {
             <ResetIcon /> Reset
           </button>
         )}
+        <span className="design-history">
+          <button className="icon-button" disabled={!history.undo} onClick={undoStep} aria-label={history.undo ? `Undo ${history.undo}` : "Nothing to undo"} data-tip={history.undo ? `Undo ${history.undo} (${MOD}Z)` : "Nothing to undo"}><UndoIcon /></button>
+          <button className="icon-button" disabled={!history.redo} onClick={redoStep} aria-label={history.redo ? `Redo ${history.redo}` : "Nothing to redo"} data-tip={history.redo ? `Redo ${history.redo} (${MOD}⇧Z)` : "Nothing to redo"}><RedoIcon /></button>
+        </span>
         <button ref={trigger} className="text-button with-icon design-list-button" aria-expanded={list} aria-haspopup="dialog" onClick={() => setList(!list)}>
           Variants <span className="section-count">{variants.length}</span> <ChevronDownIcon size={14} />
         </button>

@@ -1,10 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError } from "../../core/api";
 import type { Description, Values, Variant } from "../../core/types";
 import { useProject } from "../project/state";
 import { read, write } from "../../core/storage";
 
 type From = { id: string; v: number } | null;
+/** one step of the inputs' history: the inputs before it, where they came from, and what changed them */
+type Step = { what: string; values: Values; current: From; load: boolean };
+const MAX_STEPS = 100;
+/** typing into one field, or nudging one input with the keys, within this long is one step */
+const MERGE_MS = 1200;
 
 /** The design: a parametric project's inputs, the decided design (build.py's defaults), the saved variants
  * and which version the inputs came from. */
@@ -15,16 +20,21 @@ export interface DesignState {
   valuesFor: string | null;
   /** reading the inputs failed */
   describeError: string | null;
-  setValue: (key: string, v: number | string) => void;
+  /** one input changed; `what` names the step for Undo ("Underside S2"), the input's key by default */
+  setValue: (key: string, v: number | string, what?: string) => void;
   resetValues: () => void;
   /** the project's saved variants (projects/<id>/variants/), and where the inputs came from */
   variants: Variant[];
   variantsError: string | null;
   current: From;
-  /** what replaced the inputs last (a reset, a loaded variant or Compare column) and the inputs before it;
-   * kept until the next edit, so a load never loses unsaved inputs */
+  /** what replaced the inputs last (a reset, a loaded variant or Compare column) and the inputs before it,
+   * while it is the last step: a load never loses unsaved inputs */
   undo: { what: string; values: Values; current: From } | null;
   undoLoad: () => void;
+  /** every change of the inputs (typed, dragged in a view, loaded, reset), undone and redone in order */
+  history: { undo: string | null; redo: string | null };
+  undoStep: () => void;
+  redoStep: () => void;
   /** the values with every input present: unknown keys dropped, missing ones at their default */
   complete: (v: Values) => Values;
   /** put values into the inputs; `from` names the variant version they came from (null: none) */
@@ -53,7 +63,9 @@ export function DesignProvider({ children }: { children: ReactNode }) {
   const [variants, setVariants] = useState<Variant[]>([]);
   const [variantsError, setVariantsError] = useState<string | null>(null);
   const [current, setCurrent] = useState<From>(null);
-  const [undo, setUndo] = useState<DesignState["undo"]>(null);
+  const [past, setPast] = useState<Step[]>([]);
+  const [future, setFuture] = useState<Step[]>([]);
+  const lastEdit = useRef<{ key: string; at: number } | null>(null);
 
   useEffect(() => {
     setDescription(null);
@@ -62,7 +74,9 @@ export function DesignProvider({ children }: { children: ReactNode }) {
     setVariants([]);
     setVariantsError(null);
     setCurrent(read(`workbench.variant.${project?.id}`, null));
-    setUndo(null);
+    setPast([]);
+    setFuture([]);
+    lastEdit.current = null;
     if (!project?.parametric) return;
     let live = true;
     api.variants(project.id).then(
@@ -99,31 +113,56 @@ export function DesignProvider({ children }: { children: ReactNode }) {
     setCurrent(c);
     if (project) write(`workbench.variant.${project.id}`, c);
   }, [project]);
-  const setValue = useCallback((key: string, v: number | string) => {
-    setValues((s) => ({ ...s, [key]: v }));
-    setUndo(null);
+  // one step of history: the inputs before a change; a new change forgets what was undone
+  const push = useCallback((step: Step) => {
+    setPast((p) => [...p.slice(-(MAX_STEPS - 1)), step]);
+    setFuture([]);
   }, []);
+  const setValue = useCallback((key: string, v: number | string, what?: string) => {
+    if (values[key] === v) return;
+    const now = Date.now();
+    const merge = lastEdit.current?.key === key && now - lastEdit.current.at < MERGE_MS && past.length > 0;
+    lastEdit.current = { key, at: now };
+    if (!merge) push({ what: what ?? description?.params.find((p) => p.key === key)?.label ?? key, values, current, load: false });
+    setValues((s) => ({ ...s, [key]: v }));
+  }, [values, past.length, push, description, current]);
   const complete = useCallback((v: Values): Values => {
     if (!description) return v;
     return Object.fromEntries(description.params.map((p) => [p.key, p.key in v ? v[p.key] : p.default]));
   }, [description]);
-  // replacing the inputs (a load or a reset) keeps the ones before it for an undo
+  // replacing the inputs (a load or a reset) is one step too
   const loadValues = useCallback((v: Values, from: From, what: string) => {
     const next = complete(v);
     const same = description?.params.every((p) => next[p.key] === values[p.key]) ?? false;
-    setUndo(same ? null : { what, values, current });
+    if (!same) push({ what, values, current, load: true });
+    lastEdit.current = null;
     setValues(next);
     markCurrent(from);
-  }, [complete, description, values, current, markCurrent]);
+  }, [complete, description, values, current, markCurrent, push]);
   const resetValues = useCallback(() => {
     if (description) loadValues(Object.fromEntries(description.params.map((p) => [p.key, p.default])), null, "reset");
   }, [description, loadValues]);
-  const undoLoad = useCallback(() => {
-    if (!undo) return;
-    setValues(undo.values);
-    markCurrent(undo.current);
-    setUndo(null);
-  }, [undo, markCurrent]);
+  const undoStep = useCallback(() => {
+    const step = past[past.length - 1];
+    if (!step) return;
+    setPast(past.slice(0, -1));
+    setFuture((f) => [...f, { ...step, values, current }]);
+    lastEdit.current = null;
+    setValues(step.values);
+    markCurrent(step.current);
+  }, [past, values, current, markCurrent]);
+  const redoStep = useCallback(() => {
+    const step = future[future.length - 1];
+    if (!step) return;
+    setFuture(future.slice(0, -1));
+    setPast((p) => [...p, { ...step, values, current }]);
+    lastEdit.current = null;
+    setValues(step.values);
+    markCurrent(step.current);
+  }, [future, values, current, markCurrent]);
+  const top = past[past.length - 1];
+  const undo = top?.load ? top : null;
+  const history = useMemo(() => ({ undo: top?.what ?? null, redo: future[future.length - 1]?.what ?? null }), [top, future]);
 
   const saveVersion = useCallback(async (message: string) => {
     if (!project || !current) return;
@@ -146,10 +185,10 @@ export function DesignProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     description, values, valuesFor, describeError, setValue, resetValues, variants, variantsError, current, undo,
-    undoLoad, complete, loadValues, saveVersion, saveVariant, removeVariant,
+    undoLoad: undoStep, history, undoStep, redoStep, complete, loadValues, saveVersion, saveVariant, removeVariant,
   }), [
     description, values, valuesFor, describeError, setValue, resetValues, variants, variantsError, current, undo,
-    undoLoad, complete, loadValues, saveVersion, saveVariant, removeVariant,
+    undoStep, history, redoStep, complete, loadValues, saveVersion, saveVariant, removeVariant,
   ]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
