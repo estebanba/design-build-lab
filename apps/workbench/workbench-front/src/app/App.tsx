@@ -20,20 +20,21 @@ import { DesignBar } from "../modules/design/DesignBar";
 const ToolPage = lazy(() => import("../modules/integrations/ToolPage").then((m) => ({ default: m.ToolPage })));
 const loading = <p className="panel-note">Loading…</p>;
 
-/** Escape clears the selection, unless a menu, a popup or a field used it. Its own component, so a selection
- * doesn't re-render the frame. */
+/** Escape restores a maximized tile, or else clears the selection, unless a menu, a popup or a field used it.
+ * Its own component, so a selection doesn't re-render the frame. */
 function EscapeClears() {
   const { select } = useModel();
+  const { restoreTiles } = useWorkspace();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return; // a menu or popup already used this Escape
       const t = e.target as HTMLElement;
       if (t.closest("input, select, textarea, [role=menu], dialog") || document.querySelector("dialog[open]")) return;
-      select([]);
+      if (!restoreTiles()) select([]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [select]);
+  }, [select, restoreTiles]);
   return null;
 }
 

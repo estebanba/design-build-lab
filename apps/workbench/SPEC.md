@@ -113,17 +113,17 @@ The back end only answers on 127.0.0.1:4200; the front end proxies `/api`.
 | `DELETE /api/projects/:id/variants/:vid` | Removes the file (git keeps what was committed) |
 | `GET /api/projects/:id/files/:folder/:file` | A saved picture or drawing export (`folder` is `images` or `drawings`; PNG, JPEG, WebP, SVG, PDF) |
 
-Ids, file names and build keys are checked against patterns; values against `{key: number | short string}` (zod). The cache keeps the last 40 builds per project.
+Ids, file names and build keys are checked against patterns; values against `{key: number | short string}` (zod), and a saved variant's values against the project's inputs (`describe`: known keys, numbers in range, choices from the list; 422 with the reasons). The cache keeps the last 40 builds per project.
 
 **Build result** (from `workbench()` in `build.py`, plus the model check added by `lab.workbench`):
 
 ```
 elements  [{guid, key, name, ifc_class, tag, material, product, part, shapes: [{min, size}]}]   mm, project coordinates
 parts     [{id, title}]                 sub-projects, optional
-tables    [{id, title, columns, rows: [{cells, ids, ok, link}], units?}]
+tables    [{id, title, columns, rows: [{cells, ids, ok, link}], units?, link_col?}]   link_col: the column that shows `link`
 checks    same shape as tables; ok per row
 drawings  [{id, title, svg}]            shapes carry data-id = GlobalId
-summary   [{label, value, ok?}]
+summary   [{label, value, number?, unit?, of?, approx?, ok?, help?}]   lab.workbench.stat(); the app formats the number
 notes     [str]                         assumptions to confirm
 model     "kitchen-niche.ifc"          in the build folder
 check     {schema, issues, triangulated, failed, ok, messages}   lab.ifc validate + triangulate
@@ -141,6 +141,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-22 | Review leftovers, last small items: hover styles only for a mouse or trackpad (`@media (hover: hover) and (pointer: fine)`, 24 rules; a tap on a tablet no longer leaves a hover state). The 3D view's and the drawing's tool pills sit bottom right, Fit first in both; the 3D gesture hint keeps clear of the pill (above it in a narrow tile). A maximized tile says "2 more tiles · Esc to restore" in its tab bar, and Escape restores the tiles before it clears the selection. A spacing scale (`--space-1` to `--space-10`: 2, 4, 6, 8, 10, 12, 16, 20, 24, 32 px) replaces 251 raw values; 16 loose insets (14, 18, 22 px) snapped to it, about 30 optical 1 to 5 px values left. Python: `table(..., link_col="Where")` names the link column (the app no longer looks for the header text), and `stat()` gives each summary value its number, unit, limit and whether it's an estimate, so the app formats it ("≈ €1,384", the euro as in Properties; a number keeps its unit on one line in Compare). The back end refuses a variant whose values the project's inputs don't allow (422, reasons named); the five saved corner variants pass. Tests: front 13, back 8 |
 | 2026-12-22 | Review leftovers, batch 6 (lint and tests): ESLint (TypeScript recommended, React's rules of hooks; `npm run lint`, 0 errors; 16 warnings left are effects that run on one value on purpose). Vitest: front end 10 tests (choice labels, version times including an unreadable date, sheet titles, the camera fit in three views; `npm test`), back end 7 tests of the variants API in a temporary projects folder (`WORKBENCH_PROJECTS`): create, duplicate name 409, unchanged version 409, ten saves at once keep all eleven versions, an unreadable file listed apart, ids that would leave the folder refused, delete. The small text helpers moved to `core/format.ts`; the model tree no longer rebuilds on every render (its sub-project list was a new array each time) |
 | 2026-12-22 | Review leftovers, batch 5 (bundle): the app no longer loads as one 4.98 MB script. web-ifc is imported with the first model, the 3D view, Compare and the Tools pages are loaded when first shown, and React, dockview, three and web-ifc are chunks of their own. Loaded up front: about 718 kB (index, React, dockview, the API client; about 190 kB gzipped), against 4,979 kB before; three (558 kB) and web-ifc (3.6 MB and its wasm) follow with the first 3D view or model |
 | 2026-12-22 | Review leftovers, batch 4 (type and motion): four type tokens (`--fs-display` 22, `--fs-title` 15, `--fs-body` 13, `--fs-label` 11.5) replace the thirteen sizes one pixel apart, and the weights 560 and 650 are gone (the title block's values stay at 18 px, the help storyboards keep their own sizes); a markdown heading on the Tools page is no longer bigger than its parent. A strong ease-out (`--ease-out`) for what appears or answers a press, plain ease for colour; reduced motion keeps short fades and drops the scaling. Tooltips: after the first, the next along a row show at once; the help tooltip grows from its trigger. Link buttons and table rows answer a press; the dock's drop target is stronger; the help modal fades at its foot while it can scroll; the 3D view's gesture hint goes after the first orbit |
@@ -180,7 +181,7 @@ Not built yet: see section 7.
 7. **Web-only later?** Not needed to go online: the same Python can run in the back end's container (Coolify, the `coolify-app` pipeline). Running the Python in the browser (Pyodide with IfcOpenShell's WebAssembly build) is possible later if a no-server version is wanted; the front end would not change because it only sees the JSON.
 8. ~~Split the bundle~~: done 2026-12-22 (web-ifc and three on demand). Test Safari and Firefox.
 9. **Left from the UI review (2026-12-20)**, all minor: a summary with many items wraps the header to more rows (a "+3" overflow would keep its height; five items fit); tooltips wait 500 ms even when moving along a row of them; the element list is not virtualised (1,376 elements still select in about 100 ms); a narrow window wraps the toolbar onto two lines. All four are in the 2026-12-21 review (item 10).
-10. **Modules and hierarchy (review of 2026-12-21)**: five full reports, the target structure (shell plus Project, Design, Build, Model and Link, Views, Inspect, Outcome, Compare, Help and Integrations, each owning one slice of state and one screen region, only the shell touching dockview), the six problems fixed first (P1 to P6) and a 13-step migration. Plan and status: [reviews/2026-12-21/README.md](reviews/2026-12-21/README.md). The step table there is the to-do list; this SPEC is updated with each step.
+10. **Modules and hierarchy (review of 2026-12-21)**: five full reports, the target structure (shell plus Project, Design, Build, Model and Link, Views, Inspect, Outcome, Compare, Help and Integrations, each owning one slice of state and one screen region, only the shell touching dockview), the six problems fixed first (P1 to P6) and a 13-step migration. Plan and status: [reviews/2026-12-21/README.md](reviews/2026-12-21/README.md). All steps and the leftovers done 2026-12-22; Safari and Firefox are still untested.
 
 ## 8. Lessons learned
 

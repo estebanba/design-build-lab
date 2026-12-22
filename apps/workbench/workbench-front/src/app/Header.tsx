@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useBuild } from "../modules/build/state";
 import { useProject } from "../modules/project/state";
 import { HelpTip } from "../modules/help/HelpTip";
+import { summaryValue } from "../core/format";
 
 /** The project's name and what it is; on the right the build's summary. A thin red line runs while it builds. */
 export const Header = memo(function Header() {
@@ -22,7 +23,7 @@ export const Header = memo(function Header() {
                 <span className="sum-label">{s.label}{s.help && result.help?.[s.help] && <span className="help-mark" aria-hidden>?</span>}</span>
                 <span className="sum-value">
                   {s.ok !== undefined && <span className={`dot ${s.ok ? "ok" : "bad"}`} aria-hidden />}
-                  {s.value}
+                  {summaryValue(s)}
                 </span>
               </HelpTip>
             </div>

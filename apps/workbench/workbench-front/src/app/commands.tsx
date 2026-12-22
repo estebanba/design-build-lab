@@ -21,6 +21,8 @@ export interface WorkspaceState {
   onChange: (f: () => void) => () => void;
   /** fit the 3D view to what it shows; the 3D view registers how */
   fit3d: () => void;
+  /** a maximized tile goes back to its place; false when none was maximized */
+  restoreTiles: () => boolean;
   registerFit: (f: (() => void) | null) => void;
   /** for the Workspace component only */
   attach: (api: DockviewApi | null) => void;
@@ -102,8 +104,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     fit.current = f;
   }, []);
 
+  const restoreTiles = useCallback(() => {
+    if (!dock?.hasMaximizedGroup()) return false;
+    dock.exitMaximizedGroup();
+    return true;
+  }, [dock]);
+
   const value = useMemo(() => ({
-    ready: !!dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, registerFit, attach: setDock, mode, setMode,
-  }), [dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, registerFit, mode, setMode]);
+    ready: !!dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, restoreTiles, registerFit, attach: setDock, mode, setMode,
+  }), [dock, show, isOpen, reset, snapshot, restore, onChange, fit3d, restoreTiles, registerFit, mode, setMode]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

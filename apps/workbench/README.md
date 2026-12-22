@@ -77,7 +77,7 @@ Rules:
 Add to its `build.py` (see `projects/kitchen-niche/build.py`, section "workbench app"):
 
 1. `WORKBENCH = {"title", "summary", "params": [...]}`: each input has `key`, `label`, `group`, `unit`, `step`, `min`, `max`, `note`, `type` (`number` or `choice`), `choices` and `default` (the decided value).
-2. `workbench(values: dict, out_dir: Path) -> dict`: builds into `out_dir` and returns `elements`, `tables`, `checks`, `drawings`, `summary`, `notes` and `model` (the IFC file name). Helpers: `lab.workbench.row`, `table`, `ortho_svg`. Refuse bad input with `ValueError("message for the user")`.
+2. `workbench(values: dict, out_dir: Path) -> dict`: builds into `out_dir` and returns `elements`, `tables`, `checks`, `drawings`, `summary`, `notes` and `model` (the IFC file name). Helpers: `lab.workbench.row`, `table` (with `link_col` for the column that shows each row's link), `stat` (a summary value as a number, unit and limit; the app formats it), `ortho_svg`. Refuse bad input with `ValueError("message for the user")`.
 3. Optional **sub-projects**: `parts: [{id, title}]` in `WORKBENCH` and in the result, `part` on each input and each element (`FurnitureModel.element(..., part=...)`, which also writes an `IfcGroup`). The app then groups the inputs by sub-project and lets you show or hide each one in 3D and the drawings.
 4. **Bonsai**: nothing to add: every project's model can be opened in Bonsai from the toolbar, and selections move both ways by GlobalId (needs Blender with the MCP add-on server started). See [SPEC.md](SPEC.md) section 2b.
 5. **Help**: give a summary item a `help` id and add the entry to the result's `help` (tooltip sentence, modal sections, this build's numbers, and a 3D diagram's data). See [SPEC.md](SPEC.md) section 2a.

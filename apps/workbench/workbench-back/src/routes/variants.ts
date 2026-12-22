@@ -1,10 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Router, type Request } from "express";
 import { z } from "zod";
 import { PROJECTS } from "../config.js";
-import { LabError } from "../python.js";
+import { LabError, parseLab, runLab } from "../python.js";
 import { PROJECT_ID, wrap, type Handler } from "./common.js";
 
 /** Design variants: named sets of input values, kept as JSON files in the project folder
@@ -21,6 +21,43 @@ const Version = z.object({ v: z.number().int().positive(), at: z.string(), messa
 const VariantFile = z.object({ name: z.string().min(1).max(80), notes: z.string().max(2000).default(""), versions: z.array(Version).min(1) });
 type VariantFile = z.infer<typeof VariantFile>;
 
+
+/** What a project's inputs allow, from its build.py (`describe`). */
+export interface ParamRule { key: string; label: string; type: "number" | "choice"; min?: number | null; max?: number | null; choices?: string[] | null }
+
+/** The values a variant may hold: only the project's inputs, numbers within their range, choices from their
+ * list. A value the build would refuse is refused here, at save, rather than on a later load (review L21). */
+export function checkValues(values: Record<string, number | string>, params: ParamRule[]): string[] {
+  const byKey = new Map(params.map((p) => [p.key, p]));
+  const problems: string[] = [];
+  for (const [k, v] of Object.entries(values)) {
+    const p = byKey.get(k);
+    if (!p) problems.push(`${k} is not an input of this project`);
+    else if (p.type === "choice") {
+      if (!p.choices?.includes(String(v))) problems.push(`${p.label}: ${v} is not one of ${p.choices?.join(", ")}`);
+    } else if (typeof v !== "number") problems.push(`${p.label}: ${v} is not a number`);
+    else if ((p.min != null && v < p.min) || (p.max != null && v > p.max)) problems.push(`${p.label}: ${v} is outside ${p.min ?? "…"} to ${p.max ?? "…"}`);
+  }
+  return problems;
+}
+
+/** The inputs of a project, asked of the Python once per change of its build.py (a save shouldn't cost a
+ * Python start each time). Replaceable in tests. */
+const described = new Map<string, { mtime: number; params: ParamRule[] }>();
+export const lookup = {
+  async params(id: string): Promise<ParamRule[]> {
+    const mtime = statSync(path.join(PROJECTS, id, "build.py")).mtimeMs;
+    const hit = described.get(id);
+    if (hit && hit.mtime === mtime) return hit.params;
+    const params = parseLab<{ params: ParamRule[] }>(await runLab(["describe", id])).params ?? [];
+    described.set(id, { mtime, params });
+    return params;
+  },
+};
+async function validate(req: Request, values: Record<string, number | string>) {
+  const problems = checkValues(values, await lookup.params(String(req.params.id)));
+  if (problems.length) throw new LabError(422, `these values don't fit the project's inputs: ${problems.join("; ")}`);
+}
 
 /** Every write goes through one queue: a save reads the file, appends and writes it back, so two saves at
  * once (two tabs, a double click) would otherwise both read the old file and one version would be lost, and
@@ -93,6 +130,7 @@ variants.post(
     const dir = folder(req);
     const body = Create.safeParse(req.body);
     if (!body.success) throw new LabError(400, "bad variant", body.error.message);
+    await validate(req, body.data.values);
     await mkdir(dir, { recursive: true });
     // the name is the only label people see: two variants may not share one (review B31)
     const norm = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ");
@@ -121,6 +159,7 @@ variants.post(
     if (!existsSync(file)) throw new LabError(404, "no such variant");
     const body = Save.safeParse(req.body);
     if (!body.success) throw new LabError(400, "bad version", body.error.message);
+    await validate(req, body.data.values);
     const data = await readVariant(file);
     const last = data.versions[data.versions.length - 1];
     const same = JSON.stringify(Object.entries(last.values).sort()) === JSON.stringify(Object.entries(body.data.values).sort());

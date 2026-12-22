@@ -21,7 +21,12 @@ const call = async (method: string, url: string, body?: unknown) => {
 
 beforeAll(async () => {
   const express = (await import("express")).default;
-  const { variants } = await import("./variants.js");
+  const { variants, lookup } = await import("./variants.js");
+  // the demo project's inputs, as `describe` would give them (no Python in these tests)
+  lookup.params = async () => [
+    { key: "width", label: "Width", type: "number", min: 300, max: 600 },
+    { key: "corner", label: "Corner", type: "choice", choices: ["open", "door"] },
+  ];
   const { LabError } = await import("../python.js");
   const app = express();
   app.use(express.json());
@@ -75,5 +80,16 @@ describe("variants API", () => {
   it("deletes a variant", async () => {
     expect((await call("DELETE", "/corner-with-a-door")).status).toBe(204);
     expect((await call("DELETE", "/corner-with-a-door")).status).toBe(404);
+  });
+
+  it("refuses values the project's inputs don't allow (422), and names them", async () => {
+    const r = await call("POST", "", { name: "Bad values", values: { width: 900, corner: "drawer", depth: 3 } });
+    expect(r.status).toBe(422);
+    expect(r.body.error).toContain("Width: 900 is outside 300 to 600");
+    expect(r.body.error).toContain("Corner: drawer is not one of open, door");
+    expect(r.body.error).toContain("depth is not an input");
+    const ok = await call("POST", "", { name: "Good values", values: { width: 450, corner: "door" } });
+    expect(ok.status).toBe(201);
+    expect((await call("POST", `/${ok.body.id}/versions`, { values: { width: "wide" } })).status).toBe(422);
   });
 });

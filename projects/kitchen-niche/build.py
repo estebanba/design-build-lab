@@ -808,7 +808,8 @@ def _shop_table(tid: str, title: str, lines, ids_for: dict) -> tuple[dict, float
         rows.append(row([what, f"{units} × {prod.unit}", f"{prod.brand}: {prod.name}", prod.spec,
                          prod.supplier, prod.price, cost, prod.price_status, note], ids_for.get(what, []),
                         link=prod.url or None))
-    return table(tid, title, ["Item", "Buy", "Product", "Ask for", "Where", "EUR/unit", "EUR", "Price", "Note"], rows), total
+    return table(tid, title, ["Item", "Buy", "Product", "Ask for", "Where", "EUR/unit", "EUR", "Price", "Note"], rows,
+                 link_col="Where"), total
 
 
 def _layout_data(layout) -> list[dict]:
@@ -1021,7 +1022,7 @@ def _help(d: Design, *, books, heavy, br_books, br_heavy, alt, lid, mass, torque
 def workbench(values: dict, out_dir: Path) -> dict:
     """Build the design from the app's values; the IFC goes to out_dir. Returns the views as data."""
     from lab.furniture.outputs import cutting_svg, shopping_lines
-    from lab.workbench import ortho_svg, row, table
+    from lab.workbench import ortho_svg, row, stat, table
 
     d = _design_from(values)
     parts, hardware = design(d)
@@ -1137,13 +1138,11 @@ def workbench(values: dict, out_dir: Path) -> dict:
     ]
     ok_all = books.ok and heavy.ok and br_books.ok and br_heavy.ok and lid.ok
     summary = [
-        {"label": "Checks", "value": "all pass" if ok_all else "a check fails", "ok": ok_all, "help": "checks"},
-        {"label": "Shelf front drop", "value": f"{br_heavy.droop_front_mm} of 1.5 mm", "ok": br_heavy.ok,
-         "help": "bracket-droop"},
-        {"label": "Lid bend, person", "value": f"{lid.deflection_mm} of {lid.deflection_limit_mm} mm", "ok": lid.ok,
-         "help": "lid"},
-        {"label": "Cost", "value": f"about {total + btotal:.0f} EUR", "help": "cost"},
-        {"label": "Board sheets", "value": f"{len(layout.sheets) + len(blayout.sheets)}", "help": "board"},
+        stat("Checks", text="all pass" if ok_all else "a check fails", ok=ok_all, help="checks"),
+        stat("Shelf front drop", br_heavy.droop_front_mm, "mm", of=1.5, ok=br_heavy.ok, help="bracket-droop"),
+        stat("Lid bend, person", lid.deflection_mm, "mm", of=lid.deflection_limit_mm, ok=lid.ok, help="lid"),
+        stat("Cost", round(total + btotal), "EUR", approx=True, help="cost"),
+        stat("Board sheets", len(layout.sheets) + len(blayout.sheets), help="board"),
     ]
     lines_s = shopping_lines({"board": layout}, hardware, cat.ZUSCHNITT_CUT)
     lines_b = shopping_lines({"board": blayout}, bhardware, cat.ZUSCHNITT_CUT)

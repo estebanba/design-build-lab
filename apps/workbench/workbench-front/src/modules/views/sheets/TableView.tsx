@@ -55,7 +55,7 @@ export function TableView({ table, caption }: { table: Table; caption?: boolean 
   const { selection, select } = useModel();
   const sel = new Set(selection);
   const numeric = useMemo(() => table.columns.map((_, i) => table.rows.some((r) => typeof r.cells[i] === "number")), [table]);
-  const linkCol = table.columns.findIndex((c) => c === "Where");
+  const linkCol = table.link_col ?? -1;
   return (
     <div className="table-frame">
       <table className="data">

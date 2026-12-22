@@ -12,6 +12,7 @@ import { CloseIcon } from "../../ui/icons";
 import { loadIfc, type LoadedModel } from "../model/ifc"; // this panel is itself loaded on demand (App)
 import { fitCamera, visibleBox, type ViewName } from "../views/viewer3d/fit";
 import type { BuildResult, CompareItem, Param } from "../../core/types";
+import { summaryValue } from "../../core/format";
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
 const dark = () =>
@@ -340,7 +341,7 @@ export function ComparePanel() {
                     return (
                       <td key={c.key} className={`${s?.ok === false ? "fails" : ""}${diff ? " diff" : ""}`}>
                         {s?.ok !== undefined && <span className={`dot ${s.ok ? "ok" : "bad"}`} aria-hidden />}
-                        {s ? s.value : r || (b && "error" in b) ? "–" : "Building…"}
+                        {s ? summaryValue(s) : r || (b && "error" in b) ? "–" : "Building…"}
                       </td>
                     );
                   })}

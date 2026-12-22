@@ -98,6 +98,8 @@ export interface Table {
   columns: string[];
   rows: Row[];
   units?: string[];
+  /** the column whose cell shows each row's `link` */
+  link_col?: number;
 }
 
 export interface Drawing {
@@ -127,7 +129,14 @@ export interface HelpEntry {
 
 export interface SummaryItem {
   label: string;
+  /** plain text, always there; the app formats `number` (with `unit`, `of`, `approx`) when it is given */
   value: string;
+  number?: number;
+  unit?: string;
+  /** the limit the number is checked against */
+  of?: number;
+  /** an estimate */
+  approx?: boolean;
   ok?: boolean;
   help?: string;
 }

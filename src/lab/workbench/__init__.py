@@ -25,5 +25,27 @@ def row(cells: list, ids: list[str] | None = None, ok: bool | None = None, link:
     return {"cells": list(cells), "ids": list(ids or []), "ok": ok, "link": link}
 
 
-def table(id: str, title: str, columns: list[str], rows: list[dict]) -> dict:
-    return {"id": id, "title": title, "columns": list(columns), "rows": rows}
+def table(id: str, title: str, columns: list[str], rows: list[dict], link_col: str | None = None) -> dict:
+    """A table; `link_col` names the column whose cell shows each row's `link` (a supplier, say)."""
+    t = {"id": id, "title": title, "columns": list(columns), "rows": rows}
+    if link_col is not None:
+        t["link_col"] = list(columns).index(link_col)
+    return t
+
+
+def stat(label: str, number: float | None = None, unit: str = "", *, of: float | None = None,
+         approx: bool = False, text: str | None = None, ok: bool | None = None, help: str | None = None) -> dict:
+    """One summary value. Give the `number` (with `unit`, the limit it is checked against as `of`, and
+    `approx` for an estimate) and the app formats it; `text` is for a value that isn't a number ("all pass").
+    `value` is always filled as plain text too, for anything that only reads text."""
+    if text is None:
+        n = f"{number:.0f}" if approx else f"{number:g}"
+        text = ("about " if approx else "") + n + (f" of {of:g}" if of is not None else "") + (f" {unit}" if unit else "")
+    item: dict = {"label": label, "value": text}
+    if number is not None:
+        item.update(number=number, unit=unit or None, of=of, approx=approx or None)
+    if ok is not None:
+        item["ok"] = ok
+    if help:
+        item["help"] = help
+    return {k: v for k, v in item.items() if v is not None}

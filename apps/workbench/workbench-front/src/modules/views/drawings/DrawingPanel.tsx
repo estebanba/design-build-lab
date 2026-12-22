@@ -254,9 +254,9 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       />
       <span className="sr-only" aria-live="polite">{spoken}</span>
       <div className="viewer-tools" role="toolbar" aria-label="Drawing">
+        <button className="tool text" onClick={fit} title="Fit the drawing (double-click, or 0)">Fit</button>
         <button className="tool text" onClick={() => onKey({ key: "-", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom out" title="Zoom out (−)">−</button>
         <button className="tool text" onClick={() => onKey({ key: "+", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom in" title="Zoom in (+)">+</button>
-        <button className="tool text" onClick={fit} title="Fit the drawing (double-click, or 0)">Fit</button>
       </div>
       {!drawing && <p className="viewer-note">{result ? "This build has no such drawing" : "Building…"}</p>}
     </div>
