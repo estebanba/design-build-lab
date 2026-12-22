@@ -114,7 +114,7 @@ Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 
 | 9 | One Drawings view and one Sheets view with pickers; 17 tabs become 4 | done 2026-12-22 |
 | 10 | Outcome view and title block; each fact shown once | done 2026-12-22 (title block, ground, status de-duplicated; the Checks view stays the outcome detail) |
 | 11 | Compare as a mode | done 2026-12-22 |
-| 12 | Toolbar down to Views, Layout, Model ▾; rail for projects; Blender poll only while shown | |
+| 12 | Toolbar down to Views, Layout, Model ▾; rail for projects; Blender poll only while shown | done 2026-12-22 (workspace 38 % → 52 % of the width) |
 | 13 | Back end: split `routes.ts` by concern, no API change | |
 
 ## Findings by module

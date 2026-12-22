@@ -73,7 +73,7 @@ export function App() {
           {comparing && <div className="centre compare-stage"><ComparePanel /></div>}
           {project && !comparing && (
             <SidePanel side="right" title="Inspect" open={sides.right} onToggle={() => toggleSide("right")} icon={<PropertiesIcon />} defaultWidth={320}>
-              <Section id="elements" title="Model" extra={<ElementCount />}>
+              <Section id="elements" title="Model tree" extra={<ElementCount />}>
                 <ModelTree />
               </Section>
               <Section id="properties" title="Properties">

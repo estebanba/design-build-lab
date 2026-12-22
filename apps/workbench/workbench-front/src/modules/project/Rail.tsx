@@ -18,10 +18,11 @@ const initials = (title: string) => title.split(/\s+/).filter(Boolean).slice(0, 
 export const Rail = memo(function Rail() {
   const { projects, projectsError, project, openProject, tool, openTool } = useProject();
   const { theme, setTheme } = usePrefs();
-  const blender = useBlender();
-  const saved = () => localStorage.getItem("workbench.rail") === "collapsed";
+  // collapsed unless opened: inside a project the rail is a chooser, not a permanent column
+  const saved = () => localStorage.getItem("workbench.rail") !== "open";
   const narrow = useMedia(NARROW);
   const [collapsed, setCollapsed] = useState(() => narrow || saved());
+  const blender = useBlender(!collapsed);
   // a narrow window collapses the rail; widening it brings back the saved choice
   useEffect(() => setCollapsed(narrow || saved()), [narrow]);
   const toggle = () => {

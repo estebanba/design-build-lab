@@ -438,8 +438,6 @@ table.kv tbody tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%,
 @media (max-width: 760px) { .help-body { grid-template-columns: 1fr; } }
 
 /* Bonsai group in the toolbar */
-.bonsai-group { gap: 4px; }
-.bonsai-group .dot { margin: 0 2px 0 4px; }
 .bonsai-msg { margin-left: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 
 /* Tools pages */
@@ -562,3 +560,14 @@ table.compare-table td.diff { font-weight: 650; }
 .mode-switch button.on { background: var(--fg); color: var(--bg); }
 .mode-switch button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 @media (hover: hover) { .mode-switch button:not(.on):hover { color: var(--fg); background: var(--tile); } }
+
+/* menus opened from the toolbar (Views, Model): items are buttons or links; a disabled item says why */
+.menu-wrap { position: relative; }
+.menu > a[role=menuitem] { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 4px; font-size: 13px; color: inherit; text-decoration: none; }
+.menu > a[role=menuitem]:hover, .menu > a[role=menuitem]:focus { background: var(--tile); outline: none; }
+.menu > a[role=menuitem]:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.menu button[aria-disabled=true] { cursor: default; color: var(--muted); flex-wrap: wrap; }
+.menu button[aria-disabled=true]:hover { background: none; }
+.menu .menu-reason { flex-basis: 100%; padding-left: 24px; font-size: 11.5px; white-space: normal; }
+.menu button .muted { font-size: 11.5px; }
+.menu-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 6px 8px 2px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
