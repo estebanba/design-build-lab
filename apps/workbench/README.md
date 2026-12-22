@@ -89,7 +89,7 @@ The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.
 
 ## Known limits
 
-1. One parametric project so far. Drawings are cut from any model (plans per storey, two sections, an elevation), but without hatching, hidden lines, door swings or room names, and only the kitchen niche has dimensions. The 3D view (web-ifc) draws parts made with boolean holes without the holes.
+1. One parametric project so far. Drawings are cut from any model (plans per storey with room names and areas, two sections, an elevation), but without hatching, dashed hidden lines or door swings, and only the kitchen niche has dimensions.
 2. Editing in the views changes inputs only, one at a time, through the grips a project names (ten in the kitchen niche). There is no free moving of elements, and nothing for models that come from CAD yet. A drag on a touch screen pans.
 3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
 4. The front end loads about 0.7 MB first; three.js and web-ifc (about 4 MB and a 1.7 MB wasm) follow with the first 3D view or model.

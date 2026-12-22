@@ -70,7 +70,7 @@ Modelled from the 13 Nov design in 19 mm board, on the 450 line (fronts, seat) a
 
 ### Modelled as it will be built (2026-12-22)
 
-The model was boxes; now each part has the shape it will be made in, and the fittings from the shopping lists have bodies (`panel_items`, `fittings`, `bracket_profile` and `board_profile` in `build.py`; `FurnitureModel.profile`, `cylinder` and `subtract` in `lab.furniture`). Joints and screws stay in the tables. The cut sizes don't change: these are worked edges and bores on the same panels.
+The model was boxes; now each part has the shape it will be made in, and the fittings from the shopping lists have bodies (`panel_items`, `fittings`, `bracket_profile` and `board_profile` in `build.py`; `FurnitureModel.profile`, `cylinder` and `subtract` in `lab.furniture`; holes are openings that void their part). Joints and screws stay in the tables. The cut sizes don't change: these are worked edges and bores on the same panels.
 
 - **Brackets:** the 30 × 10 bar bent on the flat with a 10 mm inner radius, the two 4.5 mm screw holes in the arm and the 10.5 mm anchor hole in the upstand (the anchor passes through it).
 - **Shelves:** a 10 × 10 chamfer under the back edge (see below).
@@ -229,7 +229,7 @@ The CADCraft plan (`projects/sample-apartment/drawings/sample_apartment.dwg`) sh
 3. The joints of the bench and corner (screws, dowels, Lamello) and the drawer construction (19 mm board throughout; 12 mm plywood would be lighter) are not designed; the parts have their shapes and the fittings their places (2026-12-22), with typical sizes. The lid check takes the board's bending strength (25 N/mm²) and its across-grain share (a third) as typical values, not the maker's.
 4. The wall is as drawn: the window wall is a plain block (its 1200 × 350 recess, sill and radiator are not modelled), and the return, ceiling and wall thicknesses are not measured.
 5. The workbench's inputs check their own limits and order (S2 below S3 below S4, anchor inside the upstand), but a combination can still be odd, for example an arm shorter than the shelf depth: the checks then show it, the drawings don't warn.
-6. Screws, bumpers and wall fixings of the base aren't modelled; they are in the shopping lists. The workbench's 3D view (web-ifc) draws the drilled parts without their holes; Bonsai and the drawings show them.
+6. Screws, bumpers and wall fixings of the base aren't modelled; they are in the shopping lists. Holes, bores and pockets are openings (`IfcOpeningElement`), so `lab.ifc check` counts them too (136 products with the open corner: 82 parts and 54 openings).
 7. The cutting plan is a simple strip packing; with one sheet and three identical shelves that's optimal, with the base it may not be.
 
 ## Open items

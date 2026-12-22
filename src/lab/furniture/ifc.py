@@ -1,5 +1,6 @@
 """Write furniture as IFC4: boards as boxes, shaped parts as extruded profiles (a bent bracket, a lid with a
-rounded edge and a finger grip), fittings as cylinders and profiles, drilled holes as boolean differences.
+rounded edge and a finger grip), fittings as cylinders and profiles, drilled holes and pockets as openings
+(IfcOpeningElement voiding the part, as a door voids a wall: every viewer cuts them).
 
 Positions come in millimetres in the project's coordinates (x along the wall, y out of the wall,
 z up) and are written in metres. That project frame is left-handed (seen from the room: x right,
@@ -18,6 +19,7 @@ import ifcopenshell
 import ifcopenshell.api as api
 import ifcopenshell.api.aggregate  # noqa: F401  (submodules must be imported explicitly)
 import ifcopenshell.api.context  # noqa: F401
+import ifcopenshell.api.feature  # noqa: F401
 import ifcopenshell.api.geometry  # noqa: F401
 import ifcopenshell.api.group  # noqa: F401
 import ifcopenshell.api.material  # noqa: F401
@@ -60,6 +62,7 @@ class FurnitureModel:
         self.elements: list[dict] = []
         self.groups: dict[str, object] = {}
         self._shapes: dict[int, dict] = {}
+        self._voids: dict[int, list] = {}           # item id -> the solids to take out of it (openings)
 
     def gid(self, key: str) -> str:
         return stable_guid(self.ns, key)
@@ -144,14 +147,10 @@ class FurnitureModel:
         return item
 
     def subtract(self, item, tools):
-        """`item` with the `tools` taken out (drilled holes, a hinge cup's bore): one boolean result. An element
-        made of boolean results is written as a CSG body."""
-        res = item
-        for t in tools:
-            res = self.f.createIfcBooleanResult("DIFFERENCE", res, t)
-        if res is not item:
-            self._shapes[res.id()] = self._shapes[item.id()]
-        return res
+        """`item` with the `tools` taken out (drilled holes, a hinge cup's bore, a finger pocket): each tool
+        becomes an IfcOpeningElement that voids the element the item goes into."""
+        self._voids.setdefault(item.id(), []).extend(tools)
+        return item
 
     # ---------------------------------------------------------------- elements
     def element(self, ifc_class, name, key, items, mat, predefined=None, tag=None, product: Product | None = None,
@@ -162,10 +161,7 @@ class FurnitureModel:
             el.Tag = tag
         api.spatial.assign_container(self.f, products=[el], relating_structure=self.storey)
         api.geometry.edit_object_placement(self.f, product=el, matrix=np.eye(4))
-        csg = [i.is_a("IfcBooleanResult") for i in items]
-        if any(csg) and not all(csg):
-            raise ValueError(f"{key}: a body is either all boolean results or none (write holes on every item)")
-        rep = self.f.createIfcShapeRepresentation(self.body, "Body", "CSG" if all(csg) else "SweptSolid", items)
+        rep = self.f.createIfcShapeRepresentation(self.body, "Body", "SweptSolid", items)
         api.geometry.assign_representation(self.f, product=el, representation=rep)
         api.style.assign_representation_styles(self.f, shape_representation=rep, styles=[self.mats[mat][1]])
         api.material.assign_material(self.f, products=[el], type="IfcMaterial", material=self.mats[mat][0])
@@ -173,6 +169,16 @@ class FurnitureModel:
             self.product_psets(el, product)
         if part:
             api.group.assign_group(self.f, products=[el], group=self.groups[part])
+        n = 0
+        for i in items:
+            for t in self._voids.pop(i.id(), []):
+                n += 1
+                op = api.root.create_entity(self.f, ifc_class="IfcOpeningElement", name=f"{name}, hole {n}")
+                op.GlobalId = self.gid(f"{key}/hole/{n}")
+                api.geometry.edit_object_placement(self.f, product=op, matrix=np.eye(4))
+                orep = self.f.createIfcShapeRepresentation(self.body, "Body", "SweptSolid", [t])
+                api.geometry.assign_representation(self.f, product=op, representation=orep)
+                api.feature.add_feature(self.f, feature=op, element=el)
         self.elements.append({"guid": el.GlobalId, "key": key, "name": name, "ifc_class": ifc_class,
                               "tag": tag, "material": mat, "product": product, "part": part,
                               "shapes": [self._shapes[i.id()] for i in items if i.id() in self._shapes]})

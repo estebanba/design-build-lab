@@ -48,11 +48,15 @@ def test_shapes_land_where_recorded(written):
         assert np.allclose(v.max(axis=0), hi, atol=0.6), el.Name
 
 
-def test_a_hole_is_a_csg_body(written):
+def test_a_hole_is_an_opening_and_is_cut(written):
+    """A hole is an IfcOpeningElement voiding the part (as a door voids a wall), and the triangulation has it."""
     _, f = written
     holed = next(e for e in f.by_type("IfcDiscreteAccessory") if e.Name == "holed")
-    rep = holed.Representation.Representations[0]
-    assert rep.RepresentationType == "CSG" and rep.Items[0].is_a("IfcBooleanResult")
+    plain = next(e for e in f.by_type("IfcDiscreteAccessory") if e.Name == "yz")
+    assert [r.RelatedOpeningElement.is_a() for r in holed.HasOpenings] == ["IfcOpeningElement"]
+    s = ifcopenshell.geom.settings()
+    tri = lambda e: len(ifcopenshell.geom.create_shape(s, e).geometry.faces) // 3  # noqa: E731
+    assert tri(holed) > tri(plain) + 20
 
 
 def test_clash_sees_shapes_and_holes():

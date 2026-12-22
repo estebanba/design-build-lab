@@ -39,7 +39,7 @@ export function useWorkspace(): WorkspaceState {
   return s;
 }
 
-const LAYOUT_VERSION = 5; // 2: side panels; 3: sub-projects and images; 4: one Drawings and one Sheets view, the stage and a strip; 5: Compare is a mode, not a tab
+const LAYOUT_VERSION = 6; // 2: side panels; 3: sub-projects and images; 4: one Drawings and one Sheets view, the stage and a strip; 5: Compare is a mode, not a tab; 6: model projects have drawings
 export const layoutKey = (id: string) => `workbench.layout.${id}.v${LAYOUT_VERSION}`;
 
 const add = (api: DockviewApi, v: ViewDef, position?: Parameters<DockviewApi["addPanel"]>[0]["position"], size?: { initialWidth?: number; initialHeight?: number }) =>
