@@ -1,6 +1,6 @@
 # Session milestone
 
-Stand: 2026-12-22. Read this first when a session starts with "continue" or similar; update it at the end of each session. Nothing here is decided unless it's also in [01_DECISIONS.md](01_DECISIONS.md).
+Stand: 2026-12-23. Read this first when a session starts with "continue" or similar; update it at the end of each session. Nothing here is decided unless it's also in [01_DECISIONS.md](01_DECISIONS.md).
 
 ## 1. Where we are
 
