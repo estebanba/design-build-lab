@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useWorkspace } from "../../../app/commands";
@@ -26,9 +26,13 @@ export function ViewerPanel() {
   const fitted = useRef<string | null>(null); // the project the camera was last fitted for
   const moved = useRef(false); // the user moved the camera: stop fitting on resize
   const fitNow = useRef<() => void>(() => {});
+  const [lost, setLost] = useState(false);
   const marks = useRef({
-    selMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
     hovMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+    /** a selected mesh keeps its own colour mixed 45 % towards the accent (one material per base colour) */
+    selMix: new Map<string, THREE.MeshLambertMaterial>(),
+    /** and its edges in the accent: small parts are found, large ones don't flood the view (review A11) */
+    selEdge: new THREE.LineBasicMaterial({ transparent: true, opacity: 1 }),
   });
   const sel = useRef<Set<string>>(new Set());
   const hov = useRef<string | null>(null);
@@ -52,6 +56,17 @@ export function ViewerPanel() {
     controls.enableDamping = false;
     // keyboard: with the canvas focused, arrows pan (Shift + arrows orbit, three's defaults)
     renderer.domElement.tabIndex = 0;
+    // the browser may take the WebGL context back (too many views, a GPU reset): say so, and redraw on restore
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      setLost(true);
+    };
+    const onRestored = () => {
+      setLost(false);
+      render();
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onRestored);
     renderer.domElement.setAttribute("role", "img");
     renderer.domElement.setAttribute("aria-label", "3D view of the model. Arrow keys pan, Shift and arrows orbit; Fit, Front, Side and Top are above.");
     controls.listenToKeyEvents(renderer.domElement);
@@ -122,10 +137,14 @@ export function ViewerPanel() {
       c.removeEventListener("pointermove", onMove);
       c.removeEventListener("pointerleave", onLeave);
       controls.dispose();
+      // our own release of the context is not a loss to report
+      c.removeEventListener("webglcontextlost", onLost);
+      c.removeEventListener("webglcontextrestored", onRestored);
       renderer.dispose();
       renderer.forceContextLoss(); // free the WebGL context now: each project switch makes a new one
-      marks.current.selMat.dispose();
       marks.current.hovMat.dispose();
+      marks.current.selEdge.dispose();
+      marks.current.selMix.forEach((x) => x.dispose());
       el.removeChild(c);
       three.current = null;
     };
@@ -153,14 +172,29 @@ export function ViewerPanel() {
     const t = three.current;
     if (!m || !t) return;
     const hi = new THREE.Color(cssVar("--hi")); // read each time: the theme may have changed
-    const { selMat, hovMat } = marks.current;
+    const { hovMat, selMix, selEdge } = marks.current;
     m.edgeMat.color.set(cssVar("--fg"));
     m.edgeMat.opacity = document.documentElement.matches("[data-theme=dark]") || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches) ? 0.45 : 0.3;
-    selMat.color.copy(hi);
     hovMat.color.copy(hi).lerp(new THREE.Color(0xffffff), 0.55);
+    selEdge.color.copy(hi);
+    const mixed = (base: THREE.MeshLambertMaterial) => {
+      const key = `${base.uuid}/${hi.getHexString()}`;
+      let x = selMix.get(key);
+      if (!x) {
+        x = base.clone();
+        x.color = base.color.clone().lerp(hi, 0.45);
+        x.opacity = Math.max(base.opacity, 0.85);
+        selMix.set(key, x);
+      }
+      return x;
+    };
     m.meshes.forEach((list, guid) => {
-      const mat = sel.current.has(guid) ? selMat : hov.current === guid ? hovMat : null;
-      for (const mesh of list) mesh.material = mat ?? mesh.userData.base;
+      const selected = sel.current.has(guid);
+      for (const mesh of list) {
+        mesh.material = selected ? mixed(mesh.userData.base) : hov.current === guid ? hovMat : mesh.userData.base;
+        const edges = mesh.children[0] as THREE.LineSegments | undefined;
+        if (edges) edges.material = selected ? selEdge : m.edgeMat;
+      }
     });
     t.render();
   };
@@ -212,7 +246,13 @@ export function ViewerPanel() {
     return () => {
       // the model belongs to the model state: take it out of this scene and give back its own materials
       t.scene.remove(loaded.group);
-      loaded.meshes.forEach((list) => list.forEach((mesh) => (mesh.material = mesh.userData.base)));
+      loaded.meshes.forEach((list) => list.forEach((mesh) => {
+        mesh.material = mesh.userData.base;
+        const edges = mesh.children[0] as THREE.LineSegments | undefined;
+        if (edges) edges.material = loaded.edgeMat;
+      }));
+      marks.current.selMix.forEach((x) => x.dispose());
+      marks.current.selMix.clear();
       if (model.current === loaded) model.current = null;
       t.render();
     };
@@ -227,6 +267,7 @@ export function ViewerPanel() {
         <button className="tool text" onClick={() => setView("side")}>Side</button>
         <button className="tool text" onClick={() => setView("top")}>Top</button>
       </div>
+      {lost && <p className="viewer-note error" role="status">The 3D view lost its graphics context (too many 3D views open?). It comes back by itself, or close a Compare column.</p>}
       {!loaded && (
         <p className={`viewer-note${load.state === "error" ? " error" : ""}`} role="status">
           {load.state === "loading" ? "Loading the model…" : load.state === "error" ? load.error : project?.parametric ? "Building…" : "This project has no model yet"}

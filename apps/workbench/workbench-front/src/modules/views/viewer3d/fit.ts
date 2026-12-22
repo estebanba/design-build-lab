@@ -21,18 +21,32 @@ export function visibleBox(group: THREE.Object3D): THREE.Box3 {
   return box;
 }
 
-/** Puts the camera so the box's bounding sphere fits the narrower of the two view angles (tall tiles are narrow). */
+/** Puts the camera so the box fills the view: each of the box's eight corners is projected into the camera's
+ * frame and the distance is the smallest that keeps them all within 92 % of the view's half-angles (the
+ * narrower one decides in a tall tile). A bounding sphere, as before, left a wide flat object small (review A12). */
 export function fitCamera(camera: THREE.PerspectiveCamera, controls: OrbitControls, box: THREE.Box3, view: ViewName) {
   if (box.isEmpty()) return;
   const center = box.getCenter(new THREE.Vector3());
-  const size = box.getSize(new THREE.Vector3()).length() || 1;
-  const dir = VIEW_DIR[view].clone().normalize();
+  const dir = VIEW_DIR[view].clone().normalize(); // from the centre towards the camera
+  const forward = dir.clone().negate();
+  const up = Math.abs(forward.y) > 0.99 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+  const camUp = new THREE.Vector3().crossVectors(right, forward).normalize();
   const vHalf = (camera.fov * Math.PI) / 360;
-  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-  const dist = (size / 2) / Math.sin(Math.min(vHalf, hHalf)) * 1.02;
+  const tanV = Math.tan(vHalf) * 0.92;
+  const tanH = Math.tan(vHalf) * camera.aspect * 0.92;
+  let dist = 0;
+  const d = new THREE.Vector3();
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    d.set(x, y, z).sub(center);
+    const depth = d.dot(forward); // further from the camera than the centre: positive
+    dist = Math.max(dist, Math.abs(d.dot(right)) / tanH - depth, Math.abs(d.dot(camUp)) / tanV - depth, -depth + 0.01);
+  }
+  const size = box.getSize(new THREE.Vector3()).length() || 1;
+  dist = Math.max(dist, size * 0.05);
   camera.position.copy(center).addScaledVector(dir, dist);
-  camera.near = dist / 200;
-  camera.far = dist * 50;
+  camera.near = Math.max(dist / 200, 0.001);
+  camera.far = dist + size * 50;
   camera.updateProjectionMatrix();
   controls.target.copy(center);
   controls.update();

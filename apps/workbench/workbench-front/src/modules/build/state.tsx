@@ -11,6 +11,8 @@ export interface BuildState {
   /** the last build's error, or why the inputs couldn't be read */
   buildError: string | null;
   rebuild: () => void;
+  /** how many times Rebuild was pressed: a view that caches builds starts again when it changes */
+  rebuilds: number;
   /** one build of these values outside the debounce (Compare's columns): the same route, cache and error text */
   buildOnce: (values: Values, signal?: AbortSignal) => Promise<BuildResult>;
 }
@@ -72,6 +74,6 @@ export function BuildProvider({ children }: { children: ReactNode }) {
     return api.build(project.id, v, signal);
   }, [project]);
   const buildError = describeError ?? error;
-  const value = useMemo(() => ({ result, building, buildError, rebuild, buildOnce }), [result, building, buildError, rebuild, buildOnce]);
+  const value = useMemo(() => ({ result, building, buildError, rebuild, rebuilds: tick, buildOnce }), [result, building, buildError, rebuild, tick, buildOnce]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

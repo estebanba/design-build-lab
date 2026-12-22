@@ -39,7 +39,8 @@ const num = (v: unknown): string => {
 
 /** Loads an IFC from the back end into three.js objects: one mesh per placed geometry, with its
  * element's GlobalId in userData, plus thin edges for a drawn look. */
-export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedModel> {
+export async function loadIfc(url: string, signal: AbortSignal, opts: { keepOpen?: boolean } = {}): Promise<LoadedModel> {
+  const keepOpen = opts.keepOpen ?? true; // false: meshes only, the model is closed in web-ifc right away
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`model not found (${res.status})`);
   const data = new Uint8Array(await res.arrayBuffer());
@@ -87,7 +88,8 @@ export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedM
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      // copied: web-ifc's array is a view into its memory, which closing the model (or the memory growing) reuses
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
       g.delete();
       const c = pg.color;
       const key = `${c.x.toFixed(3)},${c.y.toFixed(3)},${c.z.toFixed(3)},${c.w.toFixed(2)}`;
@@ -117,6 +119,10 @@ export async function loadIfc(url: string, signal: AbortSignal): Promise<LoadedM
   });
 
   let closed = false;
+  if (!keepOpen) {
+    ifc.CloseModel(modelID);
+    closed = true;
+  }
   const info = async (guid: string): Promise<ElementInfo | null> => {
     const id = idOf.get(guid);
     if (id == null || closed) return null; // a closed model's id may already belong to another model

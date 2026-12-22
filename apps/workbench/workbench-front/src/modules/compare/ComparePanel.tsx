@@ -24,7 +24,8 @@ interface Cam { camera: THREE.PerspectiveCamera; controls: OrbitControls; render
 class CameraSync {
   views = new Set<Cam>();
   private busy = false;
-  private fitted = false;
+  /** the user orbited, panned or zoomed: models arriving later keep the camera where it is */
+  touched = false;
   add(v: Cam) {
     this.views.add(v);
     return () => this.views.delete(v);
@@ -59,18 +60,18 @@ class CameraSync {
     this.busy = false;
     first.render();
     this.moved(first);
-    this.fitted = true;
   }
-  /** a model arrived: fit all once at the start, later keep the camera where it is */
+  /** a model arrived: fit all of them again (the union grows) until the user takes the camera; then the new
+   * view joins the others' camera (it fitted only to whatever loaded first: review E 2.12) */
   loaded(v: Cam) {
-    if (!this.fitted) this.fit();
+    if (!this.touched) this.fit();
     else {
       const other = [...this.views].find((x) => x !== v);
       if (other) this.moved(other);
     }
   }
   reset() {
-    this.fitted = false;
+    this.touched = false;
   }
 }
 
@@ -79,7 +80,7 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
   const host = useRef<HTMLDivElement>(null);
   const cam = useRef<(Cam & { scene: THREE.Scene }) | null>(null);
   const model = useRef<LoadedModel | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "error" | "lost">("loading");
 
   useEffect(() => {
     const el = host.current!;
@@ -115,6 +116,18 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
       render();
       sync.moved(c);
     });
+    controls.addEventListener("start", () => (sync.touched = true));
+    // the browser may take a WebGL context back (many views): say so, redraw when it is restored
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      setState("lost");
+    };
+    const onRestored = () => {
+      setState(model.current ? "ready" : "loading");
+      render();
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onRestored);
     const ro = new ResizeObserver(() => {
       const { width, height } = el.getBoundingClientRect();
       if (width < 2 || height < 2) return;
@@ -128,6 +141,8 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
       ro.disconnect();
       off();
       controls.dispose();
+      renderer.domElement.removeEventListener("webglcontextlost", onLost); // our own release is not a loss
+      renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       renderer.dispose();
       renderer.forceContextLoss();
       model.current?.dispose();
@@ -153,7 +168,7 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
     if (!c || !url) return;
     const ctl = new AbortController();
     setState("loading");
-    loadIfc(url, ctl.signal).then(
+    loadIfc(url, ctl.signal, { keepOpen: false }).then(
       (m) => {
         if (ctl.signal.aborted) return m.dispose();
         if (model.current) {
@@ -175,7 +190,7 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
   return (
     <div className="compare-view">
       <div className="viewer-canvas" ref={host} />
-      {state !== "ready" && <p className={`viewer-note${state === "error" ? " error" : ""}`}>{state === "error" ? "The model did not load" : "Loading…"}</p>}
+      {state !== "ready" && <p className={`viewer-note${state === "error" || state === "lost" ? " error" : ""}`}>{state === "error" ? "The model did not load" : state === "lost" ? "The view lost its graphics context: close a column" : "Loading…"}</p>}
     </div>
   );
 }
@@ -203,7 +218,7 @@ export function ComparePanel() {
   const { compare, setCompare } = useCompare();
   const { setMode } = useWorkspace();
   const { hiddenParts } = useModel();
-  const { buildOnce } = useBuild();
+  const { buildOnce, rebuilds } = useBuild();
   const [built, setBuilt] = useState<Record<string, Built>>({});
   const sync = useMemo(() => new CameraSync(), []);
   const items = useMemo(() => compare.map((c) => ({ ...c, values: complete(c.values) })), [compare, complete]);
@@ -228,6 +243,9 @@ export function ComparePanel() {
     })();
     return () => ctl.abort();
   }, [project, items]);
+
+  // Rebuild (after an edit to build.py) builds the columns again: the cache is keyed by values only
+  useEffect(() => setBuilt({}), [rebuilds]);
 
   // a new set of columns starts from a fresh fit
   useEffect(() => sync.reset(), [compare]);
