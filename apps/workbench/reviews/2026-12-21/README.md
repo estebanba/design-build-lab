@@ -108,7 +108,7 @@ Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 
 | 3 | One build pipeline: `buildOnce()`, used by Compare | done 2026-12-22 |
 | 4 | Model owns model loading; Elements and Properties work with the 3D tab closed | done 2026-12-22 |
 | 5 | Files into `src/modules/*`, components on their module hooks, facade deleted | done 2026-12-22 (renders: idle 585 → 2, selection 591 → 89) |
-| 6 | View registry replaces `viewsFor` and the toolbar icon map | |
+| 6 | View registry replaces `viewsFor` and the toolbar icon map | done 2026-12-22 |
 | 7 | Left column = Design: variant bar and Inputs at full height | |
 | 8 | Right column = Inspect: model tree with visibility over Properties | |
 | 9 | One Drawings view and one Sheets view with pickers; 17 tabs become 4 | |

@@ -4,14 +4,10 @@ import { usePrefs } from "./prefs";
 import { useBuild } from "../modules/build/state";
 import { useModel } from "../modules/model/state";
 import { useProject } from "../modules/project/state";
-import { viewsFor } from "./Workspace";
+import { viewIcon, viewsFor } from "./views";
 import { BonsaiGroup } from "../modules/integrations/BonsaiGroup";
-import {
-  CheckIcon, ChecksIcon, ChevronDownIcon, CloseIcon, DownloadIcon, DrawingIcon, FitIcon, LayoutIcon, ModelIcon,
-  CompareIcon, ImageIcon, RebuildIcon, SideLeftIcon, SideRightIcon, TableIcon, ViewsIcon,
-} from "../ui/icons";
+import { CheckIcon, ChevronDownIcon, CloseIcon, DownloadIcon, FitIcon, LayoutIcon, RebuildIcon, SideLeftIcon, SideRightIcon, ViewsIcon } from "../ui/icons";
 
-const ICON = { viewer: ModelIcon, drawing: DrawingIcon, table: TableIcon, checks: ChecksIcon, image: ImageIcon, compare: CompareIcon } as const;
 
 /** The project's toolbar, always in the same order: views, layout, build, model, and the selection at the right end. */
 export const Toolbar = memo(function Toolbar() {
@@ -97,7 +93,7 @@ export const Toolbar = memo(function Toolbar() {
         {menu && ws.ready && (
           <ul className="menu" role="menu" aria-label="Views" onKeyDown={onMenuKey}>
             {views.map((v) => {
-              const Icon = ICON[v.component];
+              const Icon = viewIcon(v.component);
               const open = ws.isOpen(v.id);
               return (
                 <li key={v.id} role="none">

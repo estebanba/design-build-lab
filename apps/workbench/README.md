@@ -66,6 +66,7 @@ Rules:
 2. Providers nest in dependency order (`app/Providers.tsx`): a module's state may read the modules outside it, never the ones inside.
 3. Only `app/Workspace.tsx` and `app/commands.tsx` touch dockview; everything else asks `useWorkspace()` or `openCompare()`.
 4. A new module gets a folder under `modules/` with its `state.tsx` (if it has state) and its components.
+5. A new kind of workspace view adds a `view.ts` to its module and one line to `app/views.ts`.
 
 ## Make a project parametric
 
