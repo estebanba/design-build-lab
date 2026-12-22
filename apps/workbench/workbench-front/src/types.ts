@@ -177,3 +177,6 @@ export interface ViewDef {
   component: ViewKind;
   params?: { id: string; folder?: string; file?: string };
 }
+
+/** Properties of one element read from the IFC: group name to property to value. */
+export type ElementInfo = Record<string, Record<string, string>>;

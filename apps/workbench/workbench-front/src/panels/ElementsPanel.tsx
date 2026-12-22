@@ -4,7 +4,7 @@ import { useStore } from "../store";
 /** Every element of the model by class, like a project browser. Click selects, Shift adds; a class
  * heading selects the whole class. */
 export function ElementsPanel() {
-  const { elements, selection, select, setHover, project, result, modelUrl } = useStore();
+  const { elements, selection, select, setHover, project, result, modelUrl, load } = useStore();
   const [q, setQ] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const sel = new Set(selection);
@@ -33,7 +33,8 @@ export function ElementsPanel() {
   }, [selection]);
 
   if (!elements.length) {
-    const done = project?.parametric ? !!result : false;
+    const done = project?.parametric ? !!result : load.state === "ready";
+    if (load.state === "error" && !project?.parametric) return <p className="panel-note error">The model did not load: {load.error}</p>;
     return <p className="panel-note">{done ? "This build has no elements" : modelUrl || project?.parametric ? "Loading the elements…" : "This project has no model yet"}</p>;
   }
   return (

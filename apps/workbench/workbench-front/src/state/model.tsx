@@ -1,27 +1,30 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import type { Element } from "../types";
+import type { Element, ElementInfo } from "../types";
+import { loadIfc, type LoadedModel } from "../viewer/ifc";
 import { useBuild } from "./build";
 import { parseHash, useProject } from "./project";
 import { read, write } from "./storage";
 
-/** Properties of one element read from the IFC (viewer): group name to property to value. */
-export type ElementInfo = Record<string, Record<string, string>>;
+export type { ElementInfo };
 export type ModelInfo = (guid: string) => Promise<ElementInfo | null>;
 
 /** The model on show and the links between the views: which elements exist, which are selected, hovered or
- * hidden. A parametric project's model comes from the build; a model project's from its IFC file. */
+ * hidden. A parametric project's model comes from the build; a model project's from its IFC file. The IFC
+ * is loaded here, not in the 3D view (review step 4), so Elements and Properties work with the 3D tab closed;
+ * the views show the loaded model and never dispose it. */
 export interface ModelState {
   modelFile: string | null;
   setModelFile: (f: string) => void;
   modelUrl: string | null;
   elements: Element[];
-  setModelElements: (els: Element[]) => void;
+  /** the IFC in three.js objects, shared by the views; null while none is loaded */
+  loaded: LoadedModel | null;
+  load: { state: "empty" | "loading" | "ready" | "error"; error: string };
   /** GlobalId to sub-project id */
   partOf: Map<string, string>;
   /** reads one element's properties from the loaded model; null while none is loaded */
   modelInfo: ModelInfo | null;
-  setModelInfo: (f: ModelInfo | null) => void;
   selection: string[];
   select: (ids: string[], additive?: boolean) => void;
   /** the element under the pointer: read it with useHover(), so a hover change doesn't re-render the app */
@@ -47,10 +50,12 @@ export const useHover = () => useContext(HoverCtx);
 export function ModelProvider({ children }: { children: ReactNode }) {
   const { project } = useProject();
   const { result } = useBuild();
-  const [modelFile, setModelFileState] = useState<string | null>(null);
-  const [modelElements, setModelElements] = useState<Element[]>([]);
-  const [modelInfo, setModelInfoState] = useState<ModelInfo | null>(null);
-  const setModelInfo = useCallback((f: ModelInfo | null) => setModelInfoState(() => f), []);
+  // the file is kept with its project: on a switch, the first render sees the new project with the old file,
+  // which must not be loaded as the new project's model (a 404)
+  const [file, setFile] = useState<{ project: string; file: string | null } | null>(null);
+  const modelFile = file && file.project === project?.id ? file.file : null;
+  const [loaded, setLoaded] = useState<LoadedModel | null>(null);
+  const [load, setLoad] = useState<ModelState["load"]>({ state: "empty", error: "" });
   const [selection, setSelection] = useState<string[]>([]);
   const [hover, setHover] = useState<string | null>(null);
   const [hiddenParts, setHiddenParts] = useState<string[]>([]);
@@ -59,10 +64,9 @@ export function ModelProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSelection([]);
     setHover(null);
-    setModelElements([]);
     if (!project) return;
     setHiddenParts(read(`workbench.hidden.${project.id}`, []));
-    setModelFileState(read(`workbench.model.${project.id}`, project.models[0]?.file ?? null));
+    setFile({ project: project.id, file: read(`workbench.model.${project.id}`, project.models[0]?.file ?? null) });
   }, [project]);
 
   // a selection asked for in the address arrives with the project or later (#/<project>?select=…)
@@ -84,10 +88,10 @@ export function ModelProvider({ children }: { children: ReactNode }) {
   }, [project]);
 
   const setModelFile = useCallback((f: string) => {
-    setModelFileState(f);
+    if (!project) return;
+    setFile({ project: project.id, file: f });
     setSelection([]);
-    setModelElements([]);
-    if (project) write(`workbench.model.${project.id}`, f);
+    write(`workbench.model.${project.id}`, f);
   }, [project]);
 
   const select = useCallback((ids: string[], additive = false) => {
@@ -105,9 +109,38 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     : project && modelFile
       ? api.modelUrl(project.id, modelFile)
       : null;
+
+  // load the IFC whenever its address changes; keep the shown one until the next is ready (a rebuild)
+  useEffect(() => {
+    if (!modelUrl) {
+      setLoaded(null);
+      setLoad({ state: "empty", error: "" });
+      return;
+    }
+    const ctl = new AbortController();
+    setLoad((s) => (s.state === "ready" ? s : { state: "loading", error: "" }));
+    loadIfc(modelUrl, ctl.signal).then(
+      (m) => {
+        if (ctl.signal.aborted) return m.dispose();
+        setLoaded(m);
+        setLoad({ state: "ready", error: "" });
+      },
+      (e: Error) => {
+        if (e.name === "AbortError") return;
+        setLoaded(null);
+        setLoad({ state: "error", error: e.message });
+      },
+    );
+    return () => ctl.abort();
+  }, [modelUrl]);
+  // a model is freed once it is replaced: the views' cleanups (which take its group out of their scenes) run
+  // in the same commit, before the next frame is drawn
+  useEffect(() => () => loaded?.dispose(), [loaded]);
+  const modelInfo = loaded?.info ?? null;
+
   const elements = useMemo(
-    () => (project?.parametric ? (result?.elements ?? NONE) : modelElements),
-    [project, result, modelElements],
+    () => (project?.parametric ? (result?.elements ?? NONE) : (loaded?.elements ?? NONE)),
+    [project, result, loaded],
   );
   const partOf = useMemo(() => new Map(elements.filter((e) => e.part).map((e) => [e.guid, e.part as string])), [elements]);
 
@@ -121,9 +154,9 @@ export function ModelProvider({ children }: { children: ReactNode }) {
   }, [elements]);
 
   const value = useMemo(() => ({
-    modelFile, setModelFile, modelUrl, elements, setModelElements, partOf, modelInfo, setModelInfo, selection, select,
-    setHover, hiddenParts, togglePart,
-  }), [modelFile, setModelFile, modelUrl, elements, partOf, modelInfo, setModelInfo, selection, select, hiddenParts, togglePart]);
+    modelFile, setModelFile, modelUrl, elements, loaded, load, partOf, modelInfo, selection, select, setHover,
+    hiddenParts, togglePart,
+  }), [modelFile, setModelFile, modelUrl, elements, loaded, load, partOf, modelInfo, selection, select, hiddenParts, togglePart]);
   return (
     <Ctx.Provider value={value}>
       <HoverCtx.Provider value={hover}>{children}</HoverCtx.Provider>

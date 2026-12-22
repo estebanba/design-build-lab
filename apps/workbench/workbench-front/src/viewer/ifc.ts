@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import * as WebIFC from "web-ifc";
 import wasmUrl from "web-ifc/web-ifc.wasm?url";
-import type { Element } from "../types";
-import type { ElementInfo } from "../store";
+import type { Element, ElementInfo } from "../types";
 
 /** One web-ifc instance for the app, single-threaded (the threaded build needs cross-origin isolation). */
 let ready: Promise<WebIFC.IfcAPI> | null = null;

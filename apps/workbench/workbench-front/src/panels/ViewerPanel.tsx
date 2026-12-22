@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useHover, useStore, useWorkspace } from "../store";
-import { loadIfc, type LoadedModel } from "../viewer/ifc";
+import type { LoadedModel } from "../viewer/ifc";
 import { fitCamera, visibleBox, type ViewName } from "../viewer/fit";
 
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
 
-/** The 3D view: the project's IFC through web-ifc and three.js. Click picks (Shift adds), drag orbits,
+/** The 3D view of the loaded model (loaded by the model state, not here). Click picks (Shift adds), drag orbits,
  * right-drag pans, wheel zooms. The selection and the pointer's element show in every view. */
 export function ViewerPanel() {
-  const { modelUrl, project, selection, select, setHover, setModelElements, setModelInfo, hiddenParts, partOf } = useStore();
+  const { project, selection, select, setHover, hiddenParts, partOf, loaded, load } = useStore();
   const { registerFit } = useWorkspace();
   const hover = useHover();
   const host = useRef<HTMLDivElement>(null);
@@ -23,8 +23,6 @@ export function ViewerPanel() {
   const fitted = useRef<string | null>(null); // the project the camera was last fitted for
   const moved = useRef(false); // the user moved the camera: stop fitting on resize
   const fitNow = useRef<() => void>(() => {});
-  const [state, setState] = useState<"empty" | "loading" | "ready" | "error">("empty");
-  const [error, setError] = useState("");
   const marks = useRef({
     selMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
     hovMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
@@ -125,9 +123,6 @@ export function ViewerPanel() {
       renderer.forceContextLoss(); // free the WebGL context now: each project switch makes a new one
       marks.current.selMat.dispose();
       marks.current.hovMat.dispose();
-      setModelInfo(null);
-      model.current?.dispose();
-      model.current = null;
       el.removeChild(c);
       three.current = null;
     };
@@ -198,58 +193,27 @@ export function ViewerPanel() {
     paint();
   }, [selection, hover]);
 
-  // the model: (re)load when its URL changes; keep the camera between builds of the same project
+  // the model: shown when the model state has it; the camera is kept between builds of the same project
   useEffect(() => {
     const t = three.current;
-    if (!t) return;
-    // drop the shown model: nothing to show, or what replaces it failed to load
-    const drop = () => {
-      setModelInfo(null);
-      if (!model.current) return;
-      t.scene.remove(model.current.group);
-      model.current.dispose();
-      model.current = null;
+    if (!t || !loaded) return;
+    model.current = loaded;
+    t.scene.add(loaded.group);
+    visibility();
+    if (fitted.current !== project?.id) {
+      fitted.current = project?.id ?? null;
+      moved.current = false;
+      setView("iso");
+    }
+    paint();
+    return () => {
+      // the model belongs to the model state: take it out of this scene and give back its own materials
+      t.scene.remove(loaded.group);
+      loaded.meshes.forEach((list) => list.forEach((mesh) => (mesh.material = mesh.userData.base)));
+      if (model.current === loaded) model.current = null;
       t.render();
     };
-    if (!modelUrl) {
-      drop();
-      setState("empty");
-      return;
-    }
-    const ctl = new AbortController();
-    setState((s) => (s === "ready" ? s : "loading"));
-    loadIfc(modelUrl, ctl.signal).then(
-      (m) => {
-        if (ctl.signal.aborted) {
-          m.dispose();
-          return;
-        }
-        if (model.current) {
-          t.scene.remove(model.current.group);
-          model.current.dispose();
-        }
-        model.current = m;
-        t.scene.add(m.group);
-        setModelInfo(m.info);
-        if (!project?.parametric) setModelElements(m.elements);
-        visibility();
-        setState("ready");
-        if (fitted.current !== project?.id) {
-          fitted.current = project?.id ?? null;
-          moved.current = false;
-          setView("iso");
-        }
-        paint();
-      },
-      (e: Error) => {
-        if (e.name === "AbortError") return;
-        drop();
-        setError(e.message);
-        setState("error");
-      },
-    );
-    return () => ctl.abort();
-  }, [modelUrl]);
+  }, [loaded]);
 
   return (
     <div className="viewer">
@@ -260,9 +224,9 @@ export function ViewerPanel() {
         <button className="tool text" onClick={() => setView("side")}>Side</button>
         <button className="tool text" onClick={() => setView("top")}>Top</button>
       </div>
-      {state !== "ready" && (
-        <p className={`viewer-note${state === "error" ? " error" : ""}`} role="status">
-          {state === "loading" ? "Loading the model…" : state === "error" ? error : project?.parametric ? "Building…" : "This project has no model yet"}
+      {!loaded && (
+        <p className={`viewer-note${load.state === "error" ? " error" : ""}`} role="status">
+          {load.state === "loading" ? "Loading the model…" : load.state === "error" ? load.error : project?.parametric ? "Building…" : "This project has no model yet"}
         </p>
       )}
       <p className="viewer-hint">Drag to orbit, right-drag or arrow keys to pan, wheel to zoom. Click selects, Shift adds.</p>

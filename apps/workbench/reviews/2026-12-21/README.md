@@ -106,7 +106,7 @@ Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 
 | 1 | Split the store into Project, Design, Build, Model, Link, Compare and Prefs providers; keep `useStore()` as a facade; one storage helper | done 2026-12-22 (`src/state/`; Model and Link are one provider, hover in its own context) |
 | 2 | Take `dock` and `viewRef` out of state: `useWorkspace().show()`, `useCompare().open()` | done 2026-12-22 (`openCompare`, `fit3d`) |
 | 3 | One build pipeline: `buildOnce()`, used by Compare | done 2026-12-22 |
-| 4 | Model owns model loading; Elements and Properties work with the 3D tab closed | |
+| 4 | Model owns model loading; Elements and Properties work with the 3D tab closed | done 2026-12-22 |
 | 5 | Files into `src/modules/*`, components on their module hooks, facade deleted | |
 | 6 | View registry replaces `viewsFor` and the toolbar icon map | |
 | 7 | Left column = Design: variant bar and Inputs at full height | |
