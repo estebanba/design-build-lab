@@ -58,7 +58,7 @@ function NumberField({ p, value, onChange }: { p: Param; value: number; onChange
 
 /** The project's inputs, drawn from its build.py (WORKBENCH["params"]), grouped as there. */
 export const InputsPanel = memo(function InputsPanel() {
-  const { description, values, setValue, resetValues, undo, undoLoad } = useDesign();
+  const { description, values, setValue } = useDesign();
   const { buildError } = useBuild();
   const { project } = useProject();
   const { openCompare } = useCompare();
@@ -66,7 +66,6 @@ export const InputsPanel = memo(function InputsPanel() {
   const [closed, setClosed] = useState<string[]>(() => readClosed(closedKey));
   // the panel stays mounted across projects: read the closed groups again for the new one
   useEffect(() => setClosed(readClosed(closedKey)), [closedKey]);
-  const [moreText, setMoreText] = useState(false);
   const toggle = (g: string) => {
     const next = closed.includes(g) ? closed.filter((x) => x !== g) : [...closed, g];
     localStorage.setItem(closedKey, JSON.stringify(next));
@@ -79,29 +78,9 @@ export const InputsPanel = memo(function InputsPanel() {
   const gkey = (p: { part?: string; group: string }) => `${p.part ?? ""}/${p.group}`;
   const groups = [...new Set(description.params.map(gkey))];
   const partTitle = (id: string) => parts.find((x) => x.id === id)?.title ?? "";
-  const changed = description.params.filter((p) => values[p.key] !== p.default);
   return (
     <div className="inputs">
-      <p className={`inputs-lead${moreText ? "" : " clamped"}`}>{description.summary}</p>
-      {description.summary.length > 110 && (
-        <button className="link-button inputs-more" onClick={() => setMoreText(!moreText)} aria-expanded={moreText}>
-          {moreText ? "Less" : "More…"}
-        </button>
-      )}
       {buildError && <p className="banner error" role="alert">{buildError}</p>}
-      <div className="inputs-bar">
-        <span role="status">{changed.length ? `${changed.length} changed from the decided design` : "The decided design"}</span>
-        {undo?.what === "reset" ? (
-          <button className="text-button with-icon" onClick={undoLoad}>
-            <ResetIcon /> Undo the reset
-          </button>
-        ) : (
-          <button className="text-button with-icon" disabled={!changed.length} onClick={resetValues}
-            title={changed.length ? "Set every input back to the decided design (can be undone)" : "Nothing changed"}>
-            <ResetIcon /> Reset to decided values
-          </button>
-        )}
-      </div>
       {groups.map((g, gi) => (
         <div key={g}>
         {parts.length > 0 && g.split("/")[0] !== (groups[gi - 1] ?? "").split("/")[0] && (

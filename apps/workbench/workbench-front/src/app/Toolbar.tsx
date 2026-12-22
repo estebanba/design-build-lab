@@ -80,11 +80,13 @@ export const Toolbar = memo(function Toolbar() {
   if (!project) return <div className="toolbar" />;
   return (
     <div className="toolbar" role="toolbar" aria-label="Project">
-      <div className="tool-group">
-        <button className={`text-button with-icon toggle${sides.left ? " on" : ""}`} aria-pressed={sides.left} onClick={() => toggleSide("left")}>
-          <SideLeftIcon /> {project.parametric ? "Inputs" : "Elements"}
-        </button>
-      </div>
+      {project.parametric && (
+        <div className="tool-group">
+          <button className={`text-button with-icon toggle${sides.left ? " on" : ""}`} aria-pressed={sides.left} onClick={() => toggleSide("left")}>
+            <SideLeftIcon /> Design
+          </button>
+        </div>
+      )}
       <div className="tool-group" ref={menuRef}>
         <button ref={trigger} className="text-button with-icon" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}
           onKeyDown={(e) => { if (e.key === "ArrowDown" && !menu) { e.preventDefault(); setMenu(true); } }}>
@@ -143,7 +145,7 @@ export const Toolbar = memo(function Toolbar() {
           </div>
         )}
         <button className={`text-button with-icon toggle${sides.right ? " on" : ""}`} aria-pressed={sides.right} onClick={() => toggleSide("right")}>
-          <SideRightIcon /> Properties
+          <SideRightIcon /> Inspect
         </button>
       </div>
     </div>
