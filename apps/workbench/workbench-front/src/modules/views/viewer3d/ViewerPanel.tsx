@@ -5,6 +5,7 @@ import { useWorkspace } from "../../../app/commands";
 import { useHover, useModel } from "../../model/state";
 import { useProject } from "../../project/state";
 import type { LoadedModel } from "../../model/ifc";
+import { read, write } from "../../../core/storage";
 import { fitCamera, visibleBox, type ViewName } from "./fit";
 
 
@@ -27,6 +28,8 @@ export function ViewerPanel() {
   const moved = useRef(false); // the user moved the camera: stop fitting on resize
   const fitNow = useRef<() => void>(() => {});
   const [lost, setLost] = useState(false);
+  // the gestures are said until the first orbit, then never again (review B5: instructions belong where you look)
+  const [hint, setHint] = useState(() => !read("workbench.hint.3d", false));
   const marks = useRef({
     hovMat: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
     /** a selected mesh keeps its own colour mixed 45 % towards the accent (one material per base colour) */
@@ -80,7 +83,11 @@ export function ViewerPanel() {
       });
     };
     controls.addEventListener("change", render);
-    controls.addEventListener("start", () => (moved.current = true));
+    controls.addEventListener("start", () => {
+      moved.current = true;
+      setHint(false);
+      write("workbench.hint.3d", true);
+    });
     const ro = new ResizeObserver(() => {
       const { width, height } = el.getBoundingClientRect();
       if (width < 2 || height < 2) return;
@@ -273,7 +280,7 @@ export function ViewerPanel() {
           {load.state === "loading" ? "Loading the model…" : load.state === "error" ? load.error : project?.parametric ? "Building…" : "This project has no model yet"}
         </p>
       )}
-      <p className="viewer-hint">Drag to orbit, right-drag or arrow keys to pan, wheel to zoom. Click selects, Shift adds.</p>
+      {hint && <p className="viewer-hint">Drag to orbit, right-drag or arrow keys to pan, wheel to zoom. Click selects, Shift adds.</p>}
     </div>
   );
 }
