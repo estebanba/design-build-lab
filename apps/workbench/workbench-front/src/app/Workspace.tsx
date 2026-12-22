@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme, type IDockviewPanelProps } from "dockview-react";
+import { DockviewReact, type DockviewApi, type DockviewReadyEvent, type DockviewTheme } from "dockview-react";
 import { useWorkspace } from "./commands";
 import { useBuild } from "../modules/build/state";
 import { useProject } from "../modules/project/state";
@@ -31,7 +31,7 @@ export const Workspace = memo(function Workspace() {
 });
 
 function ProjectDock({ project }: { project: Project }) {
-  const { result, buildError } = useBuild();
+  const { result } = useBuild();
   const { attach } = useWorkspace();
   const [api, setApi] = useState<DockviewApi | null>(null);
   const laidOut = useRef(false);

@@ -197,7 +197,7 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
 
 type Built = { result: BuildResult } | { error: string };
 const fmt = (p: Param | undefined, v: unknown) =>
-  v == null ? "–" : typeof v === "number" ? `${new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false }).format(v)}${p?.unit ? ` ${p.unit}` : ""}` : String(v).replace(/x/g, " × ");
+  v == null ? "–" : typeof v === "number" ? `${new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false }).format(v)}${p?.unit ? `\u00a0${p.unit}` : ""}` : String(v).replace(/x/g, " × ");
 
 /** The sub-project of each element of a build, memoized per build (it was rebuilt on every render). */
 const partsCache = new WeakMap<BuildResult, Map<string, string>>();

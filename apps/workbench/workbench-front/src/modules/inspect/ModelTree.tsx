@@ -22,7 +22,7 @@ export const ModelTree = memo(function ModelTree() {
   const [toggled, setToggled] = useState<Set<string>>(new Set()); // keys whose default open state was flipped
   const list = useRef<HTMLDivElement>(null);
   const sel = new Set(selection);
-  const parts = result?.parts ?? [];
+  const parts = useMemo(() => result?.parts ?? [], [result]); // a new [] each render would rebuild the tree
 
   const branches = useMemo((): Branch[] => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);

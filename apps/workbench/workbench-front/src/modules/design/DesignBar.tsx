@@ -2,18 +2,12 @@ import { memo, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../core/api";
 import { useCompare } from "../compare/state";
 import { useDesign } from "./state";
+import { versionTime } from "../../core/format";
 import { useProject } from "../project/state";
 import { ChevronDownIcon, CloseIcon, ResetIcon } from "../../ui/icons";
 import type { CompareItem, Values, Variant } from "../../core/types";
 
-const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const whenOtherYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-/** a version's time; a date that can't be read (a hand-edited file) is shown as written, never thrown on */
-const at = (iso: string) => {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return (d.getFullYear() === new Date().getFullYear() ? when : whenOtherYear).format(d);
-};
+const at = (iso: string) => versionTime(iso);
 const same = (a: Values, b: Values) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
 

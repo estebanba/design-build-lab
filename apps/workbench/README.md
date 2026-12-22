@@ -13,6 +13,9 @@ cd apps/workbench
 (cd workbench-back && npm install) && (cd workbench-front && npm install)   # once
 ./dev.sh          # back end :4200, front end :5430; Ctrl+C stops both
 ./dev.sh stop     # frees the two ports if something was left running
+
+(cd workbench-front && npm run lint && npm test && npm run build)   # lint, unit tests, type check and build
+(cd workbench-back && npm test && npm run typecheck)                # the variants API against a temporary folder
 ```
 
 Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<GlobalId>,<GlobalId>` also selects those elements once the model has loaded (so another tool can point at elements).

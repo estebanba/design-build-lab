@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
 import { usePrefs } from "./prefs";
-import { useBuild } from "../modules/build/state";
 import { useModel } from "../modules/model/state";
 import { useProject } from "../modules/project/state";
 import { Rail } from "../modules/project/Rail";
@@ -49,7 +48,6 @@ export function App() {
   const { mode } = useWorkspace();
   const comparing = mode === "compare" && !!project?.parametric;
   const { sides, toggleSide } = usePrefs();
-  const { result } = useBuild();
   const parametric = !!project?.parametric;
   return (
     <div className="app">

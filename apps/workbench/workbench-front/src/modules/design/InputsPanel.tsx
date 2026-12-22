@@ -3,14 +3,12 @@ import { ChevronDownIcon } from "../../ui/icons";
 import { useBuild } from "../build/state";
 import { useCompare } from "../compare/state";
 import { useDesign } from "./state";
+import { choiceLabel } from "../../core/format";
 import { useProject } from "../project/state";
 import type { Param } from "../../core/types";
-import { ResetIcon } from "../../ui/icons";
 
 const num = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false }); // 2305, as typed
 const fmt = (v: number | string) => (typeof v === "number" ? num.format(v) : v);
-// "30x10" reads as 30 × 10; a word with an x in it ("box") stays a word
-const choiceLabel = (c: string) => c.replace(/(\d)\s*x\s*(\d)/g, "$1 × $2");
 const readClosed = (key: string): string[] => {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "[]");

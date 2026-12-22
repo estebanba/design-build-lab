@@ -5,7 +5,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 /** The lab repo root: apps/workbench/workbench-back/src -> four levels up. */
 export const ROOT = path.resolve(here, "../../../..");
-export const PROJECTS = path.join(ROOT, "projects");
+/** The projects folder; tests point it at a temporary folder (WORKBENCH_PROJECTS) so they never touch the real ones. */
+export const PROJECTS = process.env.WORKBENCH_PROJECTS ?? path.join(ROOT, "projects");
 export const LAB_SRC = path.join(ROOT, "src", "lab");
 /** Builds made from the app: never the project's own shop/ or models/ (git-ignored). */
 export const CACHE = path.resolve(here, "../.cache");
