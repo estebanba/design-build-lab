@@ -44,7 +44,7 @@ BRACKET_L_30x10 = Product(
     key="bracket-l-30x10",
     name="L-bracket from flat steel, made to order",
     brand="local Schlosserei or online maker (e.g. steeldesign24, expresszuschnitt)",
-    spec="flat bar 30 x 10 mm S235, arm 200, upstand 135 (outside), bent on the flat, "
+    spec="flat bar 30 x 10 mm S235, arm 200, upstand 135 (outside), bent on the flat, inner bend radius at most 10, "
          "black powder-coated; arm: 2 holes 4.5 mm; upstand: 1 hole 10.5 mm at 95 from the arm's underside",
     unit="piece", price=22.00, price_status="quote needed", price_date=D,
     supplier="to choose",

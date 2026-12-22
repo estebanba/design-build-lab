@@ -7,6 +7,7 @@ import { files } from "./routes/files.js";
 import { integrations } from "./routes/integrations.js";
 import { projects } from "./routes/projects.js";
 import { variants } from "./routes/variants.js";
+import { drawings } from "./routes/drawings.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -18,7 +19,7 @@ app.use((req, res, next) => {
   res.status(403).json({ error: "this server answers localhost only" });
 });
 app.use(express.json({ limit: "100kb" }));
-for (const r of [projects, build, files, variants, integrations, docs]) app.use("/api", r);
+for (const r of [projects, build, files, drawings, variants, integrations, docs]) app.use("/api", r);
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "no such endpoint" });
 });

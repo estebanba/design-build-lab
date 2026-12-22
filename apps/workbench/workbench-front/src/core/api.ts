@@ -1,4 +1,4 @@
-import type { BuildResult, Description, Project, Values, Variant } from "./types";
+import type { BuildResult, Description, Drawing, Project, Values, Variant } from "./types";
 
 /** Every back-end call, newest first, for the Dev Panel (development only). */
 export interface CallLog {
@@ -92,6 +92,8 @@ export const api = {
     request<Variant>("PATCH", `/projects/${id}/variants/${vid}`, body),
   deleteVariant: (id: string, vid: string) => request<null>("DELETE", `/projects/${id}/variants/${vid}`),
   modelUrl: (id: string, file: string) => `/api/projects/${id}/models/${file}`,
+  /** plans, sections and an elevation cut from a project's own model (cut once, then cached) */
+  modelDrawings: (id: string, file: string) => request<{ drawings: Drawing[] }>("GET", `/projects/${id}/drawings/${encodeURIComponent(file)}`),
   fileUrl: (id: string, folder: string, file: string) =>
     `/api/projects/${id}/files/${folder}/${encodeURIComponent(file)}`,
 };

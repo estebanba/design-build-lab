@@ -8,6 +8,9 @@ A project joins the app in one of two ways:
    calls `workbench()`, which builds into `out_dir` (never into the project's own shop/ or models/) and
    returns the views as data: `elements`, `tables`, `checks`, `drawings` (SVG text), `summary`, `notes`
    and the `model` file name; optionally `handles`, the inputs that can be dragged in the views (`handles()`).
+   Drawings can be cut from the model just written (`lab.workbench.cut`), as the kitchen niche does.
+
+A project that opens as a model gets its plans, sections and elevation from `cut.model_drawings()`.
 
 Every element, table row and drawing shape carries the element's IFC GlobalId (`ids`, `data-id`), so a
 selection in one view shows in all the others.

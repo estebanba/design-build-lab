@@ -20,7 +20,7 @@ The project is one script with two sub-projects and the room as context (since 2
 | Sub-project | What | Outputs | State |
 | --- | --- | --- | --- |
 | Shelves | Shelves 2–4, 18 brackets, 18 anchors | [shop/shelves.md](shop/shelves.md), cut list, cutting plan | Decided |
-| Bench and corner | Corner (tray bay and tower, five options), counter, bench on a 44 × 44 timber frame with 3 lift-up lids and a hinge strip, back blade: 21 board panels and 10 battens (open corner) | [shop/bench.md](shop/bench.md), [bench-cutlist.csv](shop/bench-cutlist.csv), [bench-cutting.svg](shop/bench-cutting.svg) | Proposal (13 Nov design) |
+| Bench and corner | Corner (tray bay and tower, five options), counter, bench on a 44 × 44 timber frame with 3 lift-up lids and a hinge strip, back blade: 21 board panels and 10 battens (open corner), with their worked edges and fittings (2026-12-22) | [shop/bench.md](shop/bench.md), [bench-cutlist.csv](shop/bench-cutlist.csv), [bench-cutting.svg](shop/bench-cutting.svg) | Proposal (13 Nov design) |
 | Wall (context) | Main wall, step, niche back wall, return, window wall, floor, as drawn | in the model and the drawings only | Not built; three dimensions to measure |
 
 In the IFC each sub-project is an `IfcGroup`; the wall is drawn semi-transparent. The base panels are `IfcPlate`s whose cut sizes are derived from their boxes (`lab.furniture.BoxPanel`, the good idea of the 25 Nov handoff), so the cut list follows the model. The images saved with the project: the CAD elevation's PDF (`drawings/niche_shelving_elevation.pdf`, git-ignored), which the workbench shows in its own tile. No photos are saved in the repo or on this Mac.
@@ -67,6 +67,24 @@ Modelled from the 13 Nov design in 19 mm board, on the 450 line (fronts, seat) a
 **The bench: a timber frame and working lids** (2026-12-19). The seat stands on a frame of planed spruce 44 × 44 (Kantholz): a wall ledger fixed through the back blade into the wall, a front rail behind the bench front, a cross rail and two posts at each joint between lids, two floor rails under the bottom (10 battens from 4 lengths of 2.5 m). It replaces the dividers of the first proposal. A fixed hinge strip (60 deep) at the back of the seat carries the lids, so they open clear of the back blade. Each lid rests on all four edges (front rail, cross rails or ends, hinge strip) and has a full-length piano hinge, a soft-close lid stay (it lowers slowly and holds open at any angle), four bumpers and a finger grip routed under the front edge. 3 mm gap all round.
 
 **The lid check passes on the frame** (2026-12-19): 100 kg mid-span, the lid spanning front to back across the face grain (279 from the hinge line to the front rail, at a third of the board's stiffness and strength): 0.39 mm, limit 0.93; 2.9 of 6.1 N/mm². Without the frame it failed (2.08 of 1.98 mm), which is why the frame is there. Each lid weighs about 1.7 kg, about 2.7 Nm on its stay.
+
+### Modelled as it will be built (2026-12-22)
+
+The model was boxes; now each part has the shape it will be made in, and the fittings from the shopping lists have bodies (`panel_items`, `fittings`, `bracket_profile` and `board_profile` in `build.py`; `FurnitureModel.profile`, `cylinder` and `subtract` in `lab.furniture`). Joints and screws stay in the tables. The cut sizes don't change: these are worked edges and bores on the same panels.
+
+- **Brackets:** the 30 × 10 bar bent on the flat with a 10 mm inner radius, the two 4.5 mm screw holes in the arm and the 10.5 mm anchor hole in the upstand (the anchor passes through it).
+- **Shelves:** a 10 × 10 chamfer under the back edge (see below).
+- **Bench lids and counter:** a 3 mm round on the front top edge; under the lids' front edge a 15 × 12 finger chamfer.
+- **Fittings:** a piano hinge on top at the back of each lid (knuckle on the joint to the hinge strip), a soft-down lid stay on the left of each lid (on the bench end or the joint's back post); tower door: two cup hinges in 35 mm bores, 22.5 from the edge and 100 from the ends; adjustable shelves: four pins each; drawers: a runner pair each. Sizes are typical; check them against the products bought.
+- **Drawings** are cut from this model (`lab.workbench.cut`): elevation, two sections and a plan at 600, with dimensions (the reveals, the bay, tower, bench and inset widths, the shelf heights, the 450 and 869 lines, wall gap, shelf depth, arm, bench depth).
+
+Modelling the real shapes found three things the boxes hid (proposed, 2026-12-22):
+
+1. **The bracket's bend would cut into the shelf.** A cold-bent 30 × 10 bar has an inner radius of about its thickness; that fills the bracket's inside corner out to 20 from the wall, and the shelf starts at 12. A 10 × 10 chamfer under the shelf's back edge clears it (or ask the maker for a radius under 2); the bracket's spec now says "inner bend radius at most 10".
+2. **A finger can't get under a lid.** The lids sit flush on the bench front, so a grip routed underneath can't be reached. The finger chamfer under the front edge gives 12 mm.
+3. **The lift-up counter (corner option 4) had nothing to hinge on.** It ran to the wall, so the hinge's back leaf would have gone on the wall. It now hinges on a fixed 60 mm strip, like the bench lids (no change in price: the strip is board the lid no longer needs).
+
+A **fit check** runs with every build (table "Fit and clearances" in the workbench, and the header's Checks): no two parts run into each other, tested on the exact shapes with their holes and bores (`lab.furniture.clash`); the shelf clears the bend; the finger room; and how far a lid opens before it leans on the back blade (101°, the stay holds it at about 95°).
 
 ## The wall (as drawn; mm, left to right)
 
@@ -199,16 +217,18 @@ The CADCraft plan (`projects/sample-apartment/drawings/sample_apartment.dwg`) sh
 | 2026-12-19 | Bench on the timber frame, lid spanning front to back across the grain | 0.39 mm, limit 0.93; 2.9 of 6.1 N/mm²: passes |
 | 2026-12-19 | All five corner options: `workbench` build, then the lab's check | 76 to 92 elements, 0 issues, all triangulate |
 | 2026-12-22 | `build_ifc` split into `populate()` for the workbench's drag handles: the IFC compared with the previous build; then `build.py` and `lab.ifc check` | The same apart from the random ids of relationships and property sets; 0 issues, 76 triangulated |
+| 2026-12-22 | Real shapes and fittings, all five corner options: `workbench` build, fit check, `lab.ifc check` | 82 to 101 elements; no parts run into each other (checked to catch a missing shelf chamfer: 18 clashes, and missing hinge bores: 2); 0 issues, all triangulate |
+| 2026-12-22 | A bench lid opening, turned about its hinge | Leans on the back blade at 101° |
 
 
 ## Known limits
 
 1. The checks are hand-calculation level: the shelf is a beam on rigid supports, the bracket a bent bar with one anchor, no design code. Board stiffness and creep are typical values, not the maker's data sheet.
 2. Prices are incl. VAT as seen on 2026-12-13: the board is "listed", the anchors, screws, oil and cuts are estimates, and the brackets need a quote. The toom listing didn't name the species.
-3. The bench and corner are boxes and battens: the joints (screws, dowels, Lamello), the drawer construction (19 mm board throughout; 12 mm plywood would be lighter), the edge banding and the lid stay's position are not designed. The lid check takes the board's bending strength (25 N/mm²) and its across-grain share (a third) as typical values, not the maker's.
+3. The joints of the bench and corner (screws, dowels, Lamello) and the drawer construction (19 mm board throughout; 12 mm plywood would be lighter) are not designed; the parts have their shapes and the fittings their places (2026-12-22), with typical sizes. The lid check takes the board's bending strength (25 N/mm²) and its across-grain share (a third) as typical values, not the maker's.
 4. The wall is as drawn: the window wall is a plain block (its 1200 × 350 recess, sill and radiator are not modelled), and the return, ceiling and wall thicknesses are not measured.
 5. The workbench's inputs check their own limits and order (S2 below S3 below S4, anchor inside the upstand), but a combination can still be odd, for example an arm shorter than the shelf depth: the checks then show it, the drawings don't warn.
-6. Hinges, lid stays and screws aren't modelled in the IFC; they are in the shopping lists.
+6. Screws, bumpers and wall fixings of the base aren't modelled; they are in the shopping lists. The workbench's 3D view (web-ifc) draws the drilled parts without their holes; Bonsai and the drawings show them.
 7. The cutting plan is a simple strip packing; with one sheet and three identical shelves that's optimal, with the base it may not be.
 
 ## Open items
@@ -221,7 +241,7 @@ The CADCraft plan (`projects/sample-apartment/drawings/sample_apartment.dwg`) sh
 2. **Plinth:** straight to the floor (drawn) or recessed. A plinth shortens every side and front panel and adds rails, so decide before ordering.
 3. **Top line:** confirm 869 and update the build plan's cut list (which still uses 880). Or go back to 880 and update the drawing.
 4. **Material:** oak veneer, as the doc recommends, or birch ply, as the model's subtitle says. The shelves are 19 mm 3-Schichtplatte (decided 2026-12-03); the base material may differ.
-5. **Bracket quote:** depth (238 + 12) and 30 × 10 brackets are decided (2026-12-18). Get a quote for 18 brackets from a Schlosserei or an online maker; replace the 22 € estimate in `catalog_de.py`.
+5. **Bracket quote** (ask for an inner bend radius of at most 10, 2026-12-22): depth (238 + 12) and 30 × 10 brackets are decided (2026-12-18). Get a quote for 18 brackets from a Schlosserei or an online maker; replace the 22 € estimate in `catalog_de.py`.
 6. **Plan and model:** draw the step and the niche in the CADCraft plan, then model this furniture in the IFC as `IfcFurniture`, replacing the 600 mm counter.
 7. **Base from the handoff:** done 2026-12-19 in `build.py` on the 13 Nov design (19 mm, 869 line), keeping the handoff's two good ideas: cut sizes derived from the model's boxes, and the room's survey values kept apart from the design values. The handoff itself stays in `local/kitchen-niche/handoff-2026-11-25/` (it names the street).
 8. **Bench lids:** a piano hinge and a soft-close lid stay per lid are in the shopping list (2026-12-19). Still to do: choose a stay rated for about 2.7 Nm and price it. The hinge strip on the frame replaces a separate ledger (2026-12-19).

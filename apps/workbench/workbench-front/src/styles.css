@@ -289,7 +289,7 @@ h1, h2, h3 { text-wrap: balance; }
 .drawing-sheet svg [data-id].grip { cursor: move; }
 .drawing-sheet svg [data-id].grip-ns { cursor: ns-resize; }
 .drawing-sheet svg [data-id].grip-ew { cursor: ew-resize; }
-.drawing-sheet svg [data-id].previewed rect { stroke: var(--hi); stroke-dasharray: 4 3; }
+.drawing-sheet svg [data-id].previewed :is(rect, path) { stroke: var(--hi); stroke-dasharray: 4 3; }
 .edit-readout { position: absolute; top: var(--space-4); left: var(--space-4); z-index: 2; margin: 0; padding: var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-size: var(--fs-body); font-variant-numeric: tabular-nums; pointer-events: none; }
 .edit-readout.committed { color: var(--muted); }
 .edit-hint { color: var(--muted); font-size: var(--fs-label); }
@@ -304,8 +304,8 @@ h1, h2, h3 { text-wrap: balance; }
 .drawing-sheet svg .mat-steel rect { fill: var(--fg); stroke: var(--fg); }
 .drawing-sheet svg .mat-anchor rect { fill: var(--muted); stroke: var(--muted); }
 .drawing-sheet svg [data-id] { cursor: pointer; }
-.drawing-sheet svg .hov rect { fill: color-mix(in srgb, var(--hi) 45%, #ffffff); }
-.drawing-sheet svg .sel rect { fill: var(--hi); stroke: var(--hi); }
+.drawing-sheet svg .hov :is(rect, path) { fill: color-mix(in srgb, var(--hi) 45%, #ffffff); }
+.drawing-sheet svg .sel :is(rect, path) { fill: var(--hi); stroke: var(--hi); }
 .drawing-sheet svg .sel text { fill: var(--on-hi); }
 /* keyboard focus in a drawing: an ink outline on every kind of shape, over the selection's red */
 .drawing-sheet svg .kfocus > :is(rect, path, line, polygon, polyline, circle, ellipse) { stroke: var(--fg); stroke-width: 3px; }

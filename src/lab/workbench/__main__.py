@@ -94,12 +94,21 @@ def main() -> int:
     p.add_argument("project")
     p.add_argument("--values", default="{}", help="JSON object: input key to value")
     p.add_argument("--out", required=True, help="folder for the model")
+    p = sub.add_parser("drawings", help="plans, sections and an elevation cut from one of the project's models")
+    p.add_argument("project")
+    p.add_argument("--file", required=True, help="a model in the project's models/ folder")
     a = ap.parse_args()
     try:
         if a.cmd == "list":
             result = {"projects": list_projects()}
         elif a.cmd == "describe":
             result = _load(a.project).WORKBENCH
+        elif a.cmd == "drawings":
+            from .cut import model_drawings
+            path = _project_dir(a.project) / "models" / Path(a.file).name
+            if not path.is_file():
+                raise ValueError(f"no model {a.file} in {a.project}")
+            result = {"drawings": model_drawings(path)}
         else:
             values = json.loads(a.values)
             if not isinstance(values, dict):

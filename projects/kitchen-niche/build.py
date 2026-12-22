@@ -19,6 +19,7 @@ runs from 1100 to 3405), y out of the niche's back wall face, z up from the floo
 """
 
 import math
+import numpy as np
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -116,6 +117,9 @@ ASSUMPTIONS = [
     "this maker's data sheet.",
     "Bracket prices are an estimate until a maker quotes; the toom board price was read off a listing "
     "that didn't name the species.",
+    "The bracket's inner bend radius is taken as 10 (one bar thickness, cold bent). It would cut into the shelf's "
+    "back edge, so the shelf gets a 10 x 10 chamfer under its back edge; ask the maker for the radius: up to 10 "
+    "the chamfer covers it (2026-12-22).",
 ]
 
 
@@ -128,7 +132,9 @@ def bracket_xs(d: Design) -> list[float]:
 def design(d: Design):
     shelves = Part("S", "Shelf", len(d.undersides), d.shelf_l, d.shelf_d, BOARD,
                    edges="sanded to 180, arrises broken, oiled",
-                   notes="good (B) face up; front edge = factory or saw edge, sanded",
+                   notes="good (B) face up; front edge = factory or saw edge, sanded"
+                         + (f"; back underside edge chamfered {shelf_chamfer(d):g} x {shelf_chamfer(d):g} (clears the "
+                            "bracket's bend)" if shelf_chamfer(d) else ""),
                    positions=[(NICHE_X0 + d.standoff, d.wall_gap, z) for z in d.undersides.values()])
     n = d.n_brackets * len(d.undersides)
     hardware = [
@@ -159,7 +165,7 @@ def checks(d: Design):
 
 # ---------------------------------------------------------------- bench and corner (sub-project 2)
 LID_GAP = 3                             # between lids, and around them
-SEAT_EDGE_NOTE = "front edge on show: sanded round (r 3), oiled; finger grip routed underneath"
+SEAT_EDGE_NOTE = "front edge on show: round r 3 on top, finger chamfer 15 x 12 underneath (the lid sits flush on the front)"
 BATTEN = 44                             # planed spruce 44 x 44 for the bench frame
 HINGE_STRIP = 60                        # fixed strip at the back of the seat; the lids hinge on it
 BATTEN_STOCK = 2500
@@ -281,8 +287,12 @@ def corner_panels(d: Design) -> list[BoxPanel]:
     # counter
     if c == "liftlid":
         p.append(BoxPanel("L", "Counter, bay", "Fronts and counter", (x0, yr, cz, xs1 - x0, yf - yr, T), "front edge, right end"))
-        p.append(BoxPanel("U", "Counter lid, tower", "Fronts and counter", (xs1, 0, cz, d.tower_w, yf, T),
-                          "front edge; finger grip routed underneath"))
+        # the lid hinges on a fixed strip at the wall, as the bench lids do: a piano hinge needs a fixed leaf
+        p.append(BoxPanel("U0", "Counter strip, tower (fixed)", "Fronts and counter", (xs1, 0, cz, d.tower_w, HINGE_STRIP, T),
+                          "front edge"))
+        p.append(BoxPanel("U", "Counter lid, tower", "Fronts and counter",
+                          (xs1, HINGE_STRIP + LID_GAP, cz, d.tower_w, yf - HINGE_STRIP - LID_GAP, T),
+                          "front edge round r 3; finger chamfer under the front edge"))
     else:
         p.append(BoxPanel("L", "Counter", "Fronts and counter", (x0, yr, cz, xt1 - x0, yf - yr, T), "front edge, right end"))
         p.append(BoxPanel("M", "Counter infill", "Fronts and counter", (xs1, 0, cz, d.tower_w, yr, T), "right end"))
@@ -421,6 +431,182 @@ def corner_options(d: Design) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- real shapes and fittings (geometry first, 2026-12-22)
+# The panels' cut sizes stay boxes (BoxPanel, the cut list); here they get their worked shape, and the fittings
+# from the shopping list get bodies, so the model, the drawings and the clash check show what will be built.
+# Joints and screws stay in the tables.
+BEND_R = 10              # inner bend radius of the bracket, about one bar thickness (cold bent; the maker confirms)
+SCREW_HOLE, ANCHOR_HOLE = 4.5, 10.5      # catalogue: arm 2 x 4.5, upstand 1 x 10.5
+EDGE_R = 3               # round on the front top edge of the lids and the counter
+GRIP = (15, 12)          # finger chamfer under a lid's front edge: depth (y) and height (z)
+KNUCKLE, LEAF_W, LEAF_T = 5.0, 14.0, 1.0   # piano hinge 32 open: knuckle and the two leaves
+STAY = (18, 140, 55)     # envelope of a soft-down lid stay, closed (x, y, z); to confirm with the product bought
+CUP = (35, 12.5, 22.5)   # hinge cup: bore, depth, centre from the door's hinge edge (Blum 3 mm boring distance)
+RUNNER = (12.7, 45)      # drawer runner: width per side and height
+PIN = (5, 8)             # shelf pin: diameter and what stands out of the side
+
+
+def shelf_chamfer(d: Design) -> float:
+    """The chamfer on the shelf's back underside edge that clears the bracket's bend (0 when the wall gap does)."""
+    need = d.bar_stock.thickness + BEND_R - d.wall_gap + 2
+    return float(max(0, math.ceil(need)))
+
+
+def _arc(cy, cz, r, a0, a1, n=5):
+    return [(cy + r * math.cos(math.radians(a)), cz + r * math.sin(math.radians(a)))
+            for a in np.linspace(a0, a1, n)]
+
+
+def bracket_profile(d: Design, foot: float) -> list[tuple[float, float]]:
+    """The bracket's side view (y out of the wall, z up): the arm under the shelf and the upstand in the wall
+    gap, bent with BEND_R inside."""
+    t, ri = d.bar_stock.thickness, BEND_R
+    ro = ri + t
+    pts = [(d.arm, foot)] + _arc(ro, foot + ro, ro, 270, 180)
+    pts += [(0, foot + d.upstand), (t, foot + d.upstand)]
+    pts += _arc(t + ri, foot + t + ri, ri, 180, 270)
+    pts += [(d.arm, foot + t)]
+    return pts
+
+
+def board_profile(y0, y1, z0, T, *, back_chamfer=0.0, front_round=0.0, grip=None):
+    """A board's section (y, z) with its worked edges: a chamfer under the back edge (shelves, clear of the
+    bracket's bend), a round on the front top edge, a finger chamfer under the front edge."""
+    pts = [(y0 + back_chamfer, z0)] if back_chamfer else [(y0, z0)]
+    if grip:
+        pts += [(y1 - grip[0], z0), (y1, z0 + grip[1])]
+    else:
+        pts += [(y1, z0)]
+    if front_round:
+        pts += [(y1, z0 + T - front_round)] + _arc(y1 - front_round, z0 + T - front_round, front_round, 0, 90)[1:]
+    else:
+        pts += [(y1, z0 + T)]
+    pts += [(y0, z0 + T)]
+    if back_chamfer:
+        pts += [(y0, z0 + back_chamfer)]
+    return pts
+
+
+def panel_items(m, d: Design, p: BoxPanel):
+    """A base panel's body: its box, or its worked shape."""
+    (x, y, z), (dx, dy, dz) = p.box[:3], p.box[3:]
+    T = BOARD.thickness
+    if p.code in ("R", "U"):
+        return [m.profile("yz", board_profile(y, y + dy, z, T, front_round=EDGE_R, grip=GRIP), x, dx)]
+    if p.code == "L":
+        return [m.profile("yz", board_profile(y, y + dy, z, T, front_round=EDGE_R), x, dx)]
+    if p.code == "D":
+        cx = x + CUP[2]
+        bores = [m.cylinder("y", (cx, y - 1, zc), CUP[0], CUP[1] + 1) for zc in door_hinge_zs(p)]
+        return [m.subtract(m.box((x, y, z), (dx, dy, dz)), bores)]
+    return [m.box((x, y, z), (dx, dy, dz))]
+
+
+def door_hinge_zs(p: BoxPanel) -> list[float]:
+    z, dz = p.box[2], p.box[5]
+    return [z + 100, z + dz - 100]
+
+
+def fittings(m, d: Design, panels: list[BoxPanel]):
+    """Bodies for the fittings: piano hinges and stays of the lids, cup hinges and shelf pins (tower door),
+    runners (drawers). Positions as proposed; the products' own sizes to confirm when bought."""
+    T, B = BOARD.thickness, BATTEN
+    fit = dict(part="bench")
+
+    def piano(key, name, x0, length, y_hinge, z_top):
+        items = [m.box((x0, y_hinge - KNUCKLE / 2 - LEAF_W, z_top), (length, LEAF_W, LEAF_T)),
+                 m.box((x0, y_hinge + KNUCKLE / 2, z_top), (length, LEAF_W, LEAF_T)),
+                 m.cylinder("x", (x0, y_hinge, z_top + KNUCKLE / 2), KNUCKLE, length)]
+        m.element("IfcDiscreteAccessory", name, key, items, "fitting", tag=key.split("/", 1)[1].replace("/", "."),
+                  product=cat.STANGENSCHARNIER_32x600, **fit)
+
+    def stay(key, name, x0, y0, z_top):
+        m.element("IfcDiscreteAccessory", name, key, [m.box((x0, y0, z_top - STAY[2]), STAY)], "fitting",
+                  tag=key.split("/", 1)[1].replace("/", "."), product=cat.LID_STAY_SOFTCLOSE, **fit)
+
+    lids = [p for p in panels if p.code == "R"]
+    xb0, _ = d.bench_x
+    seat = d.front_z - T
+    joints = sorted({p.box[0] - LID_GAP / 2 for p in lids if p.box[0] > xb0 + 1})
+    for k, p in enumerate(lids, 1):
+        x, y = p.box[0], p.box[1]
+        piano(f"hinge/R/{k}", f"Lid hinge R{k}", x + 5, p.box[3] - 10, y - LID_GAP / 2, seat + T)
+        # the stay on the left of each lid: the bench end for the first, the back post of the joint for the rest
+        sx = xb0 + T if k == 1 else joints[k - 2] + B / 2
+        stay(f"stay/R/{k}", f"Lid stay R{k}", sx, T + 5, seat - B - 5)
+    for p in panels:
+        x, y, z, dx, dy, dz = p.box
+        if p.code == "U":
+            piano("hinge/U/1", "Counter lid hinge U1", x + 5, dx - 10, y - LID_GAP / 2, z + T)
+            stay("stay/U/1", "Counter lid stay U1", NICHE_X0 + T, T + 5, z - 5)
+        if p.code == "D":
+            for k, zc in enumerate(door_hinge_zs(p), 1):
+                cx = x + CUP[2]
+                items = [m.cylinder("y", (cx, y, zc), CUP[0] - 1, CUP[1] - 0.5),          # the cup, in its bore
+                         m.box((NICHE_X0 + T, y - 45, zc - 14), (cx - CUP[0] / 2 - NICHE_X0 - T, 44, 28))]  # arm and plate
+                m.element("IfcDiscreteAccessory", f"Door hinge D{k}", f"cuphinge/D/{k}", items, "fitting",
+                          tag=f"D.{k}", product=cat.BLUM_CLIPTOP_110, **fit)
+        if p.code == "H" and "adjustable" in p.name:
+            n = sum(1 for q in panels[:panels.index(p)] if q.code == "H") + 1
+            for side, xs in (("l", x - 1), ("r", x + dx + 1 - PIN[1])):
+                for j, yp in enumerate((y + 37, y + dy - 37), 1):
+                    m.element("IfcMechanicalFastener", f"Shelf pin H{n}{side}{j}", f"pin/H/{n}/{side}{j}",
+                              [m.cylinder("x", (xs, yp, z - PIN[0] / 2), PIN[0], PIN[1])], "fitting",
+                              tag=f"H{n}.{side}{j}", product=cat.SHELF_PINS_5, **fit)
+        if p.code == "X" and p.box[0] < NICHE_X0 + d.tower_w / 2:          # one runner pair per drawer (left side)
+            n = sum(1 for q in panels[:panels.index(p)] if q.code == "X" and q.box[0] < NICHE_X0 + d.tower_w / 2) + 1
+            zr = z + (dz - RUNNER[1]) / 2
+            items = [m.box((NICHE_X0 + T, y, zr), (RUNNER[0], dy, RUNNER[1])),
+                     m.box((NICHE_X0 + d.tower_w - T - RUNNER[0], y, zr), (RUNNER[0], dy, RUNNER[1]))]
+            m.element("IfcDiscreteAccessory", f"Drawer runners W{n}", f"runner/W/{n}", items, "fitting",
+                      tag=f"W{n}", product=cat.HETTICH_VOLLAUSZUG_350, **fit)
+
+
+def lid_opening(d: Design) -> float:
+    """How far a bench lid opens (degrees) before it leans on the back blade: the lid's section turned about the
+    hinge's knuckle until a point of it reaches the blade's face."""
+    T = BOARD.thickness
+    seat = d.front_z - T
+    y0 = T + HINGE_STRIP + LID_GAP
+    pts = np.array(board_profile(y0, MAIN_WALL_Y, seat, T, front_round=EDGE_R, grip=GRIP))
+    py, pz = y0 - LID_GAP / 2, seat + T + KNUCKLE / 2
+    for a in range(1, 181):
+        r = math.radians(a)
+        y = py + (pts[:, 0] - py) * math.cos(r) - (pts[:, 1] - pz) * math.sin(r)
+        z = pz + (pts[:, 0] - py) * math.sin(r) + (pts[:, 1] - pz) * math.cos(r)
+        if ((y < T) & (z > d.blade_bottom) & (z < d.counter_top)).any():
+            return float(a - 1)
+    return 180.0
+
+
+def fit_checks(d: Design, shapes: dict) -> dict:
+    """Do the parts fit: no two run into each other (the shapes as modelled, holes and bores taken out); the
+    shelf clears the bracket's bend; a finger gets under a lid; a lid opens far enough before it leans on the
+    back blade."""
+    from lab.furniture.clash import clashes
+    from lab.workbench import row, table
+
+    found = clashes(shapes, ignore=lambda a, b: a.startswith("anchor/") and b.startswith("wall/"))
+    names = {k: k for k in shapes}
+    rows = [row(["Parts running into each other", "none" if not found else f"{len(found)} pairs", "none",
+                 not found], [], ok=not found)]
+    for c in found[:12]:
+        rows.append(row([f"  {names[c['a']]} into {names[c['b']]}", " × ".join(f"{v:g}" for v in c["size"]) + " mm",
+                         "", False], [], ok=False))
+    ch = shelf_chamfer(d)
+    t = d.bar_stock.thickness
+    rows.append(row(["Shelf clear of the bracket's bend (r " + f"{BEND_R:g} inside)",
+                     f"chamfer {ch:g} × {ch:g} under the back edge" if ch else f"the {d.wall_gap:g} gap is enough",
+                     f"wall gap ≥ {t + BEND_R:g}, or a chamfer", True], [], ok=True))
+    rows.append(row(["Finger room under a lid (it sits flush on the front)", f"{GRIP[1]:g} high, {GRIP[0]:g} deep",
+                     "about 12", GRIP[1] >= 12], [], ok=GRIP[1] >= 12))
+    a = lid_opening(d)
+    rows.append(row(["Lid opens before it leans on the back blade", f"{a:g}°", "≥ 95° (the stay holds it)", a >= 95],
+                     [], ok=a >= 95))
+    t_ = table("fit-checks", "Fit and clearances", ["Check", "Found", "Needs", "OK"], rows)
+    return t_
+
+
 # ---------------------------------------------------------------- the wall (context)
 def wall_boxes(d: Design) -> list[tuple[str, str, tuple, tuple]]:
     """(key, name, min corner, size) of the wall faces around the niche, as drawn, plus the floor."""
@@ -453,6 +639,7 @@ def populate(m, d: Design, parts, base: list[BoxPanel] | None = None, frame: lis
     m.material("anchor", "Nylon anchor", "plastic", (0.55, 0.55, 0.58))
     m.material("wall", "Wall (context, as drawn)", "plaster", (0.85, 0.84, 0.82), transparency=0.55)
     m.material("batten", "Spruce batten, planed", "wood", (0.93, 0.85, 0.68))
+    m.material("fitting", "Steel, nickel-plated (fittings)", "steel", (0.66, 0.67, 0.69))
     m.group("shelves", "Shelves", "Sub-project 1: shelves 2 to 4 with brackets and anchors")
     m.group("bench", "Bench and corner", "Sub-project 2: tray bay, corner tower, counter, bench, back blade")
     m.group("wall", "Wall (context)", "The walls and floor around the niche, as drawn; not part of the build")
@@ -463,24 +650,29 @@ def populate(m, d: Design, parts, base: list[BoxPanel] | None = None, frame: lis
               predefined="FLOOR", part="wall")
     for i, p in enumerate(base or [], 1):
         same = sum(1 for q in (base or [])[:i] if q.code == p.code)
-        m.element("IfcPlate", f"{p.name} {p.code}{same}", f"base/{p.code}/{same}", [m.box(p.box[:3], p.box[3:])], "board",
+        m.element("IfcPlate", f"{p.name} {p.code}{same}", f"base/{p.code}/{same}", panel_items(m, d, p), "board",
                   predefined="SHEET", tag=f"{p.code}{same}", product=BOARD.product, part="bench")
     for i, b in enumerate(frame or [], 1):
         same = sum(1 for q in (frame or [])[:i] if q.code == b.code)
         m.element("IfcMember", f"{b.name} {b.code}{same}", f"frame/{b.code}/{same}", [m.box(b.box[:3], b.box[3:])],
                   "batten", predefined="POST" if b.code == "FP" else "MEMBER", tag=f"{b.code}{same}",
                   product=cat.KANTHOLZ_44x44_2500, part="bench")
+    if base:
+        fittings(m, d, base)
     shelf = parts[0]
     b, t = d.bar_stock.width, d.bar_stock.thickness
+    ch = shelf_chamfer(d)
     for (ref, z), pos in zip(d.undersides.items(), shelf.positions):
+        sx, sy, sz = pos
         m.element("IfcFurniture", f"Shelf {ref}", f"shelf/{ref}",
-                  [m.box(pos, (d.shelf_l, d.shelf_d, BOARD.thickness))], "board", predefined="SHELF",
-                  tag=ref, product=BOARD.product, part="shelves")
+                  [m.profile("yz", board_profile(sy, sy + d.shelf_d, sz, BOARD.thickness, back_chamfer=ch), sx, d.shelf_l)],
+                  "board", predefined="SHELF", tag=ref, product=BOARD.product, part="shelves")
         for i, bx in enumerate(bracket_xs(d), 1):
             x = NICHE_X0 + d.standoff + bx - b / 2
             foot = z - t                                  # arm underside
-            items = [m.box((x, 0, foot), (b, d.arm, t)),        # arm, under the shelf
-                     m.box((x, 0, foot + t), (b, t, d.upstand - t))]   # upstand, in the wall gap
+            holes = [m.cylinder("z", (x + b / 2, yh, foot - 1), SCREW_HOLE, t + 2) for yh in (40, d.arm - 40)]
+            holes.append(m.cylinder("y", (x + b / 2, -1, foot + d.anchor_at), ANCHOR_HOLE, t + 2))
+            items = [m.subtract(m.profile("yz", bracket_profile(d, foot), x, b), holes)]   # bent flat bar, drilled
             m.element("IfcDiscreteAccessory", f"Bracket {ref}.{i}", f"bracket/{ref}/{i}", items, "steel",
                       predefined="BRACKET", tag=f"B-{ref}.{i}", product=cat.BRACKET_L_30x10, part="shelves")
             m.element("IfcMechanicalFastener", f"Anchor {ref}.{i}", f"anchor/{ref}/{i}",
@@ -586,6 +778,15 @@ BENCH_ASSUMPTIONS = [
     "drawn plain: its recess and the radiator are not modelled.",
     "Lid stays: no listing with a reliable price; choose one rated for the lid's torque (see Checks).",
     "Carcass screws are counted at about 8 per panel; the joints (screws, dowels or Lamello) are not designed yet.",
+    "Fittings are modelled at their proposed places with typical sizes (2026-12-22): a piano hinge on top at the "
+    "back of each lid (knuckle on the joint to the hinge strip), a soft-down stay on the left of each lid (bench "
+    "end or back post), cup hinges 22.5 from the door's edge and 100 from its ends, shelf pins 37 from the front "
+    "and back, runners centred on the drawer sides. Check each against the product bought.",
+    "The lids sit flush on the bench front, so the finger grip is a 15 x 12 chamfer under the lid's front edge "
+    "(a grip routed underneath could not be reached). With the stay open the lid leans on the back blade at "
+    "about 100 degrees.",
+    "The lift-up counter (corner option 4) hinges on a fixed 60 mm strip at the wall, like the bench lids: a "
+    "piano hinge needs a fixed leaf.",
 ]
 
 
@@ -845,7 +1046,7 @@ def _cost_categories(lines_s, lines_b) -> list[dict]:
 
 
 def _help(d: Design, *, books, heavy, br_books, br_heavy, alt, lid, mass, torque, layout, blayout,
-          shelf_cost: dict, bench_cost: dict, categories: list[dict]) -> dict:
+          shelf_cost: dict, bench_cost: dict, categories: list[dict], fit: dict | None = None) -> dict:
     """Explanations for the summary in the header, in plain words: a sentence for the tooltip, sections and a
     glossary ("words") for the modal, the numbers of this build, and the data of a concept storyboard
     (a few simple frames explaining the idea with a generic example; drawn by the workbench)."""
@@ -863,6 +1064,9 @@ def _help(d: Design, *, books, heavy, br_books, br_heavy, alt, lid, mass, torque
          f"{br_heavy.stress_design} of {br_heavy.stress_limit} N/mm²"),
         ("Lid bend, person", lid.ok, f"{lid.deflection_mm} of {lid.deflection_limit_mm} mm"),
     ]
+    for r in (fit or {}).get("rows", []):
+        if r["ok"] is not None and not str(r["cells"][0]).startswith("  "):
+            checks_list.append((r["cells"][0], r["ok"], str(r["cells"][1])))
     n_fail = sum(1 for c in checks_list if not c[1])
     sheets = len(layout.sheets) + len(blayout.sheets)
     return {
@@ -886,6 +1090,11 @@ def _help(d: Design, *, books, heavy, br_books, br_heavy, alt, lid, mass, torque
                           "weak, so the brackets are thicker steel made to order; and the first bench lid bent too "
                           "much, so the bench got a timber frame. The rule: if a check fails, change the design, "
                           f"never the limit. Right now {n_fail} of {len(checks_list)} fail."]},
+                {"heading": "Does it fit together",
+                 "body": ["A second kind of check looks at the shapes, not the loads: no two parts may run into each "
+                          "other (a screw in its hole is fine, a hinge cup needs its bore), the shelf must clear the "
+                          "bracket's bend, a finger must get under a lid, and a lid must open far enough before it "
+                          "leans on the back blade. These are in the table Fit and clearances."]},
             ],
             "words": [["Load", "the weight a part has to carry"],
                       ["Bend (deflection)", "how far a part moves down under the load, in mm"],
@@ -1037,6 +1246,8 @@ GRIPS = {
     "tower_shelf_top": ["base/H/"],
     "bench_inset": ["base/N/2"],
     "blade_bottom": ["base/S/"],
+    "arm": ["bracket/"],                                         # across, in a section (the height is S2 to S4)
+    "end_inset": ["bracket/S2/1", "bracket/S3/1", "bracket/S4/1"],   # the first bracket of each shelf, along it
 }
 
 
@@ -1057,7 +1268,7 @@ def values_in_full(values: dict) -> dict:
 def workbench(values: dict, out_dir: Path) -> dict:
     """Build the design from the app's values; the IFC goes to out_dir. Returns the views as data."""
     from lab.furniture.outputs import cutting_svg, shopping_lines
-    from lab.workbench import handles, ortho_svg, row, stat, table
+    from lab.workbench import handles, row, stat, table
 
     d = _design_from(values)
     parts, hardware = design(d)
@@ -1156,22 +1367,50 @@ def workbench(values: dict, out_dir: Path) -> dict:
     cut_a = NICHE_X0 + d.standoff + xs[0]
     in_bench = [NICHE_X0 + d.standoff + x for x in xs if xb0 + 200 < NICHE_X0 + d.standoff + x < xb1 - 200]
     cut_b = in_bench[len(in_bench) // 2] if in_bench else (xb0 + xb1) / 2
+    # elevation and sections cut from the model as written (lab.workbench.cut): every shaped edge, hole and
+    # fitting shows; the room is drawn but Fit frames the build
+    from lab.workbench.cut import View, draw, meshes
+    import ifcopenshell
+    ms = meshes(ifcopenshell.open(str(out_dir / "kitchen-niche.ifc")))
+    room = {e["guid"] for e in els if e["key"].startswith("wall/")}
+    W = lambda x, y, z: (x / 1000, -y / 1000, z / 1000)          # noqa: E731  project mm to IFC world m
+    xr = NICHE_X0 + d.standoff + d.shelf_l + 40
+    levels = [(W(xr, 0, z), f"{r}") for r, z in d.undersides.items()]
+    xb0, xb1 = d.bench_x
+    xn1 = NICHE_X0 + d.niche_w
+    chain = lambda pts: [(pts[i], pts[i + 1], 0.0) for i in range(len(pts) - 1)]   # noqa: E731
+    xd = xr + 120
+    edims = [(W(NICHE_X0, 0, d.s4 + 260), W(xn1, 0, d.s4 + 260), 0.0)]               # between the reveals
+    edims += chain([W(xd, 0, z) for z in (0, d.s2, d.s3, d.s4)])                     # shelf undersides
+    edims += chain([W(x, 0, -160) for x in (STEP_X0, NICHE_X0, NICHE_X0 + d.tower_w, xb1, xn1)])
+    edims += chain([W(STEP_X0 - 120, 0, z) for z in (0, d.front_z, d.counter_top)])  # the 450 and 869 lines
+    elev = View("elevation", "Front elevation, looking at the niche's back wall", (1, 0, 0), (0, 0, 1),
+                axes="xz", labels=levels, dims=edims, context=room)
+
+    def sec(vid, title, x):
+        y0 = d.wall_gap
+        dims = chain([W(x, y, d.s4 + 120) for y in (0, y0, y0 + d.shelf_d)])               # wall gap, shelf depth
+        dims += [(W(x, 0, d.s2 - 200), W(x, d.arm, d.s2 - 200), 0.0)]                        # bracket arm
+        dims += [(W(x, 0, -160), W(x, MAIN_WALL_Y, -160), 0.0)]                              # bench and counter depth
+        dims += chain([W(x, MAIN_WALL_Y + 120, z) for z in (0, d.front_z, d.counter_top)])
+        return View(vid, title, (0, -1, 0), (0, 0, 1), cut=x / 1000, axes="yz", context=room, dims=dims,
+                    labels=[(W(x, d.shelf_d + d.wall_gap + 40, z), r) for r, z in d.undersides.items()])
+    plan = View("plan", "Plan at 600, looking down", (1, 0, 0), (0, 1, 0), cut=-0.6, context=room)
     drawings = [
-        {"id": "elevation", "title": "Elevation", "axes": "xz",
-         "svg": ortho_svg(els, "front", "Front elevation, looking at the niche's back wall",
-                          frame={"x": (NICHE_X0, NICHE_X0 + d.niche_w)})},
+        {"id": "elevation", "title": "Elevation", "axes": "xz", "svg": draw(ms, elev)},
         {"id": "section", "title": "Section A–A", "axes": "yz",
-         "svg": ortho_svg(els, "side", f"Section A–A through the tower and the first bracket (x = {mm(round(cut_a))})",
-                          cut_x=cut_a)},
+         "svg": draw(ms, sec("section", f"Section A–A through the tower and the first bracket (x = {mm(round(cut_a))})", cut_a))},
         {"id": "section-b", "title": "Section B–B", "axes": "yz",
-         "svg": ortho_svg(els, "side", f"Section B–B through the bench and a bracket (x = {mm(round(cut_b))})",
-                          cut_x=cut_b)},
+         "svg": draw(ms, sec("section-b", f"Section B–B through the bench and a bracket (x = {mm(round(cut_b))})", cut_b))},
+        {"id": "plan", "title": "Plan", "svg": draw(ms, plan)},
         {"id": "cutting", "title": "Shelves: cutting plan",
          "svg": cutting_svg(layout, "Shelves: cutting plan", piece_ids=piece_ids, app=True)},
         {"id": "bench-cutting", "title": "Bench: cutting plan",
          "svg": cutting_svg(blayout, "Bench and corner: cutting plan", piece_ids=bpiece_ids, app=True)},
     ]
-    ok_all = books.ok and heavy.ok and br_books.ok and br_heavy.ok and lid.ok
+    fit = fit_checks(d, _boxes_of(values_in_full(values)))
+    fit_ok = all(r["ok"] is not False for r in fit["rows"])
+    ok_all = books.ok and heavy.ok and br_books.ok and br_heavy.ok and lid.ok and fit_ok
     summary = [
         stat("Checks", text="all pass" if ok_all else "a check fails", ok=ok_all, help="checks"),
         stat("Shelf front drop", br_heavy.droop_front_mm, "mm", of=1.5, ok=br_heavy.ok, help="bracket-droop"),
@@ -1185,12 +1424,12 @@ def workbench(values: dict, out_dir: Path) -> dict:
     _, bench_cost = shopping_md(lines_b)
     help_ = _help(d, books=books, heavy=heavy, br_books=br_books, br_heavy=br_heavy, alt=alt, lid=lid, mass=mass,
                   torque=torque, layout=layout, blayout=blayout, shelf_cost=shelf_cost, bench_cost=bench_cost,
-                  categories=_cost_categories(lines_s, lines_b))
+                  categories=_cost_categories(lines_s, lines_b), fit=fit)
     # drag handles: the elements you grab to change an input in the views (lab.workbench.handles)
     edit = handles(_boxes_of, values_in_full(values), GRIPS, {e["key"]: e["guid"] for e in els},
                    WORKBENCH["params"])
     return {"elements": els, "parts": PARTS, "handles": edit,
-            "tables": [cut, shop, pos, cornert, bcut, framet, bshop, bunits], "checks": [shelf_checks, bracket_checks, lid_checks],
+            "tables": [cut, shop, pos, cornert, bcut, framet, bshop, bunits], "checks": [fit, shelf_checks, bracket_checks, lid_checks],
             "drawings": drawings, "summary": summary, "help": help_, "notes": ASSUMPTIONS + BENCH_ASSUMPTIONS,
             "model": "kitchen-niche.ifc"}
 

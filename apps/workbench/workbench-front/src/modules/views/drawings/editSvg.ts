@@ -1,57 +1,50 @@
-import { moves, stretch } from "../../edit/edit";
+import { moves } from "../../edit/edit";
 import type { Preview } from "../../edit/state";
 
-const ATTRS = ["x", "y", "width", "height"] as const;
-
-/** Puts every shape a preview moved back where the drawing has it. */
+/** Puts every element a preview moved back where the drawing has it. */
 export function restoreSvg(host: HTMLElement) {
-  host.querySelectorAll<SVGRectElement>("rect[data-ox]").forEach((r) => {
-    for (const a of ATTRS) r.setAttribute(a, r.dataset[`o${a[0]}`]!);
-    for (const a of ATTRS) delete r.dataset[`o${a[0]}`];
+  host.querySelectorAll(".previewed").forEach((g) => {
+    g.removeAttribute("transform");
+    g.classList.remove("previewed");
   });
-  host.querySelectorAll(".previewed").forEach((g) => g.classList.remove("previewed"));
 }
 
 /** Shows a drag's preview on a drawing whose sheet shows the project axes `axes` (right, up): each affected
- * element's rectangles move and stretch as the build would move them (svg x is the first axis, svg y runs
- * down the second). Axes the sheet doesn't show are left alone. */
+ * element moves and stretches as the build would move it, by a transform on each of its groups (a cut
+ * drawing draws an element as several groups, one per face, in depth order). svg x is the first axis; svg y
+ * runs down the second. Axes the sheet doesn't show are left alone. */
 export function previewSvg(host: HTMLElement, p: Preview, axes: string) {
   restoreSvg(host);
   const dv = p.to - p.from;
   if (!dv) return;
   for (const [id, list] of moves(p.handle, dv)) {
-    const g = host.querySelector(`[data-id="${CSS.escape(id)}"]`);
-    if (!g) continue;
-    const rects = [...g.querySelectorAll<SVGRectElement>("rect")];
-    if (!rects.length) continue;
-    const box = rects.map((r) => ({ x: +r.getAttribute("x")!, y: +r.getAttribute("y")!, w: +r.getAttribute("width")!, h: +r.getAttribute("height")! }));
-    const next = box.map((b) => ({ ...b }));
+    const groups = [...host.querySelectorAll<SVGGElement>(`[data-id="${CSS.escape(id)}"]`)];
+    if (!groups.length) continue;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const g of groups) {
+      const b = g.getBBox();
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+    }
+    // x' = a x + e, y' = d y + f
+    let a = 1, e = 0, d = 1, f = 0;
     for (const m of list) {
       if (m.axis === axes[0]) {
-        const l = Math.min(...box.map((b) => b.x)), h = Math.max(...box.map((b) => b.x + b.w));
-        next.forEach((n, i) => {
-          const a = stretch(box[i].x, l, h, m.dlo, m.dhi), b = stretch(box[i].x + box[i].w, l, h, m.dlo, m.dhi);
-          n.x = a;
-          n.w = b - a;
-        });
+        const s = x1 > x0 ? (x1 - x0 + m.dhi - m.dlo) / (x1 - x0) : 1;
+        a = s;
+        e = x0 + m.dlo - x0 * s;
       } else if (m.axis === axes[1]) {
-        // up in the project is down in the svg: work with v = -y
-        const l = Math.min(...box.map((b) => -(b.y + b.h))), h = Math.max(...box.map((b) => -b.y));
-        next.forEach((n, i) => {
-          const lo = stretch(-(box[i].y + box[i].h), l, h, m.dlo, m.dhi), hi = stretch(-box[i].y, l, h, m.dlo, m.dhi);
-          n.y = -hi;
-          n.h = hi - lo;
-        });
+        // up in the project is down in the svg: with v = -y, the interval is [-y1, -y0]
+        const L = -y1, H = -y0;
+        const s = H > L ? (H - L + m.dhi - m.dlo) / (H - L) : 1;
+        d = s;
+        f = L * s - L - m.dlo;
       }
     }
-    rects.forEach((r, i) => {
-      for (const a of ATTRS) r.dataset[`o${a[0]}`] = r.getAttribute(a)!;
-      const n = next[i];
-      r.setAttribute("x", String(n.x));
-      r.setAttribute("y", String(n.y));
-      r.setAttribute("width", String(Math.max(0, n.w)));
-      r.setAttribute("height", String(Math.max(0, n.h)));
-    });
-    g.classList.add("previewed");
+    if (a === 1 && e === 0 && d === 1 && f === 0) continue;
+    for (const g of groups) {
+      g.setAttribute("transform", `matrix(${a} 0 0 ${d} ${e} ${f})`);
+      g.classList.add("previewed");
+    }
   }
 }

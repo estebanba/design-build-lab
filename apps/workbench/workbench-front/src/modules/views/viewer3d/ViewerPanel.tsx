@@ -425,7 +425,7 @@ export function ViewerPanel() {
           {load.state === "loading" ? "Loading the model…" : load.state === "error" ? load.error : project?.parametric ? "Building…" : "This project has no model yet"}
         </p>
       )}
-      {hint && <p className="viewer-hint">Drag to orbit, right-drag or arrow keys to pan, wheel to zoom. Click selects, Shift adds.</p>}
+      {hint && <p className="viewer-hint">Drag to orbit, right-drag or arrow keys to pan, wheel to zoom. Click selects, Shift adds; drag a selected part to change its size.</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-"""Write furniture as IFC4: boards as boxes, L-brackets as two boxes, anchors as cylinders.
+"""Write furniture as IFC4: boards as boxes, shaped parts as extruded profiles (a bent bracket, a lid with a
+rounded edge and a finger grip), fittings as cylinders and profiles, drilled holes as boolean differences.
 
 Positions come in millimetres in the project's coordinates (x along the wall, y out of the wall,
 z up) and are written in metres. That project frame is left-handed (seen from the room: x right,
@@ -109,6 +110,49 @@ class FurnitureModel:
                                    "kind": "cylinder"}
         return item
 
+    # planes for profiles: the profile's 2D axes in project coordinates, the extrusion axis, and how they are
+    # written (IFC placement axis and reference direction; y is mirrored, see the module's docstring)
+    _PLANES = {
+        "yz": {"along": 0, "axis": (1, 0, 0), "ref": (0, 1, 0), "to2d": lambda a, b: (-a, b)},
+        "xz": {"along": 1, "axis": (0, -1, 0), "ref": (1, 0, 0), "to2d": lambda a, b: (a, b)},
+        "xy": {"along": 2, "axis": (0, 0, 1), "ref": (1, 0, 0), "to2d": lambda a, b: (a, -b)},
+    }
+
+    def profile(self, plane: str, pts, start: float, length: float):
+        """A prism: the closed polygon `pts` (mm, in the plane's two project axes: (y, z) for "yz", (x, z) for
+        "xz", (x, y) for "xy") extruded `length` along the third axis from `start` (a coordinate on it)."""
+        pl = self._PLANES[plane]
+        q = [pl["to2d"](a, b) for a, b in pts]
+        line = self.f.createIfcPolyline([self.f.createIfcCartesianPoint((a / 1000, b / 1000)) for a, b in q + q[:1]])
+        prof = self.f.createIfcArbitraryClosedProfileDef("AREA", None, line)
+        loc = [0.0, 0.0, 0.0]
+        loc[pl["along"]] = start if pl["along"] != 1 else -start
+        pos = self.f.createIfcAxis2Placement3D(self._pt(*loc), self._dir(*pl["axis"]), self._dir(*pl["ref"]))
+        item = self.f.createIfcExtrudedAreaSolid(prof, pos, self._dir(0, 0, 1), length / 1000)
+        self._shapes[item.id()] = _profile_box(plane, pts, start, length)
+        return item
+
+    def cylinder(self, axis: str, start, diameter: float, length: float):
+        """A cylinder along the project axis "x", "y" or "z" (positive direction) from the centre of its start
+        face `start`."""
+        x, y, z = start
+        d = {"x": ((1, 0, 0), (0, 1, 0)), "y": ((0, -1, 0), (1, 0, 0)), "z": ((0, 0, 1), (1, 0, 0))}[axis]
+        prof = self.f.createIfcCircleProfileDef("AREA", None, None, diameter / 2000)
+        pos = self.f.createIfcAxis2Placement3D(self._pt(x, -y, z), self._dir(*d[0]), self._dir(*d[1]))
+        item = self.f.createIfcExtrudedAreaSolid(prof, pos, self._dir(0, 0, 1), length / 1000)
+        self._shapes[item.id()] = _cylinder_box(axis, start, diameter, length)
+        return item
+
+    def subtract(self, item, tools):
+        """`item` with the `tools` taken out (drilled holes, a hinge cup's bore): one boolean result. An element
+        made of boolean results is written as a CSG body."""
+        res = item
+        for t in tools:
+            res = self.f.createIfcBooleanResult("DIFFERENCE", res, t)
+        if res is not item:
+            self._shapes[res.id()] = self._shapes[item.id()]
+        return res
+
     # ---------------------------------------------------------------- elements
     def element(self, ifc_class, name, key, items, mat, predefined=None, tag=None, product: Product | None = None,
                 part: str | None = None):
@@ -118,7 +162,10 @@ class FurnitureModel:
             el.Tag = tag
         api.spatial.assign_container(self.f, products=[el], relating_structure=self.storey)
         api.geometry.edit_object_placement(self.f, product=el, matrix=np.eye(4))
-        rep = self.f.createIfcShapeRepresentation(self.body, "Body", "SweptSolid", items)
+        csg = [i.is_a("IfcBooleanResult") for i in items]
+        if any(csg) and not all(csg):
+            raise ValueError(f"{key}: a body is either all boolean results or none (write holes on every item)")
+        rep = self.f.createIfcShapeRepresentation(self.body, "Body", "CSG" if all(csg) else "SweptSolid", items)
         api.geometry.assign_representation(self.f, product=el, representation=rep)
         api.style.assign_representation_styles(self.f, shape_representation=rep, styles=[self.mats[mat][1]])
         api.material.assign_material(self.f, products=[el], type="IfcMaterial", material=self.mats[mat][0])
@@ -150,9 +197,12 @@ class FurnitureModel:
 
 
 class ShapeRecorder:
-    """Stands in for FurnitureModel where only the elements' boxes are wanted: the same `material`, `group`,
-    `box`, `cylinder_into_wall` and `element` calls, no IFC. A build script's element code runs against it in a
-    few milliseconds, so the workbench can ask "what moves if this input changes" (`lab.workbench.handles`)."""
+    """Stands in for FurnitureModel where only the elements' shapes are wanted: the same `material`, `group`,
+    `box`, `profile`, `cylinder`, `cylinder_into_wall`, `subtract` and `element` calls, no IFC. A build script's
+    element code runs against it in milliseconds, so the workbench can ask "what moves if this input changes"
+    (`lab.workbench.handles`) and the build can look for parts that run into each other (`lab.furniture.clash`).
+    Each shape is its bounding box (`min`, `size`) plus the exact primitive (`kind` and its parameters, and the
+    `holes` taken out of it)."""
 
     def __init__(self, *_args, **_kwargs):
         self.shapes: dict[str, list[dict]] = {}
@@ -165,12 +215,22 @@ class ShapeRecorder:
         pass
 
     def box(self, origin, size):
-        return {"min": list(origin), "size": list(size)}
+        return {"min": list(origin), "size": list(size), "kind": "box"}
 
     def cylinder_into_wall(self, at, diameter, length):
         x, y, z = at
-        r = diameter / 2
-        return {"min": [x - r, y - length, z - r], "size": [diameter, length, diameter]}
+        return self.cylinder("y", (x, y - length, z), diameter, length)
+
+    def profile(self, plane, pts, start, length):
+        return {**_profile_box(plane, pts, start, length), "kind": "prism", "plane": plane,
+                "pts": [tuple(p) for p in pts], "start": start, "length": length}
+
+    def cylinder(self, axis, start, diameter, length):
+        return {**_cylinder_box(axis, start, diameter, length), "kind": "cyl", "axis": axis,
+                "start": list(start), "d": diameter, "length": length}
+
+    def subtract(self, item, tools):
+        return {**item, "holes": list(item.get("holes", [])) + list(tools)}
 
     def element(self, ifc_class, name, key, items, mat, **_kwargs):
         self.shapes[key] = list(items)
@@ -179,3 +239,24 @@ class ShapeRecorder:
 
     def write(self, _path) -> None:
         pass
+
+
+def _profile_box(plane: str, pts, start: float, length: float) -> dict:
+    """The bounding box of an extruded profile, as a recorded shape (mm, project coordinates)."""
+    a = [p[0] for p in pts]
+    b = [p[1] for p in pts]
+    lo, hi = [0.0] * 3, [0.0] * 3
+    i, j, k = {"yz": (1, 2, 0), "xz": (0, 2, 1), "xy": (0, 1, 2)}[plane]
+    lo[i], hi[i], lo[j], hi[j] = min(a), max(a), min(b), max(b)
+    lo[k], hi[k] = start, start + length
+    return {"min": lo, "size": [h - m for h, m in zip(hi, lo)]}
+
+
+def _cylinder_box(axis: str, start, diameter: float, length: float) -> dict:
+    r = diameter / 2
+    lo = [c - r for c in start]
+    size = [diameter] * 3
+    k = "xyz".index(axis)
+    lo[k] = start[k]
+    size[k] = length
+    return {"min": lo, "size": size}

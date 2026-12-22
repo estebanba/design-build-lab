@@ -5,6 +5,7 @@ import { dragValue, gripsOf, readout, type Grip } from "../../edit/edit";
 import { EditReadout, useEdit } from "../../edit/state";
 import { useDesign } from "../../design/state";
 import { previewSvg, restoreSvg } from "./editSvg";
+import { useDrawings } from "./source";
 
 type Box = { x: number; y: number; w: number; h: number };
 const parseBox = (s: string | null): Box | null => {
@@ -42,7 +43,8 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
   const { result } = useBuild();
   const { selection, select, setHover, hiddenParts, partOf } = useModel();
   const hover = useHover();
-  const drawing = result?.drawings.find((d) => d.id === params.id);
+  const { drawings, state } = useDrawings();
+  const drawing = drawings.find((d) => d.id === params.id);
   const edit = useEdit();
   const source = `drawing:${params.id}`;
   // what the pointer and key handlers (set up once) need of this render
@@ -356,7 +358,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
         <button className="tool text" onClick={() => onKey({ key: "-", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom out" title="Zoom out (−)">−</button>
         <button className="tool text" onClick={() => onKey({ key: "+", preventDefault() {} } as React.KeyboardEvent)} aria-label="Zoom in" title="Zoom in (+)">+</button>
       </div>
-      {!drawing && <p className="viewer-note">{result ? "This build has no such drawing" : "Building…"}</p>}
+      {!drawing && <p className="viewer-note">{state === "loading" ? "Building…" : "This drawing isn't there any more"}</p>}
     </div>
   );
 }

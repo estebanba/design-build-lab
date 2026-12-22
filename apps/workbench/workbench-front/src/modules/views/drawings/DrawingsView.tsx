@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useBuild } from "../../build/state";
+import { useDrawings } from "./source";
 import { useProject } from "../../project/state";
 import { read, write } from "../../../core/storage";
 import { SheetPicker, splitTitle, type SheetOption } from "../../../ui/SheetPicker";
@@ -8,20 +8,27 @@ import { ImagePanel } from "../images/ImagePanel";
 
 const fileTitle = (file: string) => `${file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")} · ${file.split(".").pop()!.toUpperCase()}`;
 
-/** One view for every drawing: the build's drawings, grouped by sub-project, then the project's saved
- * exports and pictures. The sheet shown is kept per project. */
+/** One view for every drawing: the build's drawings (grouped by sub-project), or for a project that opens as
+ * a model the plans, sections and elevation cut from it; then the project's saved exports and pictures. The
+ * sheet shown is kept per project. */
 export function DrawingsView() {
   const { project } = useProject();
-  const { result } = useBuild();
+  const { drawings, state, error } = useDrawings();
   const key = `workbench.sheet.drawings.${project?.id}`;
   const [chosen, setChosen] = useState<string>(() => read(key, ""));
   useEffect(() => setChosen(read(key, "")), [key]);
   if (!project) return null;
   const options: SheetOption[] = [
-    ...(result?.drawings ?? []).map((d) => ({ id: `drawing:${d.id}`, ...splitTitle(d.title, "Drawings") })),
+    ...drawings.map((d) => ({ id: `drawing:${d.id}`, ...splitTitle(d.title, "Drawings") })),
     ...(project.images ?? []).map((im) => ({ id: `image:${im.folder}/${im.file}`, group: "Saved exports", label: fileTitle(im.file) })),
   ];
-  if (!options.length) return <p className="panel-note">{project.parametric && !result ? "Building…" : "No drawings in this project"}</p>;
+  if (!options.length) {
+    return (
+      <p className={`panel-note${state === "error" ? " error" : ""}`}>
+        {state === "loading" ? (project.parametric ? "Building…" : "Cutting plans and sections from the model…") : state === "error" ? `No drawings: ${error}` : "No drawings in this project"}
+      </p>
+    );
+  }
   const id = options.some((o) => o.id === chosen) ? chosen : options[0].id;
   const pick = (v: string) => {
     setChosen(v);
