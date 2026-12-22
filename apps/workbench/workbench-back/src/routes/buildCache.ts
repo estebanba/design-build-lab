@@ -22,11 +22,40 @@ async function codeStamp(id: string): Promise<number> {
 }
 
 /** Same project, values and code: the same build (cached on disk); parallel requests share one run. */
-const running = new Map<string, Promise<unknown>>();
+const running = new Map<string, { job: Promise<Record<string, unknown>>; ctl: AbortController; waiters: number }>();
 
 /** A build of these values: from the disk cache when the same project, values and code were built before,
  * else run once (parallel requests for the same build share the run). Returns the result and the build id. */
-export async function buildOnce(id: string, values: Record<string, number | string>): Promise<{ result: Record<string, unknown>; build: string }> {
+/** At most this many Python builds at once; the others wait their turn (each is a process of its own). */
+const MAX_BUILDS = 2;
+let active = 0;
+const waiting: (() => void)[] = [];
+async function slot(signal: AbortSignal): Promise<() => void> {
+  if (active >= MAX_BUILDS) {
+    await new Promise<void>((go, stop) => {
+      const turn = () => {
+        signal.removeEventListener("abort", leave);
+        go();
+      };
+      const leave = () => {
+        waiting.splice(waiting.indexOf(turn), 1);
+        stop(new LabError(499, "build cancelled"));
+      };
+      waiting.push(turn);
+      signal.addEventListener("abort", leave, { once: true });
+    });
+  }
+  active++;
+  return () => {
+    active--;
+    waiting.shift()?.();
+  };
+}
+
+/** A build of these values: from the disk cache when the same project, values and code were built before,
+ * else run once. Parallel requests for the same build share the run; it is cancelled (the Python killed) only
+ * when every request waiting for it has gone (the app aborts a build a newer keystroke replaced). */
+export async function buildOnce(id: string, values: Record<string, number | string>, signal?: AbortSignal): Promise<{ result: Record<string, unknown>; build: string }> {
   const sorted = Object.fromEntries(Object.entries(values).sort(([a], [b]) => a.localeCompare(b)));
   const json = JSON.stringify(sorted);
   const stamp = await codeStamp(id).catch(() => {
@@ -42,23 +71,40 @@ export async function buildOnce(id: string, values: Record<string, number | stri
     return { result: JSON.parse(await readFile(cached, "utf8")), build };
   }
   const key = `${id}/${build}`;
-  let job = running.get(key) as Promise<Record<string, unknown>> | undefined;
-  if (!job) {
-    job = (async () => {
-      await mkdir(dir, { recursive: true });
+  let run = running.get(key);
+  if (!run) {
+    const ctl = new AbortController();
+    const job = (async () => {
+      const done = await slot(ctl.signal);
       try {
-        const r = parseLab<Record<string, unknown>>(await runLab(["build", id, "--values", json, "--out", dir]));
+        await mkdir(dir, { recursive: true });
+        const r = parseLab<Record<string, unknown>>(await runLab(["build", id, "--values", json, "--out", dir], { signal: ctl.signal }));
         await writeFile(cached, JSON.stringify(r));
         prune(path.join(CACHE, id)).catch(() => undefined);
         return r;
       } catch (e) {
         await rm(dir, { recursive: true, force: true });
         throw e;
+      } finally {
+        done();
       }
     })().finally(() => running.delete(key));
-    running.set(key, job);
+    job.catch(() => undefined); // a cancelled run nobody waits for is not an unhandled rejection
+    run = { job, ctl, waiters: 0 };
+    running.set(key, run);
   }
-  return { result: await job, build };
+  const r = run;
+  r.waiters++;
+  const leave = () => {
+    if (--r.waiters === 0) r.ctl.abort();
+  };
+  signal?.addEventListener("abort", leave, { once: true });
+  try {
+    return { result: await r.job, build };
+  } finally {
+    signal?.removeEventListener("abort", leave);
+    if (!signal?.aborted) r.waiters--;
+  }
 }
 
 async function prune(projectCache: string) {
