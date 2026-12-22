@@ -26,9 +26,10 @@ Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<
 
 ```
 browser (5430)                    workbench-back (4200)            the lab's Python
-React, dockview windows  --/api-->  Express routes  --spawn-->  uv run python -m lab.workbench
-3D: web-ifc + three.js              build cache (.cache/)       list | describe | build
-2D: the build's SVG                 serves the IFC files        projects/<name>/build.py: WORKBENCH, workbench()
+React, dockview windows  --/api-->  src/routes/: projects,  --spawn-->  uv run python -m lab.workbench
+3D: web-ifc + three.js              build (+ cache in .cache/),         list | describe | build
+2D: the build's SVG                 files, variants,                    projects/<name>/build.py: WORKBENCH, workbench()
+                                    integrations, docs
 ```
 
 1. The Python does all design, checks, drawings and IFC writing. The app adds no engineering of its own.

@@ -1,10 +1,11 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Router, type NextFunction, type Request, type Response } from "express";
+import { Router, type Request } from "express";
 import { z } from "zod";
-import { PROJECTS } from "./config.js";
-import { LabError } from "./python.js";
+import { PROJECTS } from "../config.js";
+import { LabError } from "../python.js";
+import { PROJECT_ID, wrap, type Handler } from "./common.js";
 
 /** Design variants: named sets of input values, kept as JSON files in the project folder
  * (projects/<id>/variants/<variant>.json), so git versions them with the project. Each save appends a numbered
@@ -12,7 +13,6 @@ import { LabError } from "./python.js";
  * the build script makes it from the values: decision B1). */
 export const variants = Router();
 
-const PROJECT_ID = /^[a-z0-9][a-z0-9_-]*$/;
 const VARIANT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 const Values = z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), z.union([z.number().finite(), z.string().max(40)]));
@@ -21,8 +21,6 @@ const Version = z.object({ v: z.number().int().positive(), at: z.string(), messa
 const VariantFile = z.object({ name: z.string().min(1).max(80), notes: z.string().max(2000).default(""), versions: z.array(Version).min(1) });
 type VariantFile = z.infer<typeof VariantFile>;
 
-type Handler = (req: Request, res: Response) => Promise<void>;
-const wrap = (h: Handler) => (req: Request, res: Response, next: NextFunction) => h(req, res).catch(next);
 
 /** Every write goes through one queue: a save reads the file, appends and writes it back, so two saves at
  * once (two tabs, a double click) would otherwise both read the old file and one version would be lost, and

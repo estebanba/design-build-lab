@@ -99,6 +99,8 @@ What not to do:
 
 ### Then: the migration, one shippable step at a time
 
+All 13 steps done on 2026-12-22, each its own commit. Measured at 1440 × 900: the model and drawings went from 38 % to 52 % of the width, from 0 to 12 inputs visible on first load, from 17 tabs to 4, and from 591 to 89 re-renders per selection click (585 to 2 while idle). Not done from the findings list: the type-scale tokens (D A10), the selection's look in 3D (D A11), the box-projected 3D fit (D A12), motion details (D C1 to C8), bundle splitting (E 2.9), cancelling builds on the server (E 2.7), lint and tests (E 2.11), and the smaller items in the reports.
+
 Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 cheap. Steps 7 and 9 alone fix most of the "patch of tiles" impression. Each step updates [SPEC.md](../../SPEC.md) in the same commit.
 
 | Step | What | Status |
@@ -115,7 +117,7 @@ Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 
 | 10 | Outcome view and title block; each fact shown once | done 2026-12-22 (title block, ground, status de-duplicated; the Checks view stays the outcome detail) |
 | 11 | Compare as a mode | done 2026-12-22 |
 | 12 | Toolbar down to Views, Layout, Model ▾; rail for projects; Blender poll only while shown | done 2026-12-22 (workspace 38 % → 52 % of the width) |
-| 13 | Back end: split `routes.ts` by concern, no API change | |
+| 13 | Back end: split `routes.ts` by concern, no API change | done 2026-12-22 (also L22 Host check, L23 cache-hit time) |
 
 ## Findings by module
 
