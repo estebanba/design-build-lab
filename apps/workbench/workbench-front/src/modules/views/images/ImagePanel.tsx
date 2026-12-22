@@ -1,9 +1,8 @@
-import type { IDockviewPanelProps } from "dockview-react";
 import { useProject } from "../../project/state";
 import { api } from "../../../core/api";
 
 /** A saved picture or drawing export of the project (images/ or drawings/): PNG, JPEG, WebP, SVG or PDF. */
-export function ImagePanel({ params }: IDockviewPanelProps<{ id: string; folder: string; file: string }>) {
+export function ImagePanel({ params }: { params: { id: string; folder: string; file: string } }) {
   const { project } = useProject();
   if (!project) return null;
   const url = api.fileUrl(project.id, params.folder, params.file);

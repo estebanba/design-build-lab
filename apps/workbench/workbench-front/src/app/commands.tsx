@@ -34,23 +34,27 @@ export function useWorkspace(): WorkspaceState {
   return s;
 }
 
-const LAYOUT_VERSION = 3; // 2: inputs, elements and properties in the side panels; 3: sub-projects and images
+const LAYOUT_VERSION = 4; // 2: side panels; 3: sub-projects and images; 4: one Drawings and one Sheets view, the stage and a strip
 export const layoutKey = (id: string) => `workbench.layout.${id}.v${LAYOUT_VERSION}`;
 
 const add = (api: DockviewApi, v: ViewDef, position?: Parameters<DockviewApi["addPanel"]>[0]["position"], size?: { initialWidth?: number; initialHeight?: number }) =>
   api.addPanel({ id: v.id, component: v.component, title: v.title, params: v.params, position, ...size });
 
-/** Two tiles to start with: the 3D view, and beside it the drawings, tables and Checks as tabs.
- * Drag a tab to split further; the full-screen button in a tile's tab bar fills the workspace with it. */
+/** The starting layout: the 3D view and the drawings side by side (the stage), the tables and the checks in a
+ * strip below them. Compare is not opened until asked for. Drag a tab to split further; the full-screen button
+ * in a tile's tab bar fills the workspace with it. */
 export function defaultLayout(api: DockviewApi, views: ViewDef[]) {
   api.clear();
-  const [viewer, ...rest] = views;
+  const of = (k: ViewDef["component"]) => views.find((v) => v.component === k);
+  const viewer = of("viewer");
   if (!viewer) return;
   const v = add(api, viewer);
-  if (rest.length) {
-    const width = api.width ? Math.round(api.width * 0.48) : 560;
-    const first = add(api, rest[0], { referencePanel: v, direction: "right" }, { initialWidth: width });
-    rest.slice(1).forEach((r) => add(api, r, { referencePanel: first, direction: "within" }));
+  const drawings = of("drawings");
+  if (drawings) add(api, drawings, { referencePanel: v, direction: "right" }, { initialWidth: api.width ? Math.round(api.width * 0.42) : 420 });
+  const strip = [of("sheets"), of("checks")].filter((x): x is ViewDef => !!x);
+  if (strip.length) {
+    const first = add(api, strip[0], { direction: "below" }, { initialHeight: api.height ? Math.round(api.height * 0.34) : 260 });
+    strip.slice(1).forEach((r) => add(api, r, { referencePanel: first, direction: "within" }));
     first.api.setActive();
   }
   v.api.setActive();

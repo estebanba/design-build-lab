@@ -111,7 +111,7 @@ Steps 1 to 6 are code only and invisible on screen, and they make steps 7 to 12 
 | 6 | View registry replaces `viewsFor` and the toolbar icon map | done 2026-12-22 |
 | 7 | Left column = Design: variant bar and Inputs at full height | done 2026-12-22 (12 fields visible on first load) |
 | 8 | Right column = Inspect: model tree with visibility over Properties | done 2026-12-22 |
-| 9 | One Drawings view and one Sheets view with pickers; 17 tabs become 4 | |
+| 9 | One Drawings view and one Sheets view with pickers; 17 tabs become 4 | done 2026-12-22 |
 | 10 | Outcome view and title block; each fact shown once | |
 | 11 | Compare as a mode | |
 | 12 | Toolbar down to Views, Layout, Model ▾; rail for projects; Blender poll only while shown | |

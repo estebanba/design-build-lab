@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type { IDockviewPanelProps } from "dockview-react";
 import { useBuild } from "../../build/state";
 import { useHover, useModel } from "../../model/state";
 
@@ -33,7 +32,7 @@ function fitBox(s: SVGSVGElement, sheet: Box | null): Box | null {
 /** A 2D drawing from the build (SVG). Wheel zooms at the pointer, drag pans, double-click fits (to the build,
  * see fitBox; refitting as the tile resizes until you zoom or pan). Text never gets smaller than MIN_TEXT.
  * Shapes carry data-id (GlobalId): click selects (Shift adds), and the selection shows here too. */
-export function DrawingPanel({ params }: IDockviewPanelProps<{ id: string }>) {
+export function DrawingPanel({ params }: { params: { id: string } }) {
   const { result } = useBuild();
   const { selection, select, setHover, hiddenParts, partOf } = useModel();
   const hover = useHover();

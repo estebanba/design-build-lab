@@ -4,7 +4,6 @@ import type { BuildResult, Project, ViewDef, ViewKind } from "../core/types";
 import { compareView } from "../modules/compare/view";
 import { outcomeView } from "../modules/outcome/view";
 import { drawingView } from "../modules/views/drawings/view";
-import { imageView } from "../modules/views/images/view";
 import { sheetView } from "../modules/views/sheets/view";
 import { viewerView } from "../modules/views/viewer3d/view";
 
@@ -19,7 +18,7 @@ export interface ViewModule {
 }
 
 /** In the order the Views menu lists them. */
-export const VIEW_MODULES: ViewModule[] = [viewerView, drawingView, sheetView, outcomeView, compareView, imageView];
+export const VIEW_MODULES: ViewModule[] = [viewerView, drawingView, sheetView, outcomeView, compareView];
 
 export const viewComponents = Object.fromEntries(VIEW_MODULES.map((m) => [m.kind, m.component]));
 export const viewIcon = (kind: ViewKind) => VIEW_MODULES.find((m) => m.kind === kind)!.icon;

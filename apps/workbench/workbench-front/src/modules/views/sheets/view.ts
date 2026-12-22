@@ -1,9 +1,9 @@
 import type { ViewModule } from "../../../app/views";
 import { TableIcon } from "../../../ui/icons";
-import { TablePanel } from "./TablePanel";
+import { SheetsView } from "./SheetsView";
 
-/** One view per table the build makes. */
+/** One view for all the build's tables, with a picker. */
 export const sheetView: ViewModule = {
-  kind: "table", component: TablePanel, icon: TableIcon,
-  views: (_p, result) => (result?.tables ?? []).map((t) => ({ id: `table:${t.id}`, title: t.title, component: "table", params: { id: t.id } })),
+  kind: "sheets", component: SheetsView, icon: TableIcon,
+  views: (_p, result) => (result?.tables.length ? [{ id: "sheets", title: "Sheets", component: "sheets" }] : []),
 };
