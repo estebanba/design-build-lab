@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useBuild } from "../../build/state";
 import { useHover, useModel } from "../../model/state";
 import { dragValue, gripsOf, readout, type Grip } from "../../edit/edit";
@@ -94,7 +94,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
   };
 
   // new drawing text: keep the zoom when the sheet has the same extent (a rebuild that moved little)
-  useEffect(() => {
+  const newSheet = useEffectEvent(() => {
     const h = host.current;
     if (!h) return;
     h.innerHTML = drawing?.svg ?? "";
@@ -113,7 +113,8 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
     }
     paint();
     showPreview();
-  }, [drawing?.svg]);
+  });
+  useEffect(() => newSheet(), [drawing?.svg]);
 
   const showPreview = () => {
     const h = host.current;
@@ -124,7 +125,8 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
     if (!p || !live.current.axes || (p.committed && svgAtCommit.current !== live.current.svg)) return restoreSvg(h);
     previewSvg(h, p, live.current.axes);
   };
-  useEffect(() => edit.store.subscribe(showPreview), [edit.store]);
+  const onPreview = useEffectEvent(showPreview);
+  useEffect(() => edit.store.subscribe(() => onPreview()), [edit.store]);
 
   const paint = () => {
     const h = host.current;
@@ -220,8 +222,12 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
     }
   };
 
+  const applyNow = useEffectEvent(apply);
+  const fitNow = useEffectEvent(fit);
   useEffect(() => {
     const h = host.current!;
+    const fit = () => fitNow();
+    const apply = () => applyNow();
     let drag: { x: number; y: number; moved: boolean } | null = null;
     const toSvg = (e: { clientX: number; clientY: number }) => {
       const s = svgEl();
@@ -337,7 +343,7 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
       h.removeEventListener("pointerleave", onLeave);
       h.removeEventListener("dblclick", fit);
     };
-  }, []);
+  }, [edit, source]); // the provider's edit (made once) and this panel's sheet id: set up once
 
   return (
     <div className="drawing">

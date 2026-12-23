@@ -51,7 +51,7 @@ function ProjectDock({ project }: { project: Project }) {
       }
     }
     defaultLayout(api, viewsFor(project, result));
-  }, [api, result]);
+  }, [api, result, project]); // project is fixed for this dock (keyed by it)
 
   // a build that no longer makes a kind of view (no drawings, no tables) closes its tile; a saved layout
   // would otherwise keep showing "no such …" (review L20)
@@ -59,7 +59,7 @@ function ProjectDock({ project }: { project: Project }) {
     if (!api || !laidOut.current || (project.parametric && !result)) return;
     const offered = new Set(viewsFor(project, result).map((v) => v.id));
     for (const panel of [...api.panels]) if (!offered.has(panel.id)) panel.api.close();
-  }, [api, result]);
+  }, [api, result, project]);
 
   useEffect(() => {
     if (!api) return;
@@ -75,7 +75,7 @@ function ProjectDock({ project }: { project: Project }) {
         /* the dock went first */
       }
     };
-  }, [api]);
+  }, [api, attach, project.id]);
 
   const onDoubleClick = (e: React.MouseEvent) => {
     if (!api || !(e.target as Element).closest(".dv-tab")) return;

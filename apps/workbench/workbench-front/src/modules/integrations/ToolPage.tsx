@@ -20,7 +20,7 @@ export function ToolPage({ id }: { id: string }) {
   useEffect(() => {
     if (!t) return;
     api.doc(t.doc).then((md) => setDoc(marked.parse((md.match(t.section)?.[0] ?? md)) as string), () => setDoc("<p>Could not read docs/02_SETUP.md.</p>"));
-  }, [id]);
+  }, [t]); // t is TOOLS[id]: a constant per page
   // CADCraft's bridge, every 5 seconds while this page is open (as the page says)
   useEffect(() => {
     if (id !== "cadcraft") return;

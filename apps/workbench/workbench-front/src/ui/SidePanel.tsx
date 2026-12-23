@@ -26,7 +26,7 @@ export function SidePanel({
   const MIN = 220, MAX = 640;
   const clamp = (w: number) => Math.max(MIN, Math.min(MAX, w));
 
-  useEffect(() => localStorage.setItem(key, String(Math.round(width))), [width]);
+  useEffect(() => localStorage.setItem(key, String(Math.round(width))), [key, width]);
 
   if (!open)
     return (

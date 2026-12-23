@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useWorkspace } from "../../../app/commands";
@@ -58,6 +58,7 @@ export function ViewerPanel() {
 
   // the scene, once
   useEffect(() => {
+    const mk = marks.current; // the same objects for the whole life of the view
     const el = host.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -253,13 +254,13 @@ export function ViewerPanel() {
       c.removeEventListener("webglcontextrestored", onRestored);
       renderer.dispose();
       renderer.forceContextLoss(); // free the WebGL context now: each project switch makes a new one
-      marks.current.hovMat.dispose();
-      marks.current.selEdge.dispose();
-      marks.current.selMix.forEach((x) => x.dispose());
+      mk.hovMat.dispose();
+      mk.selEdge.dispose();
+      mk.selMix.forEach((x) => x.dispose());
       el.removeChild(c);
       three.current = null;
     };
-  }, []);
+  }, [edit]); // edit is the provider's, made once
 
   const setView = (view: ViewName) => {
     const t = three.current;
@@ -377,14 +378,12 @@ export function ViewerPanel() {
     }
     three.current?.render();
   };
-  useEffect(() => edit.store.subscribe(showPreview), [edit.store]);
+  const onPreview = useEffectEvent(showPreview);
+  useEffect(() => edit.store.subscribe(() => onPreview()), [edit.store]);
 
   // the model: shown when the model state has it; the camera is kept between builds of the same project
-  useEffect(() => {
-    const t = three.current;
-    if (!t || !loaded) return;
-    model.current = loaded;
-    t.scene.add(loaded.group);
+  // what a newly loaded model needs from this render: visibility, a drag's preview, the first fit, the marks
+  const placeModel = useEffectEvent(() => {
     visibility();
     previewed.current = [];
     showPreview(); // a drag under way while a build lands: the new model shows it too
@@ -394,6 +393,14 @@ export function ViewerPanel() {
       setView("iso");
     }
     paint();
+  });
+  useEffect(() => {
+    const t = three.current;
+    if (!t || !loaded) return;
+    const mk = marks.current;
+    model.current = loaded;
+    t.scene.add(loaded.group);
+    placeModel();
     return () => {
       // the model belongs to the model state: take it out of this scene and give back its own materials
       t.scene.remove(loaded.group);
@@ -402,8 +409,8 @@ export function ViewerPanel() {
         const edges = mesh.children[0] as THREE.LineSegments | undefined;
         if (edges) edges.material = loaded.edgeMat;
       }));
-      marks.current.selMix.forEach((x) => x.dispose());
-      marks.current.selMix.clear();
+      mk.selMix.forEach((x) => x.dispose());
+      mk.selMix.clear();
       if (model.current === loaded) model.current = null;
       t.render();
     };

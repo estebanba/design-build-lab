@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon } from "./icons";
 
 /** A toolbar button that opens a menu, with the menu-button pattern: focus moves into the menu, arrows move,
@@ -15,8 +15,10 @@ export function MenuButton({ label, icon, extra, children, onOpen }: {
     setOpen(false);
     if (focusTrigger) trigger.current?.focus();
   };
+  // the parent's callback is a new function each render: read the latest one without re-running the effect
+  const notify = useEffectEvent((o: boolean) => onOpen?.(o));
   useEffect(() => {
-    onOpen?.(open);
+    notify(open);
     if (!open) return;
     items()[0]?.focus();
     const out = (e: PointerEvent) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useBuild } from "../build/state";
@@ -11,7 +11,7 @@ import { buildMessage } from "../build/state";
 import { CloseIcon } from "../../ui/icons";
 import { loadIfc, type LoadedModel } from "../model/ifc"; // this panel is itself loaded on demand (App)
 import { fitCamera, visibleBox, type ViewName } from "../views/viewer3d/fit";
-import type { BuildResult, CompareItem, Param } from "../../core/types";
+import type { BuildResult, CompareItem, Param, Values } from "../../core/types";
 import { summaryValue } from "../../core/format";
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#000";
@@ -89,7 +89,6 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     el.appendChild(renderer.domElement);
     renderer.domElement.setAttribute("role", "img");
-    renderer.domElement.setAttribute("aria-label", `3D view: ${label}`);
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.2));
     const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -151,7 +150,10 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
       el.removeChild(renderer.domElement);
       cam.current = null;
     };
-  }, []);
+  }, [sync]); // one shared camera for every column, made once
+
+  // the column's name, for a screen reader (a rename doesn't rebuild the 3D view)
+  useEffect(() => host.current?.querySelector("canvas")?.setAttribute("aria-label", `3D view: ${label}`), [label]);
 
   const visibility = () => {
     const m = model.current;
@@ -163,6 +165,12 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
     cam.current?.render();
   };
   useEffect(visibility, [hidden, partOf]);
+  const showLoaded = useEffectEvent((c: Cam & { scene: THREE.Scene }) => {
+    visibility();
+    setState("ready");
+    sync.loaded(c);
+    c.render();
+  });
 
   useEffect(() => {
     const c = cam.current;
@@ -178,10 +186,7 @@ function MiniViewer({ url, partOf, hidden, sync, label }: { url: string | null; 
         }
         model.current = m;
         c.scene.add(m.group);
-        visibility();
-        setState("ready");
-        sync.loaded(c);
-        c.render();
+        showLoaded(c);
       },
       (e: Error) => e.name !== "AbortError" && setState("error"),
     );
@@ -225,16 +230,19 @@ export function ComparePanel() {
   const items = useMemo(() => compare.map((c) => ({ ...c, values: complete(c.values) })), [compare, complete]);
   const keyOf = (c: CompareItem) => JSON.stringify(Object.entries(c.values).sort());
 
-  // build the columns one after the other (each is cached by the back end: the second time is instant)
+  // build the columns one after the other (each is cached by the back end: the second time is instant); what is
+  // built already and the build function are read as they are now, the effect runs again only for new columns
+  const isBuilt = useEffectEvent((k: string) => !!built[k]);
+  const buildIt = useEffectEvent((v: Values, signal: AbortSignal) => buildOnce(v, signal));
   useEffect(() => {
     if (!project) return;
     const ctl = new AbortController();
     (async () => {
       for (const c of items) {
         const k = keyOf(c);
-        if (built[k] || ctl.signal.aborted) continue;
+        if (isBuilt(k) || ctl.signal.aborted) continue;
         try {
-          const r = await buildOnce(c.values, ctl.signal);
+          const r = await buildIt(c.values, ctl.signal);
           setBuilt((b) => ({ ...b, [k]: { result: r } }));
         } catch (e) {
           if ((e as Error).name === "AbortError") return;
@@ -249,7 +257,7 @@ export function ComparePanel() {
   useEffect(() => setBuilt({}), [rebuilds]);
 
   // a new set of columns starts from a fresh fit
-  useEffect(() => sync.reset(), [compare]);
+  useEffect(() => sync.reset(), [compare, sync]);
 
   if (!project?.parametric) return <p className="panel-note">Compare works on parametric projects.</p>;
   const back = (

@@ -156,6 +156,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | Lint: 0 errors, 0 warnings. The 19 warnings were effects that run on one value on purpose; they now read the render's latest values through React's `useEffectEvent` (drawing and 3D views, Compare, model tree, menus), keep their real triggers, and list what is fixed for their lifetime (a dock keyed by its project, the shared camera, the provider's edit). Every browser script gives the same results |
 | 2026-12-23 | Firefox 162 runs the app (Playwright): the niche's model and drawings, typing, undo, dragging, FZK-Haus with its plan; no console errors. All three engines tested |
 | 2026-12-23 | The ids-review link (open item 4): outside model folders from a git-ignored allow-list open as model-only projects (the Clinic's five models: 2,586 elements in Architectural, 3,704 in HVAC); `#/<project>?model=<file>&select=…` picks the model; an id without geometry selects its parts through IfcRelAggregates and spatial containment (three stairs: 27 parts). Room names in plans are sized to their room and hidden below 6.5 px instead of being enlarged over each other |
 | 2026-12-23 | Door swings in plans: a door's own Plan or FootPrint curves when the model has them (the sample apartment now writes its swings as drawn in the CAD plan), else IFC's convention (opens towards the placement's +y; SINGLE_SWING_LEFT hinged at the -x end, RIGHT at +x, double doors both; sliding and undefined doors none). Exporters disagree on the hand, so a model's own symbol wins |

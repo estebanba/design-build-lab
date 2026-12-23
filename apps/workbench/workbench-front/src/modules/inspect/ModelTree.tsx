@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useBuild } from "../build/state";
 import { useModel } from "../model/state";
 import { useProject } from "../project/state";
@@ -54,7 +54,7 @@ export const ModelTree = memo(function ModelTree() {
 
   // one element selected elsewhere: open its branch and class, then scroll the list (only the list: scrollIntoView
   // would scroll every ancestor, the whole frame included)
-  useEffect(() => {
+  const reveal = useEffectEvent(() => {
     if (selection.length !== 1) return;
     const e = elements.find((x) => x.guid === selection[0]);
     if (!e) return;
@@ -78,7 +78,8 @@ export const ModelTree = memo(function ModelTree() {
       if (top < box.scrollTop) box.scrollTop = top - 24;
       else if (top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + el.offsetHeight - box.clientHeight + 8;
     });
-  }, [selection]);
+  });
+  useEffect(() => reveal(), [selection]);
 
   if (!elements.length) {
     const done = project?.parametric ? !!result : load.state === "ready";
