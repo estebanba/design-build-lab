@@ -65,6 +65,16 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   }
 }
 
+export interface BonsaiSync {
+  values: Values;
+  changes: { key: string; label: string; unit: string; from: number; to: number }[];
+  unmapped: { guid: string; name: string; by: number }[];
+  removed: string[];
+  added: string[];
+  saved: boolean;
+  error?: string;
+}
+
 export interface BlenderStatus { reachable: boolean; port: number; server: string }
 
 export const api = {
@@ -92,6 +102,11 @@ export const api = {
     request<Variant>("PATCH", `/projects/${id}/variants/${vid}`, body),
   deleteVariant: (id: string, vid: string) => request<null>("DELETE", `/projects/${id}/variants/${vid}`),
   modelUrl: (id: string, file: string) => `/api/projects/${id}/models/${file}`,
+  /** the working copy a parametric project is edited in, in Bonsai */
+  bonsaiCopy: (id: string) => request<{ exists: boolean; file: string; at: string | null; synced: string | null }>("GET", `/projects/${id}/bonsai`),
+  bonsaiEdit: (id: string, body: { build: string; file: string; values: Values; fresh?: boolean }) =>
+    request<{ file: string; made: boolean; opened: boolean }>("POST", `/projects/${id}/bonsai/edit`, body),
+  bonsaiSync: (id: string) => request<BonsaiSync>("POST", `/projects/${id}/bonsai/sync`, {}),
   /** plans, sections and an elevation cut from a project's own model (cut once, then cached) */
   modelDrawings: (id: string, file: string) => request<{ drawings: Drawing[] }>("GET", `/projects/${id}/drawings/${encodeURIComponent(file)}`),
   fileUrl: (id: string, folder: string, file: string) =>

@@ -75,6 +75,19 @@ import bpy, json
 bpy.ops.bim.load_project(filepath=${lit(path)}, should_start_fresh_session=True)
 print("WB_JSON=" + json.dumps({"loaded": ${lit(path)}}))
 `,
+  /** Saves the IFC open in Bonsai, only if it is this file (the app's working copy). */
+  saveIfOpen: (path: string) => `
+import bpy, json
+saved = False
+try:
+    import bonsai.tool as tool
+    if tool.Ifc.get() and tool.Ifc.get_path() == ${lit(path)}:
+        bpy.ops.bim.save_project()
+        saved = True
+except Exception:
+    pass
+print("WB_JSON=" + json.dumps({"saved": saved}))
+`,
   selection: () => `
 import bpy, json
 import bonsai.tool as tool

@@ -51,3 +51,6 @@ local/
 
 # macOS
 .DS_Store
+
+# the workbench's Bonsai working copies: which inputs each copy was built from (this machine's state)
+projects/*/models/*-bonsai.json

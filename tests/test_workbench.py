@@ -143,3 +143,34 @@ def test_outside_model_folders_come_only_from_the_list(tmp_path, monkeypatch):
     assert clinic["external"] and clinic["models"] == [{"file": "a.ifc", "bytes": 0}] and not clinic["parametric"]
     monkeypatch.setattr(wb, "EXTERNAL", tmp_path / "none.json")
     assert wb.external() == {}
+
+
+def test_changes_in_an_ifc_come_back_as_inputs(tmp_path):
+    """The kitchen niche built at other values stands for a copy edited in Bonsai: the sync finds those values,
+    and a part moved by hand, which no input expresses, is listed."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    import ifcopenshell
+    import ifcopenshell.api.geometry
+    import ifcopenshell.util.placement as up
+    from lab.workbench.sync import from_ifc
+
+    here = Path(__file__).resolve().parents[1] / "projects" / "kitchen-niche"
+    sys.path.insert(0, str(here))
+    spec = importlib.util.spec_from_file_location("niche_build", here / "build.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    base = {p["key"]: p["default"] for p in m.WORKBENCH["params"]}
+    m.workbench({**base, "s2": 1720, "tower_w": 520}, tmp_path)
+    f = ifcopenshell.open(str(tmp_path / "kitchen-niche.ifc"))
+    b = next(e for e in f.by_type("IfcDiscreteAccessory") if e.Name == "Bracket S3.2")
+    M = up.get_local_placement(b.ObjectPlacement)
+    M[0, 3] += 0.04
+    ifcopenshell.api.geometry.edit_object_placement(f, product=b, matrix=M, is_si=True)
+    f.write(str(tmp_path / "edited.ifc"))
+    r = from_ifc(m, base, tmp_path / "edited.ifc")
+    assert {c["key"]: c["to"] for c in r["changes"]} == {"s2": 1720, "tower_w": 520}
+    assert [u["name"] for u in r["unmapped"]] == ["Bracket S3.2"]
+    assert from_ifc(m, base, tmp_path / "kitchen-niche.ifc")["unmapped"] == []

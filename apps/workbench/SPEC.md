@@ -69,6 +69,8 @@ The storyboards explain the idea, not the project: five frames, one step each, w
 
 How: the back end runs `uv run python -m lab.blender_mcp`, the lab's client for the same pinned MCP server Claude Code uses (mcp-for-blender 2.2.7, telemetry off, localhost: decisions C1 to C4), with one of four fixed scripts (`src/blender.ts`: info, open, selection, select); paths and GlobalIds are checked and passed as JSON literals. No code from a request reaches Blender. Edits made in Bonsai don't flow back into `build.py` (decision B1); that round trip is open item 1.
 
+**Editing a parametric project in Bonsai** (Model menu, 2026-12-23). **Edit in Bonsai** opens a working copy, `projects/<id>/models/<id>-bonsai.ifc` (git-ignored), made from the current build the first time, with the inputs it was built from in `<id>-bonsai.json`; later it opens the same copy, so work in it is kept (drawings set up there stay too). **Bring changes back from Bonsai** saves the copy in Bonsai when it is open there, then `lab.workbench sync` compares it with the build it came from, part by part by GlobalId, and turns what moved into input values with the drag handles' measure, read backwards (an input's grips that moved, divided by how far they move per unit; a shelf moved without its brackets counts). The values go into the inputs as one undo step and everything rebuilds. A part changed in Bonsai that the rebuilt design doesn't put there is listed as "no input expresses" and stays as the design builds it; parts deleted or added in Bonsai are listed, not taken. It always measures from the copy's own inputs, so bringing back twice gives the same answer. **Start a fresh Bonsai copy** replaces the copy (it asks). `build.py` stays the source: Bonsai edits come back as inputs, so the checks, lists and drawings follow.
+
 **Rail, group Tools:** "Blender and Bonsai" and "CADCraft" (`#/tools/<id>`) open a page instead of a project: live status (with what to do when it's not connected), a flat diagram of how Claude Code, the MCP server, the add-on, Bonsai, the build and the app connect (the app's path in red), the steps for going to Bonsai and back, and the setup notes of `docs/02_SETUP.md` (section 4 or 5) rendered from the file (`GET /api/docs/setup`, read only).
 
 ### Views
@@ -124,6 +126,9 @@ The back end only answers on 127.0.0.1:4200; the front end proxies `/api`.
 | `PATCH /api/projects/:id/variants/:vid` `{name?, notes?}` | Renames or annotates |
 | `DELETE /api/projects/:id/variants/:vid` | Removes the file (git keeps what was committed) |
 | `GET /api/projects` | also the allow-listed outside model folders (`external: true`) |
+| `GET /api/projects/:id/bonsai` | the working copy for Bonsai: exists, made, last brought back |
+| `POST /api/projects/:id/bonsai/edit` `{build, file, values, fresh?}` | opens the working copy in Bonsai (made from that build when there is none, or `fresh`) |
+| `POST /api/projects/:id/bonsai/sync` | saves the copy in Bonsai if it is open there, then `{values, changes, unmapped, removed, added}` |
 | `GET /api/projects/:id/drawings/:file` | `{drawings: [{id, title, svg}]}` cut from one of the project's own models (`lab.workbench drawings`); cached in `.cache/<project>/drawings/` by the file's size and time and the cutter's code |
 | `GET /api/projects/:id/files/:folder/:file` | A saved picture or drawing export (`folder` is `images` or `drawings`; PNG, JPEG, WebP, SVG, PDF) |
 
@@ -144,7 +149,7 @@ model     "kitchen-niche.ifc"          in the build folder
 check     {schema, issues, triangulated, failed, ok, messages}   lab.ifc validate + triangulate
 ```
 
-CLI behind it: `uv run python -m lab.workbench list | describe <project> | build <project> --values '<json>' --out <dir> | drawings <project> --file <model.ifc>`; exit 2 with `{"error"}` for refused input.
+CLI behind it: `uv run python -m lab.workbench list | describe <project> | build <project> --values '<json>' --out <dir> | drawings <project> --file <model.ifc> | sync <project> --file <copy.ifc> --values '<json>'`; exit 2 with `{"error"}` for refused input.
 
 ## 5. Status
 
@@ -156,6 +161,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | Bonsai to the app: Edit in Bonsai opens a working copy, Bring changes back turns what was moved there into input values (the drag handles' measure read backwards), as one undo step, and lists what no input expresses. Tested live: a shelf moved 70 mm up, a second 50 mm, the tower's side 100 mm across came back as S2 1720, S3 2130, tower width 500; a bracket moved sideways was listed |
 | 2026-12-23 | Hatching: what a plane cuts is hatched by its material's name (concrete, masonry, plaster, insulation, timber, steel; German and English keywords), else filled as before |
 | 2026-12-23 | Sample apartment round trip (its README): handles survive move, stretch, undo and reopening, and walls and openings are now keyed by the drawn lines along their edges, so a stretched wall keeps its GlobalId |
 | 2026-12-23 | Lint: 0 errors, 0 warnings. The 19 warnings were effects that run on one value on purpose; they now read the render's latest values through React's `useEffectEvent` (drawing and 3D views, Compare, model tree, menus), keep their real triggers, and list what is fixed for their lifetime (a dock keyed by its project, the shared camera, the provider's edit). Every browser script gives the same results |

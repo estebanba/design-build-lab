@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiError } from "../../core/api";
 import { useBuild } from "../build/state";
+import { useDesign } from "../design/state";
 import { useModel } from "../model/state";
 import { useProject } from "../project/state";
 import { useBlender } from "./blender";
@@ -14,6 +15,7 @@ export function ModelMenu() {
   const { project } = useProject();
   const { result, building, rebuild } = useBuild();
   const { modelUrl, modelFile, selection, select } = useModel();
+  const { values, loadValues } = useDesign();
   const [open, setOpen] = useState(false);
   const blender = useBlender(open);
   const [busy, setBusy] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function ModelMenu() {
   const say = (text: string, bad = false) => {
     window.clearTimeout(timer);
     setMsg({ text, bad });
-    setTimer(window.setTimeout(() => setMsg(null), 7000));
+    setTimer(window.setTimeout(() => setMsg(null), text.length > 120 ? 16000 : 7000));
   };
   const run = async (name: string, f: () => Promise<string>) => {
     setBusy(name);
@@ -70,6 +72,46 @@ export function ModelMenu() {
                 return `Opened in Bonsai: ${(await api.blenderOpen(model)).loaded.split("/").pop()}`;
               }); },
               children: <><BlenderIcon /> {busy === "open" ? "Opening…" : "Open in Bonsai"}</>,
+            })}
+            {project.parametric && item({
+              disabled: !up || !result || !!busy, reason: !up ? undefined : !result ? "no model yet" : undefined,
+              onClick: () => { close(false); if (result) run("edit", async () => {
+                const now = await api.blenderInfo().catch(() => null);
+                if (now?.file && !now.file.endsWith(`${project.id}-bonsai.ifc`) && !window.confirm(`Bonsai has ${now.file.split("/").pop()} open. Open the working copy instead? Unsaved changes in Bonsai are lost.`)) return "Kept what Bonsai has open";
+                const r = await api.bonsaiEdit(project.id, { build: result.build, file: result.model, values });
+                return r.made ? `Made ${r.file} from these inputs and opened it in Bonsai: edit, save, then Bring changes back` : `Opened ${r.file} in Bonsai`;
+              }); },
+              children: <><BlenderIcon /> {busy === "edit" ? "Opening…" : "Edit in Bonsai"} <span className="muted">a working copy</span></>,
+            })}
+            {project.parametric && item({
+              disabled: !!busy,
+              onClick: () => { close(false); run("sync", async () => {
+                const r = await api.bonsaiSync(project.id);
+                if (r.error) return `The changes from Bonsai give inputs the design refuses: ${r.error}`;
+                const fmt = (v: number) => new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false }).format(v);
+                const changed = r.changes.map((c) => `${c.label} ${fmt(c.from)} → ${fmt(c.to)}${c.unit ? `\u00a0${c.unit}` : ""}`);
+                if (changed.length) loadValues(r.values, null, "changes from Bonsai");
+                const left = [
+                  ...r.unmapped.slice(0, 4).map((u) => `${u.name} (${fmt(u.by)} mm)`),
+                  ...(r.unmapped.length > 4 ? [`${r.unmapped.length - 4} more`] : []),
+                ];
+                const extra = [
+                  left.length ? `No input expresses: ${left.join(", ")}; those stay as the design builds them.` : "",
+                  r.removed.length ? `Deleted in Bonsai, kept here: ${r.removed.length}.` : "",
+                  r.added.length ? `Added in Bonsai, not taken: ${r.added.slice(0, 3).join(", ")}.` : "",
+                ].filter(Boolean).join(" ");
+                return `${changed.length ? `From Bonsai: ${changed.join(", ")} (one undo step).` : "Nothing in Bonsai changed an input."} ${extra}`.trim();
+              }); },
+              children: <><ReceiveIcon /> {busy === "sync" ? "Reading Bonsai…" : "Bring changes back from Bonsai"}</>,
+            })}
+            {project.parametric && item({
+              disabled: !up || !result || !!busy,
+              onClick: () => { close(false); if (result) run("fresh", async () => {
+                if (!window.confirm(`Replace ${project.id}-bonsai.ifc with a fresh copy of these inputs? What you changed in Bonsai and didn't bring back is lost.`)) return "Kept the working copy";
+                const r = await api.bonsaiEdit(project.id, { build: result.build, file: result.model, values, fresh: true });
+                return `Made a fresh ${r.file} and opened it in Bonsai`;
+              }); },
+              children: <><RebuildIcon /> {busy === "fresh" ? "Copying…" : "Start a fresh Bonsai copy"}</>,
             })}
             {item({
               disabled: !up || !selection.length || !!busy, reason: !up ? undefined : !selection.length ? "select something first" : undefined,

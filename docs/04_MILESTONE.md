@@ -60,3 +60,4 @@ Stand: 2026-12-23. Read this first when a session starts with "continue" or simi
 | 2026-12-23 | Sample apartment round trip, on a copy in CADCraft: handles survive move, stretch, undo and reopening; walls and openings now keyed by their drawn lines, so every element keeps its GlobalId through the edits. Lint at 0 warnings (useEffectEvent). Firefox tested |
 | 2026-12-23 | Casa ATO base quantities (`lab.ifc.add_base_quantities`, 71 sets) |
 | 2026-12-23 | Casa ATO penetrations (`lab.ifc.add_penetrations`: 123 openings; 290 embedded runs) and drain falls (1 %; the rainwater runs no longer rise into the cistern) |
+| 2026-12-23 | Bonsai to the app: the niche opened in Bonsai with six views (plans at 0.60 and 1.80, the niche elevation, sections A–A, B–B, L–L) in a working copy; Edit in Bonsai and Bring changes back in the Model menu turn moves made in Bonsai into input values (`lab.workbench.sync`) |

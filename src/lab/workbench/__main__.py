@@ -124,6 +124,10 @@ def main() -> int:
     p = sub.add_parser("drawings", help="plans, sections and an elevation cut from one of the project's models")
     p.add_argument("project")
     p.add_argument("--file", required=True, help="a model in the project's models/ folder")
+    p = sub.add_parser("sync", help="the input values that explain the changes in an edited copy of a build")
+    p.add_argument("project")
+    p.add_argument("--file", required=True, help="the edited copy, in the project's models/ folder")
+    p.add_argument("--values", required=True, help="JSON: the inputs the copy was built from")
     a = ap.parse_args()
     try:
         if a.cmd == "list":
@@ -136,6 +140,15 @@ def main() -> int:
             if not path.is_file():
                 raise ValueError(f"no model {a.file} in {a.project}")
             result = {"drawings": model_drawings(path)}
+        elif a.cmd == "sync":
+            from .sync import from_ifc
+            path = models_dir(a.project) / Path(a.file).name
+            if not path.is_file():
+                raise ValueError(f"no model {a.file} in {a.project}")
+            values = json.loads(a.values)
+            if not isinstance(values, dict):
+                raise ValueError("--values must be a JSON object")
+            result = from_ifc(_load(a.project), values, path)
         else:
             values = json.loads(a.values)
             if not isinstance(values, dict):
