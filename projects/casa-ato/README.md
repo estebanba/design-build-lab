@@ -111,6 +111,7 @@ How it's modelled:
 - There are 20 unconnected ports, all of them intentional ends: street main, sewer, reinjection depth, drip line ends, the tray top, the last light or outlet on each circuit, and the PV string starts.
 - 2026-12-23: stable GlobalIds. Two builds give the same 2,274 ids (all unique) and the same 1,389 products as the build before; `lab.ifc check` 0 issues, 527 triangulated. Plans, sections and an elevation of it open in the workbench (cut from the model).
 - 2026-12-23: base quantities on 71 elements and spaces (12 walls, 5 slabs, 9 spaces, 6 windows, 8 beams, 17 members, 13 plates, 1 covering); spot checks: wall M1 4.0 × 0.25 × 6.0 m, 6.0 m³; space GF-1 2.78 m high, 9.75 m²; `lab.ifc check` 0 issues; two builds still give the same GlobalIds.
+- 2026-12-23: 123 penetrations opened (62 pipes and 14 cables through the upper deck, 17 cables, 2 pipes and 2 ducts through the roof slab, 11 pipes through the ground paving, the rest through walls, the green roof and the covering); 290 embedded segments left as they are. Drains graded 1 %: every leg falls, both ends where they were; the drainage still forms one network, the rainwater one network plus its level sensor, as before. `lab.ifc check` 0 issues, 644 triangulated.
 
 ## Viewing in Bonsai
 
@@ -144,5 +145,5 @@ Build gotcha: a radiant serpentine needs an even number of passes, or its return
 2. **The real MEP.** The MEP is a proposal. Replace it with the installed systems, equipment sizes and routes if they're known.
 3. ~~**Stable GlobalIds.**~~ Done 2026-12-23: `build.py` stamps them with `lab.ifc.stamp_guids` (from each entity's class, name and order), so two builds write the same ids. Before, they were random on every build, so anything added in Bonsai was lost on a rebuild. Derive them from stable keys with UUID5 (`lab.ifc.stable_guid`), as the sample apartment's `build.py` does.
 4. ~~**Quantities.**~~ Done 2026-12-23: `build.py` adds IFC4 base quantities with `lab.ifc.add_base_quantities`, measured from each body (walls, slabs, spaces, windows, beams, members, plates, the covering). They are as good as the estimated dimensions.
-5. **Penetrations and clashes.** Add openings or sleeves where the MEP crosses walls and slabs, then run a clash check.
-6. **Drain falls.** Slope the gravity drains if the model is to be used beyond visualisation.
+5. ~~**Penetrations and clashes.**~~ Done 2026-12-23: `lab.ifc.add_penetrations` finds where each pipe, duct and cable crosses a wall, slab, roof or covering and voids the host with a round opening 10 mm wider than the service (123); runs along inside a host (the radiant loops in the screed, 290 segments) are embedded, not penetrations. Sleeves and fire stopping are not modelled.
+6. ~~**Drain falls.**~~ Done 2026-12-23: gravity drains fall 1 % towards their outlet (`graded` in `mep.py`). The rainwater runs had risen 0.2 m into the cistern's top inlet; they now drop into it.

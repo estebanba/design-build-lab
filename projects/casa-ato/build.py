@@ -32,7 +32,7 @@ import numpy as np
 import ifcopenshell
 import ifcopenshell.api as api
 
-from lab.ifc import add_base_quantities, stamp_guids
+from lab.ifc import add_base_quantities, add_penetrations, stamp_guids
 import ifcopenshell.api.aggregate  # noqa: F401  (submodules must be imported explicitly)
 import ifcopenshell.api.context  # noqa: F401
 import ifcopenshell.api.feature  # noqa: F401
@@ -468,6 +468,9 @@ api.pset.edit_pset(f, pset=pset, properties={
            "routed to fit the reconstructed plan. Gravity drains drawn level.",
 })
 
+# where pipes, ducts and cables pass through walls, slabs and roofs: a round opening 10 mm wider than the
+# service in the host (runs along inside a host, like the radiant loops in the screed, are embedded: no opening)
+print(f"penetrations: {add_penetrations(f)} openings")
 # base quantities (Qto_*BaseQuantities), measured from the bodies: lengths, areas and volumes for estimates
 print("quantities:", ", ".join(f"{k[3:]} {v}" for k, v in add_base_quantities(f).items()))
 # stable GlobalIds: the same element keeps its id from build to build (selections and links survive a rebuild)

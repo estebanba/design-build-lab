@@ -117,3 +117,33 @@ def test_base_quantities_from_the_body():
     q = ue.get_psets(w, qtos_only=True)["Qto_WallBaseQuantities"]
     assert (q["Length"], q["Width"], q["Height"], q["NetVolume"]) == (4.0, 0.2, 3.0, 2.4)
     assert add_base_quantities(f) == {}                       # a second run adds nothing
+
+
+def test_a_pipe_through_a_wall_is_a_penetration_and_one_along_it_is_embedded():
+    import ifcopenshell.api as api
+    for mod in ("root", "unit", "context", "geometry", "project"):
+        __import__(f"ifcopenshell.api.{mod}")
+    from lab.ifc import add_penetrations, penetrations
+    f = api.project.create_file(version="IFC4")
+    api.root.create_entity(f, ifc_class="IfcProject")
+    api.unit.assign_unit(f, length={"is_metric": True, "raw": "METERS"})
+    body = api.context.add_context(f, context_type="Model", context_identifier="Body", target_view="MODEL_VIEW",
+                                   parent=api.context.add_context(f, context_type="Model"))
+    w = api.root.create_entity(f, ifc_class="IfcWall", name="W")              # x 0..4, y 0..0.3, z 0..3
+    api.geometry.edit_object_placement(f, product=w)
+    api.geometry.assign_representation(f, product=w, representation=api.geometry.add_wall_representation(
+        f, context=body, length=4.0, height=3.0, thickness=0.3))
+
+    def pipe(name, a, b):
+        p = api.root.create_entity(f, ifc_class="IfcPipeSegment", name=name)
+        api.geometry.edit_object_placement(f, product=p)
+        line = f.createIfcPolyline([f.createIfcCartesianPoint(a), f.createIfcCartesianPoint(b)])
+        api.geometry.assign_representation(f, product=p, representation=f.createIfcShapeRepresentation(
+            body, "Body", "AdvancedSweptSolid", [f.createIfcSweptDiskSolid(line, 0.02, None, None, None)]))
+
+    pipe("across", (1.0, -1.0, 1.0), (1.0, 1.0, 1.0))
+    pipe("along", (0.5, 0.15, 2.0), (3.5, 0.15, 2.0))
+    found = {p["service"].Name: p for p in penetrations(f)}
+    assert found["across"]["kind"] == "penetration" and found["along"]["kind"] == "embedded"
+    assert abs(float(((found["across"]["end"] - found["across"]["start"]) ** 2).sum() ** 0.5) - 0.3) < 1e-6
+    assert add_penetrations(f) == 1 and len(w.HasOpenings) == 1

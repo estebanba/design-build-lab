@@ -12,7 +12,8 @@ Strategy:
 - Drainage: a single soil stack down the shaft, vented through the roof garden.
 - Ventilation: natural cross-ventilation, as the text describes, so there is no MVHR.
   Only bathroom and kitchen extracts.
-- Simplifications: gravity drains are drawn level, not sloped; switches and control wiring
+- Gravity drains fall 1 % towards their outlet (`graded`, since 2026-12-23; they were drawn level, and the
+  rainwater runs rose into the cistern). Simplifications: switches and control wiring
   are not routed; the devices are grouped logically into their systems.
 
 Modelling:
@@ -55,6 +56,8 @@ SYSTEMS = {
     "CTRL": ("Home automation (KNX)", "CONTROL", None, (0.55, 0.25, 0.85)),
     "SEC":  ("Security and fire detection", "SECURITY", None, (0.90, 0.25, 0.55)),
 }
+
+FALL = 0.01  # gravity drains: 1 % towards the outlet (DIN 1986-100: at least 0.5 to 1 % for these sizes)
 
 KINDS = {  # kind -> (segment class, segment type, fitting class, port type, rigid?)
     "pipe":    ("IfcPipeSegment", "RIGIDSEGMENT", "IfcPipeFitting", "PIPE", True),
@@ -164,11 +167,14 @@ class MEP:
         return self.f.createIfcSphere(self.f.createIfcAxis2Placement3D(self.P(pt), None, None), float(r))
 
     # ------------------------------------------------------------ networks
-    def run(self, sys_key, name, pts, size, kind="pipe", start=None, end=None):
+    def run(self, sys_key, name, pts, size, kind="pipe", start=None, end=None, fall=None):
         """Route a run through `pts`. `size` = diameter, or (w, h) for trays.
         `start` = upstream SOURCE port to connect to; `end` = downstream SINK port.
+        `fall` (a gravity drain, e.g. 0.01): the run is graded to fall that much towards its last point.
         Returns (first SINK port, last SOURCE port)."""
         seg_cls, seg_type, fit_cls, ptype, rigid = KINDS[kind]
+        if fall:
+            pts = graded(pts, fall)
         style = self.styles[sys_key]
         raw = [tuple(float(c) for c in p) for p in pts]
         pts = [p for i, p in enumerate(raw) if i == 0 or np.linalg.norm(np.subtract(p, raw[i - 1])) > 1e-6]
@@ -222,6 +228,35 @@ class MEP:
         zz = z if z is not None else (ports[0][1][2] if ports else 0.0)
         el = self.element(cls, name, items, self.styles[style], zz, systems, predefined, object_type, rtype)
         return el, {k: self.port(el, pt, flow, pt_type, sk) for k, pt, flow, pt_type, sk in ports}
+
+
+def graded(pts, fall):
+    """A gravity run graded to fall continuously towards its last point (the downstream connection, kept where
+    it is): walking back upstream, a level leg rises by `fall` per metre, and a vertical leg's upper end is never
+    below its lower end (a run drawn rising into a tank's top inlet would carry water uphill). Then forward from
+    the first point, a fixture's or gully's outlet, also kept: every leg falls at least as much. The vertical
+    drops take up the difference; a run whose ends leave no room for the fall is refused."""
+    p = [list(map(float, q)) for q in pts]
+    z = [q[2] for q in p]
+    for i in range(len(p) - 2, -1, -1):
+        h = math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1])
+        if h > 1e-6:
+            z[i] = z[i + 1] + fall * h            # a level (or sloped) leg: graded from its downstream end
+        else:
+            z[i] = max(z[i], z[i + 1])            # a vertical leg: never uphill
+    # and forward from the first point, which is fixed too (a fixture's or roof drain's outlet): every leg falls
+    z[0] = p[0][2]
+    for i in range(len(p) - 1):
+        h = math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1])
+        z[i + 1] = min(z[i + 1], z[i] - fall * h) if h > 1e-6 else min(z[i + 1], z[i])
+    if abs(z[-1] - p[-1][2]) > 1e-3:
+        raise ValueError(f"a drain can't fall {fall:.0%} from {p[0]} to {p[-1]}: the outlet is too low")
+    out = []
+    for q, zz in zip(p, z):
+        q = (q[0], q[1], round(zz, 4))
+        if not out or math.dist(out[-1], q) > 1e-4:
+            out.append(q)
+    return out
 
 
 def serpentine(x_start, x_end, y_near, y_far, spacing, z):
@@ -433,16 +468,17 @@ def add_mep(f, body, storeys, d):
         else:
             pts += [(SX, dr[1], BUZ)] if abs(dr[0] - SX) > 1e-6 else []
         pts += [(SX, SY, BUZ)] if pts[-1][:2] != (SX, SY) else []
-        m.run("SAN", f"Waste branch {name}", pts, max(dd, 0.05), start=pp["dr"], end=port_in)
+        m.run("SAN", f"Waste branch {name}", pts, max(dd, 0.05), start=pp["dr"], end=port_in, fall=FALL)
     vent_cap, VC = m.device("IfcPipeFitting", "Stack vent cowl", [m.cyl(SX, SY, 0.08, GT + 0.55, GT + 0.75)],
                             [("in", (SX, SY, GT + 0.55), "SINK", "PIPE", "SAN")], systems=["SAN"], predefined="EXIT", z=GT)
     m.run("SAN", "Stack vent through roof", [(SX, SY, BUZ), (SX, SY, GT + 0.55)], 0.11, start=st_up, end=VC["in"])
     ftrap, FT = m.device("IfcWasteTerminal", "Plant room floor trap", [m.box(4.0, 6.85, -0.05, 4.2, 7.05, 0.0)],
                          [("out", (4.10, 6.95, -0.05), "SOURCE", "PIPE", "SAN")], systems=["SAN"], predefined="FLOORTRAP", z=0)
     (td_a, td_b), (td_out,) = m.junction("SAN", "Underground drain tee", (SX, 6.95, -0.70), 2, 1, 0.11)
-    m.run("SAN", "Soil stack", [(SX, SY, BUZ), (SX, SY, -0.70), (SX, 6.95, -0.70)], 0.11, start=st_down, end=td_a)
+    m.run("SAN", "Soil stack", [(SX, SY, BUZ), (SX, SY, -0.70), (SX, 6.95, -0.70)], 0.11, start=st_down, end=td_a,
+          fall=FALL)
     m.run("SAN", "Floor trap branch", [(4.10, 6.95, -0.05), (4.10, 6.95, -0.70), (SX, 6.95, -0.70)], 0.05,
-          start=FT["out"], end=td_b)
+          start=FT["out"], end=td_b, fall=FALL)
     ic, IC = m.device("IfcDistributionChamberElement", "Inspection chamber at boundary", [m.box(2.75, -15.50, -1.10, 3.35, -14.90, 0.0)],
                       [("in", (SX, -14.90, -0.95), "SINK", "PIPE", "SAN"), ("out", (SX, -15.50, -1.0), "SOURCE", "PIPE", "SAN")],
                       systems=["SAN"], predefined="INSPECTIONCHAMBER", z=-1.1)
@@ -460,11 +496,12 @@ def add_mep(f, body, storeys, d):
                           z=E.ROOF_TOP)
         xc = 4.7 if side == "left" else 6.3
         m.run("RW", f"Downpipe {side}", [(x, 11.5, E.ROOF_TOP + 0.05), (x, 12.12, E.ROOF_TOP + 0.05), (x, 12.12, -0.6),
-                                         (x, 15.25, -0.6), (xc, 15.25, -0.6), (xc, 15.25, -0.4)], 0.09, start=RD["out"], end=inp)
+                                         (x, 15.25, -0.6), (xc, 15.25, -0.6), (xc, 15.25, -0.4)], 0.09, start=RD["out"], end=inp,
+              fall=FALL)
     vg, VG = m.device("IfcWasteTerminal", "Void floor gully", [m.box(6.8, 5.9, -0.05, 7.0, 6.1, 0.0)],
                       [("out", (6.9, 6.0, -0.05), "SOURCE", "PIPE", "RW")], systems=["RW"], predefined="GULLYTRAP", z=0)
     m.run("RW", "Void gully drain", [(6.9, 6.0, -0.05), (6.9, 6.0, -0.5), (6.9, 14.0, -0.5), (5.5, 14.0, -0.5), (5.5, 14.8, -0.5),
-                                     (5.5, 14.8, -0.4)], 0.075, start=VG["out"], end=CIS["in_v"])
+                                     (5.5, 14.8, -0.4)], 0.075, start=VG["out"], end=CIS["in_v"], fall=FALL)
     ip, IP = m.device("IfcPump", "Irrigation pump (in cistern)", [m.cyl(5.0, 15.6, 0.07, -1.9, -1.5)],
                       [("in", (5.0, 15.6, -1.9), "SINK", "PIPE", "IRR"), ("out", (5.0, 15.6, -1.5), "SOURCE", "PIPE", "IRR")],
                       systems=["IRR", "ELEC", "CTRL"], predefined="SUBMERSIBLEPUMP", z=-1.9)
