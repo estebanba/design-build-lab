@@ -255,6 +255,7 @@ def read_plan(entities):
 # ---------------------------------------------------------------- IFC helpers
 f = None
 body = None
+plan = None            # the 2D plan context: door swings as drawn in the CAD plan
 storey = None
 MATS = {}
 NS = uuid.UUID("5b0b6c2e-8f1e-4c55-9a43-6f0e6d1c2a10")
@@ -322,7 +323,7 @@ def drawing_name(src):
 
 
 def build(entities, title):
-    global f, body, storey
+    global f, body, plan, storey
     E, rooms, walls, openings = read_plan(entities)
 
     f = api.project.create_file(version="IFC4")
@@ -335,6 +336,8 @@ def build(entities, title):
     model = api.context.add_context(f, context_type="Model")
     body = api.context.add_context(f, context_type="Model", context_identifier="Body",
                                    target_view="MODEL_VIEW", parent=model)
+    plan = api.context.add_context(f, context_type="Plan", context_identifier="Annotation",
+                                   target_view="PLAN_VIEW", parent=api.context.add_context(f, context_type="Plan"))
     site = api.root.create_entity(f, ifc_class="IfcSite", name="Site")
     building = api.root.create_entity(f, ifc_class="IfcBuilding", name="Sample apartment")
     storey = api.root.create_entity(f, ifc_class="IfcBuildingStorey", name="Apartment")
@@ -442,7 +445,25 @@ def build(entities, title):
                         [l.buffer(0) for l in leaves], 0.0, head, "door",
                         predefined="DOOR")
             fill.OverallWidth, fill.OverallHeight = width / 1000, head
-            fill.OperationType = "DOUBLE_DOOR_SINGLE_SWING" if len(hinges) == 2 else "SINGLE_SWING_LEFT"
+            # the swing's hand is in the Plan symbol below; a door without an arc in the drawing has no known swing
+            fill.OperationType = ("DOUBLE_DOOR_SINGLE_SWING" if len(hinges) == 2 else "SINGLE_SWING_LEFT" if hinges
+                                  else "NOTDEFINED")
+            if hinges:
+                # the swing as drawn: the CAD arc and the open leaf (hinge to the arc's end away from the opening),
+                # as the door's Plan representation, so plans show it without guessing from conventions
+                curves = []
+                for a in hinges:
+                    g = a["geometry"]
+                    cx, cy = P(g["center"])
+                    r, a0, a1 = g["radius"], g["start"], g["end"]
+                    if a1 < a0:
+                        a1 += 2 * math.pi
+                    arc = [(cx + r * math.cos(t), cy + r * math.sin(t)) for t in np.linspace(a0, a1, 13)]
+                    tip = max((arc[0], arc[-1]), key=lambda q: math.hypot(q[0] - c.x, q[1] - c.y))
+                    curves += [arc, [(cx, cy), tip]]
+                items = [f.createIfcPolyline([f.createIfcCartesianPoint(m(q)) for q in ln]) for ln in curves]
+                api.geometry.assign_representation(f, product=fill, representation=f.createIfcShapeRepresentation(
+                    plan, "Plan", "Curve2D", items))
         else:
             mid = (y0 + y1) / 2 if along_x else (x0 + x1) / 2
             pane = (Polygon([(x0, mid - 15), (x1, mid - 15), (x1, mid + 15), (x0, mid + 15)]) if along_x

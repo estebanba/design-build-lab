@@ -91,8 +91,8 @@ Built by `build.py` from the JSON that `lab.cadcraft` (`src/lab/cadcraft.py`) wr
 | Each room | `IfcCovering` FLOORING (20 mm below 0: wood, tiles in the kitchen and bathroom, paving on the terrace) and CEILING (20 mm above the ceiling, none on the terrace) |
 | Thin wall faces | `IfcWall`, full height |
 | Opening faces | Their own `IfcWall` piece, with an `IfcOpeningElement` cutting from sill to head, filled by an `IfcDoor` or `IfcWindow` |
-| Door swing arcs | Door leaves, closed, 40 mm, flush with the face where the hinge is. Two arcs make a double door |
-| Opening with no arc, from a jamb pair | Entrance door, leaf in the middle of the wall |
+| Door swing arcs | Door leaves, closed, 40 mm, flush with the face where the hinge is. Two arcs make a double door. The arc and the open leaf are also written as the door's Plan representation (2026-12-23), so plans show each swing as drawn |
+| Opening with no arc, from a jamb pair | Entrance door, leaf in the middle of the wall; `OperationType` NOTDEFINED (the drawing doesn't say how it swings) |
 | Furniture outlines (`FURNITURE` table) | `IfcFurniture`, or `IfcSanitaryTerminal` for the bath, WC and basin, extruded to an assumed height. The rug is an `IfcCovering` |
 | Closed `Proy` outlines that aren't in the table | Red "Unclassified item" boxes 0.40 m high, so new items show up |
 
@@ -104,9 +104,11 @@ The project pset `SampleApartment_Provenance` records the source drawing, the me
 
 **Checks (2026-11-10).** Validation finds 0 issues and all 106 elements triangulate. The counts are 9 spaces, 21 walls (7 plus 14 opening pieces), 9 doors, 5 windows, 18 coverings plus the rug, 27 furniture items and 3 sanitary terminals. The top view in Bonsai matches the CADCraft plan.
 
+**Checks (2026-12-23).** Rebuilt from the saved entities with the door swings as Plan curves: the same 109 product GlobalIds as before, 0 issues, 106 triangulated; 8 doors carry their swing, the entrance door none.
+
 **Known limits.**
 - Walls show seams where each opening's wall piece meets the main wall.
-- Door leaves are drawn closed. `OperationType` is generic (`SINGLE_SWING_LEFT`, or `DOUBLE_DOOR_SINGLE_SWING`) and doesn't follow the real hand of each door.
+- Door leaves are drawn closed. `OperationType` is generic (`SINGLE_SWING_LEFT`, or `DOUBLE_DOOR_SINGLE_SWING`) and doesn't follow the real hand of each door; the Plan representation carries the real swing (2026-12-23).
 - A hinge arc can sit on a neighbouring pier's edge, so a face is only a door if its width equals the sum of its leaf radii.
 - The chairs block `78B` nests four chairs that MCP doesn't return. The script rebuilds them around table `732`, using offsets read once from a DXF copy.
 - The kitchen counter `56D` is a single line. The script offsets it 600 mm into the room.

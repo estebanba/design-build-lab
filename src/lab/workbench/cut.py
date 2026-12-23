@@ -54,6 +54,8 @@ class View:
     dims: list[tuple[tuple[float, float, float], tuple[float, float, float], float]] = field(default_factory=list)
     context: set[str] = field(default_factory=set)   # GlobalIds of the room around the build: drawn, but not fitted to
     only: set[str] | None = None                       # draw only these GlobalIds (and the context)
+    # 2D symbols drawn over the plan (door swings): (GlobalId, [polylines of world points, m])
+    symbols: list[tuple[str, list[np.ndarray]]] = field(default_factory=list)
 
 
 def meshes(ifc_file, include=None) -> list[Mesh]:
@@ -319,6 +321,10 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
         out.append(f'<g data-id="{m.guid}" class="el cut ifc-{m.ifc_class} mat-{escape(_slug(m.material))}{ctx(m)}">'
                    f'<title>{escape(m.name)}</title><path d="{path(lps)}" fill="{fill}" fill-rule="evenodd" '
                    f'stroke="#111" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></g>')
+    for guid, lines in view.symbols:
+        d = " ".join("M" + " L".join(f"{_g(X(p @ u * 1000))},{_g(Y(p @ v * 1000))}" for p in ln) for ln in lines)
+        out.append(f'<g data-id="{guid}" class="el swing"><path d="{d}" fill="none" stroke="#333" stroke-width="1" '
+                   f'vector-effect="non-scaling-stroke"/></g>')
     for a, b, off in view.dims:
         out.append(_dim(np.array(a, float), np.array(b, float), off, u, v, X, Y, fs))
     for p, text in view.labels:
@@ -402,7 +408,7 @@ def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
                      for name, r_lo, r_hi, area in rooms if r_lo[2] - 0.01 <= z <= r_hi[2] + 0.01 and name]
             views.append(View(f"plan-{s.GlobalId}", f"Plan, {s.Name or 'storey'} (cut at {z:.2f} m)",
                               (1, 0, 0), (0, 1, 0), cut=-z, labels=[(tuple(p), t) for p, t in names],
-                              dims=_overall(ms, z)))
+                              dims=_overall(ms, z), symbols=door_swings(ifc_file, ms, z)))
     if not views:
         z = lo[2] + 1.2
         views.append(View("plan", f"Plan (cut at {z:.2f} m)", (1, 0, 0), (0, 1, 0), cut=-z))
@@ -412,6 +418,65 @@ def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
                       cut=float(mid[0])))
     views.append(View("elevation-south", "Elevation, looking north", (1, 0, 0), (0, 0, 1)))
     return views
+
+
+def _curve_points(c, M: np.ndarray, scale: float) -> list[np.ndarray]:
+    """An IfcPolyline or IfcIndexedPolyCurve (its points; arcs come as their points) in world metres."""
+    if c.is_a("IfcPolyline"):
+        pts = [list(p.Coordinates) for p in c.Points]
+    elif c.is_a("IfcIndexedPolyCurve"):
+        pts = [list(p) for p in c.Points.CoordList]
+    else:
+        return []
+    P = np.array([(p + [0.0, 0.0])[:3] for p in pts], float) * scale
+    return [(M[:3, :3] @ P.T).T + M[:3, 3]]
+
+
+def door_swings(ifc_file, ms: list[Mesh], z: float) -> list[tuple[str, list[np.ndarray]]]:
+    """Door swings for a plan cut at height z: the door's own 2D symbol when the model has one (a Plan or
+    FootPrint representation of curves), else drawn from IFC's convention: the door opens towards the +y axis
+    of its placement, SINGLE_SWING_LEFT has its hinge on the left seen along +y (the -x end), RIGHT on the +x
+    end, a double door one at each end; the arc's radius is the leaf, the line the open leaf. Sliding, folding
+    and undefined doors get no swing. Exporters don't all follow the convention; a model's own symbol wins."""
+    import ifcopenshell.util.element as ue
+    import ifcopenshell.util.placement as up
+    import ifcopenshell.util.unit as un
+
+    scale = un.calculate_unit_scale(ifc_file)
+    body = {m.guid: m for m in ms}
+    out = []
+    for d in ifc_file.by_type("IfcDoor"):
+        m = body.get(d.GlobalId)
+        if m is None or not (m.verts[:, 2].min() - 0.01 <= z <= m.verts[:, 2].max() + 0.01) or not d.ObjectPlacement:
+            continue
+        M = up.get_local_placement(d.ObjectPlacement)
+        M[:3, 3] *= scale
+        own = []
+        for r in (d.Representation.Representations if d.Representation else []):
+            if r.RepresentationIdentifier in ("Plan", "FootPrint"):
+                for it in r.Items:
+                    own += _curve_points(it, M, scale)
+        if own:
+            out.append((d.GlobalId, [np.c_[ln[:, :2], np.full(len(ln), z)] for ln in own]))
+            continue
+        t = ue.get_type(d)
+        op = getattr(d, "OperationType", None) or (getattr(t, "OperationType", None) if t else None) or ""
+        hinges = {"SINGLE_SWING_LEFT": ["l"], "SINGLE_SWING_RIGHT": ["r"],
+                  "DOUBLE_DOOR_SINGLE_SWING": ["l", "r"]}.get(op)
+        if not hinges:
+            continue
+        L = (np.linalg.inv(M[:3, :3]) @ (m.verts - M[:3, 3]).T).T          # the door's own frame
+        x0, x1, yf = L[:, 0].min(), L[:, 0].max(), L[:, 1].max()
+        leaf = (x1 - x0) / len(hinges)
+        lines = []
+        for h in hinges:
+            xh, sgn = (x0, 1) if h == "l" else (x1, -1)
+            a = np.linspace(0, np.pi / 2, 13)
+            arc = np.c_[xh + sgn * leaf * np.cos(a), yf + leaf * np.sin(a), np.zeros(13)]
+            lines += [arc, np.array([[xh, yf, 0.0], [xh, yf + leaf, 0.0]])]
+        world = [(M[:3, :3] @ ln.T).T + M[:3, 3] for ln in lines]
+        out.append((d.GlobalId, [np.c_[w[:, :2], np.full(len(w), z)] for w in world]))
+    return out
 
 
 def _overall(ms: list[Mesh], z: float) -> list:

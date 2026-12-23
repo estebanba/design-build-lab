@@ -155,6 +155,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | Door swings in plans: a door's own Plan or FootPrint curves when the model has them (the sample apartment now writes its swings as drawn in the CAD plan), else IFC's convention (opens towards the placement's +y; SINGLE_SWING_LEFT hinged at the -x end, RIGHT at +x, double doors both; sliding and undefined doors none). Exporters disagree on the hand, so a model's own symbol wins |
 | 2026-12-23 | Stable ids: `lab.ifc.stamp_guids` gives Casa ATO stable GlobalIds and the kitchen niche's relationships and property sets too, so two builds write the same file (a cached build and a fresh one agree) |
 | 2026-12-23 | Architecture plans get overall dimensions (the extent of the walls they cut); dimension lines are kept on the sheet |
 | 2026-12-23 | Holes, bores and finger pockets are written as openings (`IfcOpeningElement` voiding the part) instead of boolean results, which web-ifc ignored: the 3D view now shows the brackets' screw holes and the doors' cup bores. New layout version (6): projects that open as models start with Drawings beside 3D |
@@ -194,7 +195,7 @@ Not built yet: see section 7.
 
 1. ~~**Editing in the views**~~: first version done 2026-12-22 (section 2d) for parametric projects: drag a grip to change its input, with a preview in every view, and undo and redo. Later: grips for more inputs (the gap to each reveal, the bracket spacing, the arm), dragging several inputs at once, touch (untested), and editing models that come from CAD (the sample apartment), which waits on its round-trip test.
 2. **Rendering**: a nicer still of the 3D view (three.js path tracing, or Blender over MCP with the security rules in decision C).
-3. ~~**Drawings for architecture**~~: done 2026-12-22 (`lab.workbench.cut`; IfcOpenShell's own `draw` fails in 0.9.0). Later: hidden lines dashed, hatching by material, door swings and room names in plans, a chosen cut position, dimensions for the architecture models.
+3. ~~**Drawings for architecture**~~: done 2026-12-22 (`lab.workbench.cut`; IfcOpenShell's own `draw` fails in 0.9.0). Room names, overall dimensions and door swings in plans done 2026-12-23. Later: hidden lines dashed, hatching by material, a chosen cut position, full dimension chains for the architecture models.
 4. **ids-review link**: ids-review's issues carry GlobalIds; `#/<project>?select=…` already selects them, but its models (Medical-Dental Clinic) live in that repo (`~/GitHub/ids-review/models/`). ids-review prefers a path option (an allow-listed outside folder the back end may serve) to a symlink into this repo, which could be committed by accident (2026-12-18). On its side: `record_issue` gets an `elements` field and the report links each issue to the viewer.
 5. ~~**Save design variants**~~: done 2026-12-20 (section 2c). Later: a variant's notes field in the app, and comparing drawings and tables column by column, not only the 3D view and the summary.
 6. **More parametric projects**: Casa ATO once its GlobalIds are stable. (The niche's base and lids: done 2026-12-19.)
