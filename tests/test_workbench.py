@@ -123,3 +123,23 @@ def test_a_door_s_own_plan_symbol_wins():
     f = _door_file("SINGLE_SWING_RIGHT", plan_curve=[(0.0, 0.0), (0.0, 0.9)])
     (gid, lines), = door_swings(f, meshes(f), 1.2)
     assert len(lines) == 1 and np.allclose(lines[0][1][:2], [5 - 0.9, 2], atol=0.01)
+
+
+def test_outside_model_folders_come_only_from_the_list(tmp_path, monkeypatch):
+    import json
+    import lab.workbench.__main__ as wb
+    good = tmp_path / "models"
+    good.mkdir()
+    (good / "a.ifc").write_text("")
+    lst = tmp_path / "external.json"
+    lst.write_text(json.dumps({"clinic": {"title": "Clinic", "models": str(good)},
+                               "kitchen-niche": {"models": str(good)},          # a real project's name: refused
+                               "Bad Id": {"models": str(good)},
+                               "gone": {"models": str(tmp_path / "missing")}}))
+    monkeypatch.setattr(wb, "EXTERNAL", lst)
+    assert list(wb.external()) == ["clinic"]
+    assert wb.models_dir("clinic") == good.resolve()
+    clinic = [p for p in wb.list_projects() if p["id"] == "clinic"][0]
+    assert clinic["external"] and clinic["models"] == [{"file": "a.ifc", "bytes": 0}] and not clinic["parametric"]
+    monkeypatch.setattr(wb, "EXTERNAL", tmp_path / "none.json")
+    assert wb.external() == {}
