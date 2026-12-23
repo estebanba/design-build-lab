@@ -237,6 +237,38 @@ def _section(m: Mesh, look: np.ndarray, cut: float) -> list[np.ndarray]:
     return loops
 
 
+# hatches for what a plane cuts, chosen by the material's name (keywords, any language the models use); an
+# element whose material says nothing keeps its solid fill. Pattern units are sheet mm, so a hatch reads at 1:50.
+HATCH = [
+    (("concrete", "beton", "paving"), "concrete"),
+    (("brick", "masonry", "mauer", "ziegel", "block"), "masonry"),
+    (("plaster", "putz", "plasterboard", "gypsum", "gips"), "plaster"),
+    (("insulation", "dämm", "daemm", "mineral wool", "eps", "xps"), "insulation"),
+    (("timber", "wood", "holz", "spruce", "fichte", "pine", "oak", "eiche", "batten", "3-schicht", "board", "plywood"), "timber"),
+    (("steel", "stahl", "metal", "alumin"), "steel"),
+]
+PATTERNS = """<defs>
+<pattern id="h-concrete" patternUnits="userSpaceOnUse" width="60" height="60"><rect width="60" height="60" fill="#d9d5ce"/>
+<circle cx="12" cy="14" r="3" fill="#8a847b"/><circle cx="41" cy="9" r="2" fill="#8a847b"/><circle cx="30" cy="38" r="3.5" fill="#8a847b"/>
+<circle cx="52" cy="47" r="2.5" fill="#8a847b"/><circle cx="9" cy="50" r="2" fill="#8a847b"/></pattern>
+<pattern id="h-masonry" patternUnits="userSpaceOnUse" width="40" height="40" patternTransform="rotate(45)">
+<rect width="40" height="40" fill="#e6c9b8"/><line x1="0" y1="0" x2="0" y2="40" stroke="#7a4a35" stroke-width="5"/></pattern>
+<pattern id="h-plaster" patternUnits="userSpaceOnUse" width="30" height="30"><rect width="30" height="30" fill="#eeeae3"/>
+<circle cx="8" cy="9" r="1.5" fill="#9b958c"/><circle cx="22" cy="21" r="1.5" fill="#9b958c"/></pattern>
+<pattern id="h-insulation" patternUnits="userSpaceOnUse" width="60" height="30"><rect width="60" height="30" fill="#f4efe4"/>
+<path d="M0 15 Q15 0 30 15 T60 15" fill="none" stroke="#8a847b" stroke-width="3"/></pattern>
+<pattern id="h-timber" patternUnits="userSpaceOnUse" width="40" height="40" patternTransform="rotate(45)">
+<rect width="40" height="40" fill="#e8c98f"/><line x1="0" y1="0" x2="0" y2="40" stroke="#8b6a3a" stroke-width="3"/>
+<line x1="20" y1="0" x2="20" y2="40" stroke="#8b6a3a" stroke-width="1.5"/></pattern>
+<pattern id="h-steel" patternUnits="userSpaceOnUse" width="20" height="20"><rect width="20" height="20" fill="#3f3b37"/></pattern>
+</defs>"""
+
+
+def _hatch(material: str) -> str | None:
+    m = material.lower()
+    return next((h for keys, h in HATCH if any(k in m for k in keys)), None)
+
+
 def _hex(rgb) -> str:
     return "#" + "".join(f"{max(0, min(255, round(c * 255))):02x}" for c in rgb[:3])
 
@@ -311,6 +343,7 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
            f'font-family="Helvetica, Arial, sans-serif">',
            f'<text x="{_g(pad / 2)}" y="{_g(fs * 1.6)}" font-size="{_g(fs * 1.2)}" fill="#222" class="title">'
            f'{escape(view.title)}</text>']
+    out.append(PATTERNS)
     line = 'stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"'
     ctx = lambda m: " mat-wall context" if m.guid in view.context else ""  # noqa: E731  (the app's fit leaves the room out)
     for _, m, lps in sorted(items, key=lambda t: -t[0]):         # far first
@@ -319,7 +352,8 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
                    f'<title>{escape(m.name)}</title><path d="{path(lps)}" fill="{fill}" fill-rule="evenodd" '
                    f'stroke="#333" {line}/></g>')
     for m, lps in cuts:
-        fill = CUT_FILL.get(m.ifc_class, _hex(_mix(m.rgb, 0.0)))
+        h = _hatch(m.material) if m.guid not in view.context else None
+        fill = f"url(#h-{h})" if h else CUT_FILL.get(m.ifc_class, _hex(_mix(m.rgb, 0.0)))
         out.append(f'<g data-id="{m.guid}" class="el cut ifc-{m.ifc_class} mat-{escape(_slug(m.material))}{ctx(m)}">'
                    f'<title>{escape(m.name)}</title><path d="{path(lps)}" fill="{fill}" fill-rule="evenodd" '
                    f'stroke="#111" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></g>')
