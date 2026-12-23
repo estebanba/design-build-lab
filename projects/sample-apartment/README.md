@@ -106,6 +106,17 @@ The project pset `SampleApartment_Provenance` records the source drawing, the me
 
 **Checks (2026-12-23).** Rebuilt from the saved entities with the door swings as Plan curves: the same 109 product GlobalIds as before, 0 issues, 106 triangulated; 8 doors carry their swing, the entrance door none.
 
+**Round trip (2026-12-23),** on a copy of the drawing opened in CADCraft, each state read live and built (`build.py --src`), then compared with the first build element by element (GlobalId and bounding box):
+
+| Edit in CADCraft | Result |
+| --- | --- |
+| Move the desk (`603`) 300 mm, delete the shelf (`5FE`) | 103 of 105 unchanged; the desk keeps its GlobalId, moved +0.300 m; the shelf is gone; no new ids |
+| Undo both | 105 of 105 the same; every handle and its geometry as before |
+| Save as DWG, reopen | 105 of 105 the same |
+| Stretch the kitchen end 200 mm (window across the kitchen floor) | Before: 4 walls, a window, the entrance door and their 2 openings got new GlobalIds (they were keyed by their centroid). After keying walls and openings by the handles and segment numbers of the lines along their edges (`face_keys`): no new ids; 16 elements moved or grew with their GlobalIds (kitchen and corridor, their walls, door and window), 89 unchanged |
+
+The change of keys gave this model's 21 wall pieces, 14 openings, 9 doors and 5 windows new GlobalIds once; the other 60 elements kept theirs. A stretch whose window splits a wall's two faces (moving one line of the wall and not the other) thickens the wall until it reads as a room: an edit to avoid, not a fault of the build.
+
 **Known limits.**
 - Walls show seams where each opening's wall piece meets the main wall.
 - Door leaves are drawn closed. `OperationType` is generic (`SINGLE_SWING_LEFT`, or `DOUBLE_DOOR_SINGLE_SWING`) and doesn't follow the real hand of each door; the Plan representation carries the real swing (2026-12-23).
@@ -126,7 +137,7 @@ A fresh session replaces the open project. Before loading, check `IfcStore.histo
 
 ## Open items
 
-1. **Edit-and-rebuild round trip.** Change the drawing, run `build.py --live`, reload, and check that only the changed elements have new GlobalIds. This is the main promise of the workflow, and it's still untested.
+1. ~~**Edit-and-rebuild round trip.**~~ Tested 2026-12-23 on a copy of the drawing in CADCraft (see Checks): a moved piece of furniture keeps its GlobalId and moves, a deleted one disappears, and since walls and openings are keyed by their drawn lines a stretched wall keeps its GlobalId too; nothing else changes. Next: the same through Bonsai (reload the model and keep what was added there).
 2. **Heights.** Confirm the real ceiling, door and window heights. They are now assumptions.
 3. **Drawing conventions.** Agree on the `ROOM` / `FURN` / `DOOR` layers, named blocks and room-name text (see above). They would replace `NOT_WALL`, `FURNITURE` and `ROOM_SEEDS`, so new drawings need no per-handle tables.
 4. **Furniture guesses.** Confirm the items marked "?": the L-shape in bedroom 1, the 150×800 item ("radiator?"), the 700×1600 and 1600×700 units in the main bedroom, and the 2700×2000 "bed with side tables".
@@ -136,7 +147,7 @@ A fresh session replaces the open project. Before loading, check `IfcStore.histo
 
 ## Open questions
 
-- **Handle stability, partly answered.** Handles survived deleting entities and saving to DWG: all 114 remaining entities kept their handles. Still to test: moving or stretching an entity, undo, and reopening the file. Anonymous block names (`*U…`) are renumbered on save, so they can't be used as IDs.
+- **Handle stability, answered (2026-12-23).** Handles survive deleting entities, moving, stretching, undo, saving to DWG and reopening: every entity kept its handle and, after undo or reopening, its exact geometry. Anonymous block names (`*U…`) are renumbered on save, so they can't be used as IDs.
 - **Dimensions over MCP.** The docs don't say how dimension entities come back from `query_entities`.
 - **Updater.** The app updates itself (0.18.0 → 0.19.0 on first launch, recorded in `~/Library/Application Support/CADCraft/self-update.txt`). It's not known whether this can be turned off, or what else goes out over the network.
 - ~~**Live bridge.**~~ Works (2026-11-10): `inspect_drawing`, `query_entities` and `screenshot` reached the running app. `inspect_drawing` with entities included is too large for a whole plan, so use `query_entities` with filters.

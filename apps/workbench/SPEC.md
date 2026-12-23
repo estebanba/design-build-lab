@@ -156,6 +156,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | Sample apartment round trip (its README): handles survive move, stretch, undo and reopening, and walls and openings are now keyed by the drawn lines along their edges, so a stretched wall keeps its GlobalId |
 | 2026-12-23 | Lint: 0 errors, 0 warnings. The 19 warnings were effects that run on one value on purpose; they now read the render's latest values through React's `useEffectEvent` (drawing and 3D views, Compare, model tree, menus), keep their real triggers, and list what is fixed for their lifetime (a dock keyed by its project, the shared camera, the provider's edit). Every browser script gives the same results |
 | 2026-12-23 | Firefox 162 runs the app (Playwright): the niche's model and drawings, typing, undo, dragging, FZK-Haus with its plan; no console errors. All three engines tested |
 | 2026-12-23 | The ids-review link (open item 4): outside model folders from a git-ignored allow-list open as model-only projects (the Clinic's five models: 2,586 elements in Architectural, 3,704 in HVAC); `#/<project>?model=<file>&select=…` picks the model; an id without geometry selects its parts through IfcRelAggregates and spatial containment (three stairs: 27 parts). Room names in plans are sized to their room and hidden below 6.5 px instead of being enlarged over each other |
@@ -197,7 +198,7 @@ Not built yet: see section 7.
 
 ## 7. Open items
 
-1. ~~**Editing in the views**~~: first version done 2026-12-22 (section 2d) for parametric projects: drag a grip to change its input, with a preview in every view, and undo and redo. Later: grips for more inputs (the gap to each reveal, the bracket spacing, the arm), dragging several inputs at once, touch (untested), and editing models that come from CAD (the sample apartment), which waits on its round-trip test.
+1. ~~**Editing in the views**~~: first version done 2026-12-22 (section 2d) for parametric projects: drag a grip to change its input, with a preview in every view, and undo and redo. Later: grips for more inputs (the gap to each reveal, the bracket spacing, the arm), dragging several inputs at once, touch (untested), and editing models that come from CAD (the sample apartment): its round trip works since 2026-12-23 (stable ids through moves, deletes, stretches, undo and reopening), so this can be built next.
 2. **Rendering**: a nicer still of the 3D view (three.js path tracing, or Blender over MCP with the security rules in decision C).
 3. ~~**Drawings for architecture**~~: done 2026-12-22 (`lab.workbench.cut`; IfcOpenShell's own `draw` fails in 0.9.0). Room names, overall dimensions and door swings in plans done 2026-12-23. Later: hidden lines dashed, hatching by material, a chosen cut position, full dimension chains for the architecture models.
 4. ~~**ids-review link**~~: done 2026-12-23. The Clinic models open from an allow-listed outside folder (`local/workbench-external.json`, read by `lab.workbench` and the back end), the address takes `model=<file>`, and an id without geometry selects its parts; ids-review's report links each issue's elements (`IDS_REVIEW_VIEWER`).

@@ -188,16 +188,19 @@ def outline(e):
 def read_plan(entities):
     E = {e["handle"]: e for e in entities}
     segs = []
+    tagged = []          # (handle, segment number, segment): which drawn line each piece of a face's edge is
     for h, e in E.items():
         g = e["geometry"]
         if h in NOT_WALL or h in IGNORE or h in FURNITURE:
             continue
         if g["type"] == "line" and e["layer"] == "0":
             segs.append([P(g["a"]), P(g["b"])])
+            tagged.append((h, 0, LineString(segs[-1])))
         elif g["type"] == "lwPolyline" and not g["closed"]:
             pts = vertices(g)
             if e["layer"] == "0" or (len(pts) == 2 and math.dist(*pts) <= JAMB[1]):
                 segs.append(pts)
+                tagged += [(h, i, LineString([a, b])) for i, (a, b) in enumerate(zip(pts, pts[1:])) if a != b]
     net = unary_union([LineString(s) for s in segs])
 
     # close door gaps between jamb pairs
@@ -249,7 +252,21 @@ def read_plan(entities):
             walls.append(f)          # a pier between two openings
         else:
             openings.append(("window", f, []))
-    return E, rooms, walls, openings
+    return E, rooms, walls, openings, tagged
+
+
+def face_keys(faces, tagged) -> dict[int, str]:
+    """A stable key for each face: the drawn segments along its edge, by handle and segment number. A move or
+    a stretch keeps handles and segment numbers (checked 2026-12-23), so a stretched wall keeps its key and its
+    GlobalId; a centroid moves with every edit. Faces with the same edge segments get a running number."""
+    out, seen = {}, {}
+    for f in faces:
+        edge = f.boundary.buffer(1.0)
+        on = sorted({f"{h}#{i}" for h, i, seg in tagged if seg.intersection(edge).length > 5})
+        k = "+".join(on) or f"{round(f.centroid.x, -1)}:{round(f.centroid.y, -1)}"
+        seen[k] = seen.get(k, 0) + 1
+        out[id(f)] = k if seen[k] == 1 else f"{k}/{seen[k]}"
+    return out
 
 
 # ---------------------------------------------------------------- IFC helpers
@@ -324,7 +341,8 @@ def drawing_name(src):
 
 def build(entities, title):
     global f, body, plan, storey
-    E, rooms, walls, openings = read_plan(entities)
+    E, rooms, walls, openings, tagged = read_plan(entities)
+    keys = face_keys(walls + [o[1] for o in openings], tagged)
 
     f = api.project.create_file(version="IFC4")
     project = api.root.create_entity(f, ifc_class="IfcProject", name="Sample apartment")
@@ -405,14 +423,14 @@ def build(entities, title):
     # ---- walls (wall faces plus the openings they host)
     for poly in walls:
         c = poly.representative_point()
-        make("IfcWall", "Wall", f"wall:{round(c.x, -2)}:{round(c.y, -2)}", [poly], 0.0, CEIL, "wall",
+        make("IfcWall", "Wall", f"wall:{keys[id(poly)]}", [poly], 0.0, CEIL, "wall",
              predefined="SOLIDWALL")
     for kind, poly, hinges in openings:
         x0, y0, x1, y1 = poly.bounds
         along_x = (x1 - x0) > (y1 - y0)
         width = (x1 - x0) if along_x else (y1 - y0)
         c = poly.centroid
-        key = f"{kind}:{round(c.x, -1)}:{round(c.y, -1)}"
+        key = f"{kind}:{keys[id(poly)]}"
         head = DOOR_H if kind == "door" and len(hinges) < 2 else WIN_HEAD
         sill = 0.0 if kind == "door" else WIN_SILL
         # the opening's own wall piece: what remains of it after the cut is the sill and lintel
