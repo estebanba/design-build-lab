@@ -14,6 +14,7 @@ const parseBox = (s: string | null): Box | null => {
 };
 const same = (a: Box | null, b: Box | null) => !!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 const MIN_TEXT = 11; // px on screen: zoomed out, text stays at least this size
+const MIN_ROOM_TEXT = 6.5; // px on screen: a room name smaller than this is hidden until you zoom in
 
 /** What Fit shows. A drawing with room context (wall, floor, ceiling) fits to the build and its labels, not to
  * the whole room, which is mostly empty wall; a drawing without context (a cutting plan) fits to its sheet.
@@ -77,7 +78,10 @@ export function DrawingPanel({ params }: { params: { id: string } }) {
     const px = Math.min(h.clientWidth / v.w, h.clientHeight / v.h); // screen px per drawing unit ("meet")
     s.querySelectorAll<SVGTextElement>("text").forEach((t) => {
       const base = Number(t.dataset.fs ?? (t.dataset.fs = t.getAttribute("font-size") ?? "0"));
-      if (base) t.setAttribute("font-size", String(Math.max(base, MIN_TEXT / px)));
+      if (!base) return;
+      // a room's name is sized to fit its room: shown once it can be read, never enlarged over its neighbours
+      if (t.classList.contains("room")) t.style.display = base * px < MIN_ROOM_TEXT ? "none" : "";
+      else t.setAttribute("font-size", String(Math.max(base, MIN_TEXT / px)));
     });
   };
   const fit = () => {

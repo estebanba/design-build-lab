@@ -18,7 +18,9 @@ cd apps/workbench
 (cd workbench-back && npm test && npm run typecheck)                # the variants API against a temporary folder
 ```
 
-Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<GlobalId>,<GlobalId>` also selects those elements once the model has loaded (so another tool can point at elements).
+Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<GlobalId>,<GlobalId>` also selects those elements once the model has loaded (so another tool can point at elements), and `model=<file>` picks which of the project's models to show. An id without geometry selects what it stands for (a stair its flights, a storey what it contains). ids-review's report links its issues this way.
+
+**Models from outside the lab.** Another repo's models open as a project when they're listed in `local/workbench-external.json` (git-ignored: the paths are this machine's): `{"clinic": {"title": "Medical-Dental Clinic", "subtitle": "…", "models": "~/GitHub/ids-review/models"}}`. Nothing else outside the repo is served. They open as models, with drawings cut from them.
 
 | Part | Port | Stack |
 | --- | --- | --- |

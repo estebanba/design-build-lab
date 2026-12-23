@@ -48,7 +48,9 @@ class View:
     v: tuple[float, float, float]
     cut: float | None = None
     axes: str | None = None      # the project axes u and v stand for, for editing in the app ("xz", "yz")
-    labels: list[tuple[tuple[float, float, float], str]] = field(default_factory=list)  # world point (m), text
+    labels: list[tuple] = field(default_factory=list)  # (world point (m), text) or (point, text, size in mm)
+    # rooms: (world point at the middle (m), name, area m2, room width (mm)): named in a size that fits
+    rooms: list[tuple] = field(default_factory=list)
     # dimension lines: two world points (m) and the line's offset from them on the sheet (mm, along the normal
     # to the measured direction: positive is to the left of a->b, so above a left-to-right dimension)
     dims: list[tuple[tuple[float, float, float], tuple[float, float, float], float]] = field(default_factory=list)
@@ -327,11 +329,20 @@ def draw(ms: list[Mesh], view: View, pad: float = 300.0) -> str:
                    f'vector-effect="non-scaling-stroke"/></g>')
     for a, b, off in view.dims:
         out.append(_dim(np.array(a, float), np.array(b, float), off, u, v, X, Y, fs))
-    for p, text in view.labels:
+    for lab in view.labels:
+        q, text = np.array(lab[0], float), lab[1]
+        size = lab[2] if len(lab) > 2 else fs
+        out.append(f'<text x="{_g(X(q @ u * 1000))}" y="{_g(Y(q @ v * 1000))}" font-size="{_g(size)}" fill="#555" '
+                   f'class="label">{escape(text)}</text>')
+    for p, name, area, width in view.rooms:
         q = np.array(p, float)
-        out.append(f'<text x="{_g(X(q @ u * 1000))}" y="{_g(Y(q @ v * 1000))}" font-size="{_g(fs)}" fill="#555" '
-                   f'class="label{" room" if "m²" in text else ""}"{" text-anchor=\"middle\"" if "m²" in text else ""}>'
-                   f'{escape(text)}</text>')
+        x, y = X(q @ u * 1000), Y(q @ v * 1000)
+        # a name fits its room: at most the sheet's text size, and narrow enough for the room's width
+        size = min(fs, 0.85 * width / (0.55 * max(len(name), 6)))
+        out.append(f'<text x="{_g(x)}" y="{_g(y)}" font-size="{_g(size)}" fill="#555" text-anchor="middle" '
+                   f'class="label room" data-room="{escape(name)}">{escape(name)}'
+                   + (f'<tspan x="{_g(x)}" dy="{_g(size * 1.2)}">{area:.1f} m²</tspan>' if area > 0.5 else "")
+                   + "</text>")
     out.append("</svg>")
     return "\n".join(out)
 
@@ -404,10 +415,11 @@ def model_views(ifc_file, ms: list[Mesh]) -> list[View]:
         z = _elevation(s) + 1.2
         if lo[2] - 0.01 <= z <= hi[2]:
             # the rooms this cut passes through, named at their middle with their floor area
-            names = [(((r_lo + r_hi) / 2 * [1, 1, 0]) + [0, 0, z], f"{name} {area:.1f} m²" if area > 0.5 else name)
+            names = [(tuple(((r_lo + r_hi) / 2 * [1, 1, 0]) + [0, 0, z]), name, area,
+                      1000 * float(min(r_hi[0] - r_lo[0], r_hi[1] - r_lo[1])))
                      for name, r_lo, r_hi, area in rooms if r_lo[2] - 0.01 <= z <= r_hi[2] + 0.01 and name]
             views.append(View(f"plan-{s.GlobalId}", f"Plan, {s.Name or 'storey'} (cut at {z:.2f} m)",
-                              (1, 0, 0), (0, 1, 0), cut=-z, labels=[(tuple(p), t) for p, t in names],
+                              (1, 0, 0), (0, 1, 0), cut=-z, rooms=names,
                               dims=_overall(ms, z), symbols=door_swings(ifc_file, ms, z)))
     if not views:
         z = lo[2] + 1.2

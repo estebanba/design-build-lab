@@ -7,9 +7,15 @@ import { read, write } from "../../core/storage";
  * model is loaded; how another tool, such as ids-review, points at elements), or #/tools/<id>. */
 export const parseHash = () => {
   const [id, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
-  if (id.startsWith("tools/")) return { id: null, tool: id.slice(6), select: [] as string[] };
-  const sel = new URLSearchParams(query).get("select");
-  return { id: decodeURIComponent(id) || null, tool: null as string | null, select: sel ? sel.split(",").map((s) => s.trim()).filter(Boolean) : [] };
+  if (id.startsWith("tools/")) return { id: null, tool: id.slice(6), select: [] as string[], model: null as string | null };
+  const q = new URLSearchParams(query);
+  const sel = q.get("select");
+  return {
+    id: decodeURIComponent(id) || null, tool: null as string | null,
+    select: sel ? sel.split(",").map((s) => s.trim()).filter(Boolean) : [],
+    /** which of the project's model files to show (#/<project>?model=<file>&select=…, as ids-review links) */
+    model: q.get("model"),
+  };
 };
 
 /** Which project (or Tools page) is open, from the list the back end knows. */

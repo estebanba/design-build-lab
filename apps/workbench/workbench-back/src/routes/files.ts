@@ -1,6 +1,6 @@
 import path from "node:path";
 import { Router } from "express";
-import { CACHE, PROJECTS } from "../config.js";
+import { CACHE, modelsDir, PROJECTS } from "../config.js";
 import { LabError } from "../python.js";
 import { BUILD_ID, IFC_FILE, projectId } from "./common.js";
 
@@ -13,7 +13,7 @@ files.get("/projects/:id/models/:file", (req, res, next) => {
     const id = projectId(req);
     const file = String(req.params.file);
     if (!IFC_FILE.test(file)) throw new LabError(400, "bad file name");
-    res.sendFile(path.join(PROJECTS, id, "models", file), { dotfiles: "allow", headers: { "Content-Type": "application/x-step" } }, (e) => {
+    res.sendFile(path.join(modelsDir(id), file), { dotfiles: "allow", headers: { "Content-Type": "application/x-step" } }, (e) => {
       if (e) next(new LabError(404, "no such model"));
     });
   } catch (e) {

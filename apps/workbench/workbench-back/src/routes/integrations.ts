@@ -3,7 +3,7 @@ import path from "node:path";
 import { Router } from "express";
 import { z } from "zod";
 import { BLENDER_PORT, SERVER, reachable, reachablePort, runInBlender, scripts } from "../blender.js";
-import { CACHE, PROJECTS } from "../config.js";
+import { CACHE, modelsDir } from "../config.js";
 import { LabError } from "../python.js";
 import { BUILD_ID, IFC_FILE, PROJECT_ID, wrap } from "./common.js";
 
@@ -46,7 +46,7 @@ integrations.post(
     const b = OpenBody.safeParse(req.body);
     if (!b.success) throw new LabError(400, "bad model", b.error.message);
     const { project, build, file } = b.data;
-    const full = build ? path.join(CACHE, project, build, file) : path.join(PROJECTS, project, "models", file);
+    const full = build ? path.join(CACHE, project, build, file) : path.join(modelsDir(project), file);
     if (!existsSync(full)) throw new LabError(404, "no such model");
     res.json(await runInBlender(scripts.open(full), 180_000));
   }),

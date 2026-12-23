@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Router } from "express";
-import { CACHE, LAB_SRC, PROJECTS } from "../config.js";
+import { CACHE, LAB_SRC, modelsDir } from "../config.js";
 import { LabError, parseLab, runLab } from "../python.js";
 import { IFC_FILE, projectId, wrap } from "./common.js";
 
@@ -19,7 +19,7 @@ drawings.get(
     const id = projectId(req);
     const file = String(req.params.file);
     if (!IFC_FILE.test(file)) throw new LabError(400, "bad file name");
-    const model = path.join(PROJECTS, id, "models", file);
+    const model = path.join(modelsDir(id), file);
     if (!existsSync(model)) throw new LabError(404, "no such model");
     const m = await stat(model);
     const code = Math.max(...(await Promise.all(["cut.py", "__main__.py"].map(async (f) => (await stat(path.join(LAB_SRC, "workbench", f))).mtimeMs))));

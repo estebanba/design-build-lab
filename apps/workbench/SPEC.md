@@ -123,6 +123,7 @@ The back end only answers on 127.0.0.1:4200; the front end proxies `/api`.
 | `POST /api/projects/:id/variants/:vid/versions` `{message?, values}` | Appends the next version; 409 if nothing changed |
 | `PATCH /api/projects/:id/variants/:vid` `{name?, notes?}` | Renames or annotates |
 | `DELETE /api/projects/:id/variants/:vid` | Removes the file (git keeps what was committed) |
+| `GET /api/projects` | also the allow-listed outside model folders (`external: true`) |
 | `GET /api/projects/:id/drawings/:file` | `{drawings: [{id, title, svg}]}` cut from one of the project's own models (`lab.workbench drawings`); cached in `.cache/<project>/drawings/` by the file's size and time and the cutter's code |
 | `GET /api/projects/:id/files/:folder/:file` | A saved picture or drawing export (`folder` is `images` or `drawings`; PNG, JPEG, WebP, SVG, PDF) |
 
@@ -155,6 +156,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | The ids-review link (open item 4): outside model folders from a git-ignored allow-list open as model-only projects (the Clinic's five models: 2,586 elements in Architectural, 3,704 in HVAC); `#/<project>?model=<file>&select=…` picks the model; an id without geometry selects its parts through IfcRelAggregates and spatial containment (three stairs: 27 parts). Room names in plans are sized to their room and hidden below 6.5 px instead of being enlarged over each other |
 | 2026-12-23 | Door swings in plans: a door's own Plan or FootPrint curves when the model has them (the sample apartment now writes its swings as drawn in the CAD plan), else IFC's convention (opens towards the placement's +y; SINGLE_SWING_LEFT hinged at the -x end, RIGHT at +x, double doors both; sliding and undefined doors none). Exporters disagree on the hand, so a model's own symbol wins |
 | 2026-12-23 | Stable ids: `lab.ifc.stamp_guids` gives Casa ATO stable GlobalIds and the kitchen niche's relationships and property sets too, so two builds write the same file (a cached build and a fresh one agree) |
 | 2026-12-23 | Architecture plans get overall dimensions (the extent of the walls they cut); dimension lines are kept on the sheet |
@@ -196,7 +198,7 @@ Not built yet: see section 7.
 1. ~~**Editing in the views**~~: first version done 2026-12-22 (section 2d) for parametric projects: drag a grip to change its input, with a preview in every view, and undo and redo. Later: grips for more inputs (the gap to each reveal, the bracket spacing, the arm), dragging several inputs at once, touch (untested), and editing models that come from CAD (the sample apartment), which waits on its round-trip test.
 2. **Rendering**: a nicer still of the 3D view (three.js path tracing, or Blender over MCP with the security rules in decision C).
 3. ~~**Drawings for architecture**~~: done 2026-12-22 (`lab.workbench.cut`; IfcOpenShell's own `draw` fails in 0.9.0). Room names, overall dimensions and door swings in plans done 2026-12-23. Later: hidden lines dashed, hatching by material, a chosen cut position, full dimension chains for the architecture models.
-4. **ids-review link**: ids-review's issues carry GlobalIds; `#/<project>?select=…` already selects them, but its models (Medical-Dental Clinic) live in that repo (`~/GitHub/ids-review/models/`). ids-review prefers a path option (an allow-listed outside folder the back end may serve) to a symlink into this repo, which could be committed by accident (2026-12-18). On its side: `record_issue` gets an `elements` field and the report links each issue to the viewer.
+4. ~~**ids-review link**~~: done 2026-12-23. The Clinic models open from an allow-listed outside folder (`local/workbench-external.json`, read by `lab.workbench` and the back end), the address takes `model=<file>`, and an id without geometry selects its parts; ids-review's report links each issue's elements (`IDS_REVIEW_VIEWER`).
 5. ~~**Save design variants**~~: done 2026-12-20 (section 2c). Later: a variant's notes field in the app, and comparing drawings and tables column by column, not only the 3D view and the summary.
 6. **More parametric projects**: Casa ATO once its GlobalIds are stable. (The niche's base and lids: done 2026-12-19.)
 7. **Web-only later?** Not needed to go online: the same Python can run in the back end's container (Coolify, the `coolify-app` pipeline). Running the Python in the browser (Pyodide with IfcOpenShell's WebAssembly build) is possible later if a no-server version is wanted; the front end would not change because it only sees the JSON.

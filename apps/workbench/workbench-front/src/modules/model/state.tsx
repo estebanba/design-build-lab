@@ -69,14 +69,17 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     setHover(null);
     if (!project) return;
     setHiddenParts(read(`workbench.hidden.${project.id}`, []));
-    setFile({ project: project.id, file: read(`workbench.model.${project.id}`, project.models[0]?.file ?? null) });
+    const asked = parseHash().model;
+    const known = asked && project.models.some((mf) => mf.file === asked) ? asked : null;
+    setFile({ project: project.id, file: known ?? read(`workbench.model.${project.id}`, project.models[0]?.file ?? null) });
   }, [project]);
 
   // a selection asked for in the address arrives with the project or later (#/<project>?select=…)
   useEffect(() => {
     const onHash = () => {
-      const { select } = parseHash();
+      const { select, model, id } = parseHash();
       if (select.length) pendingSelect.current = select;
+      if (model && id) setFile((cur) => (cur && cur.project === id && cur.file !== model ? { project: id, file: model } : cur));
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -154,14 +157,16 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     setSelection((cur) => (cur.every((g) => known.has(g)) ? cur : cur.filter((g) => known.has(g))));
   }, [elements]);
 
-  // a selection asked for in the address: applied once the elements are known
+  // a selection asked for in the address: applied once the elements are known; an id without geometry (a stair
+  // made of flights, a storey) selects what it stands for
   useEffect(() => {
     const want = pendingSelect.current;
     if (!want.length || !elements.length) return;
     const known = new Set(elements.map((e) => e.guid));
     pendingSelect.current = [];
-    setSelection(want.filter((g) => known.has(g)));
-  }, [elements]);
+    const expanded = want.flatMap((g) => (known.has(g) ? [g] : (loaded?.parts.get(g) ?? []).filter((p) => known.has(p))));
+    setSelection([...new Set(expanded)]);
+  }, [elements, loaded]);
 
   const value = useMemo(() => ({
     modelFile, setModelFile, modelUrl, elements, loaded, load, partOf, modelInfo, selection, select, setHover,

@@ -19,6 +19,9 @@ export interface LoadedModel {
   meshes: Map<string, THREE.Mesh[]>;
   elements: Element[];
   info: (guid: string) => Promise<ElementInfo | null>;
+  /** what an id without geometry stands for: the parts of an aggregate (a stair's flights) or what a storey or
+   * space contains, followed down to the elements that have geometry */
+  parts: Map<string, string[]>;
   /** the thin edges' material: the viewer gives it the theme's ink */
   edgeMat: THREE.LineBasicMaterial;
   dispose: () => void;
@@ -118,6 +121,41 @@ export async function loadIfc(url: string, signal: AbortSignal, opts: { keepOpen
     }
   });
 
+  // aggregates and spatial containers -> their children, by GlobalId; then followed down to elements with meshes
+  const children = new Map<string, string[]>();
+  const gid = (id: number): string | null => {
+    try {
+      return str(ifc.GetLine(modelID, id)?.GlobalId) || null;
+    } catch {
+      return null;
+    }
+  };
+  for (const [type, parent, kids] of [
+    [WebIFC.IFCRELAGGREGATES, "RelatingObject", "RelatedObjects"],
+    [WebIFC.IFCRELCONTAINEDINSPATIALSTRUCTURE, "RelatingStructure", "RelatedElements"],
+  ] as const) {
+    const ids = ifc.GetLineIDsWithType(modelID, type);
+    for (let i = 0; i < ids.size(); i++) {
+      const rel = ifc.GetLine(modelID, ids.get(i)) as Record<string, any>;
+      const p = rel?.[parent]?.value != null ? gid(rel[parent].value) : null;
+      if (!p) continue;
+      const list = children.get(p) ?? [];
+      for (const k of rel[kids] ?? []) {
+        const g = k?.value != null ? gid(k.value) : null;
+        if (g) list.push(g);
+      }
+      children.set(p, list);
+    }
+  }
+  const parts = new Map<string, string[]>();
+  const down = (g: string, seen: Set<string>): string[] => {
+    if (seen.has(g)) return [];
+    seen.add(g);
+    if (meshes.has(g)) return [g];
+    return (children.get(g) ?? []).flatMap((c) => down(c, seen));
+  };
+  for (const g of children.keys()) if (!meshes.has(g)) parts.set(g, down(g, new Set()));
+
   let closed = false;
   if (!keepOpen) {
     ifc.CloseModel(modelID);
@@ -164,6 +202,7 @@ export async function loadIfc(url: string, signal: AbortSignal, opts: { keepOpen
     meshes,
     elements,
     info,
+    parts,
     edgeMat,
     dispose() {
       closed = true;

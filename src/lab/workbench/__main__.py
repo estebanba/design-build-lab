@@ -8,6 +8,7 @@ import argparse
 import dataclasses
 import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -16,6 +17,27 @@ ROOT = Path(__file__).resolve().parents[3]
 PROJECTS = ROOT / "projects"
 IMAGE_DIRS = ("images", "drawings")              # where a project keeps pictures and drawing exports
 IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf"}
+# Model folders outside the repo the app may open (another repo's models, e.g. ids-review's clinic), listed in
+# a git-ignored file because the paths are this machine's: {"<id>": {"title", "subtitle", "models": "<folder>"}}
+EXTERNAL = Path(os.environ.get("WORKBENCH_EXTERNAL", ROOT / "local" / "workbench-external.json"))
+
+
+def external() -> dict[str, dict]:
+    """The allow-listed outside model folders (empty when there is no list)."""
+    if not EXTERNAL.is_file():
+        return {}
+    out = {}
+    for pid, v in json.loads(EXTERNAL.read_text()).items():
+        d = Path(os.path.expanduser(v.get("models", ""))).resolve()
+        if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,59}", pid) and d.is_dir() and not (PROJECTS / pid).exists():
+            out[pid] = {**v, "models": d}
+    return out
+
+
+def models_dir(pid: str) -> Path:
+    """Where a project's models are: its models/ folder, or an allow-listed outside folder."""
+    ext = external().get(pid)
+    return ext["models"] if ext else _project_dir(pid) / "models"
 
 
 def _readme(d: Path) -> tuple[str, str, str]:
@@ -49,6 +71,11 @@ def list_projects() -> list[dict]:
                   for f in sorted((d / sub).iterdir()) if f.is_file() and f.suffix.lower() in IMAGE_TYPES]
         out.append({"id": d.name, "title": title, "subtitle": subtitle, "status": status,
                     "parametric": parametric, "models": models, "images": images})
+    for pid, v in external().items():
+        models = [{"file": f.name, "bytes": f.stat().st_size} for f in sorted(v["models"].glob("*.ifc"))]
+        out.append({"id": pid, "title": v.get("title", pid), "subtitle": v.get("subtitle", ""),
+                    "status": "outside the lab: models only", "parametric": False, "models": models,
+                    "images": [], "external": True})
     return out
 
 
@@ -105,7 +132,7 @@ def main() -> int:
             result = _load(a.project).WORKBENCH
         elif a.cmd == "drawings":
             from .cut import model_drawings
-            path = _project_dir(a.project) / "models" / Path(a.file).name
+            path = models_dir(a.project) / Path(a.file).name
             if not path.is_file():
                 raise ValueError(f"no model {a.file} in {a.project}")
             result = {"drawings": model_drawings(path)}
