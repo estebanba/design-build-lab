@@ -156,6 +156,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | Firefox 162 runs the app (Playwright): the niche's model and drawings, typing, undo, dragging, FZK-Haus with its plan; no console errors. All three engines tested |
 | 2026-12-23 | The ids-review link (open item 4): outside model folders from a git-ignored allow-list open as model-only projects (the Clinic's five models: 2,586 elements in Architectural, 3,704 in HVAC); `#/<project>?model=<file>&select=…` picks the model; an id without geometry selects its parts through IfcRelAggregates and spatial containment (three stairs: 27 parts). Room names in plans are sized to their room and hidden below 6.5 px instead of being enlarged over each other |
 | 2026-12-23 | Door swings in plans: a door's own Plan or FootPrint curves when the model has them (the sample apartment now writes its swings as drawn in the CAD plan), else IFC's convention (opens towards the placement's +y; SINGLE_SWING_LEFT hinged at the -x end, RIGHT at +x, double doors both; sliding and undefined doors none). Exporters disagree on the hand, so a model's own symbol wins |
 | 2026-12-23 | Stable ids: `lab.ifc.stamp_guids` gives Casa ATO stable GlobalIds and the kitchen niche's relationships and property sets too, so two builds write the same file (a cached build and a fresh one agree) |
@@ -202,7 +203,7 @@ Not built yet: see section 7.
 5. ~~**Save design variants**~~: done 2026-12-20 (section 2c). Later: a variant's notes field in the app, and comparing drawings and tables column by column, not only the 3D view and the summary.
 6. **More parametric projects**: Casa ATO once its GlobalIds are stable. (The niche's base and lids: done 2026-12-19.)
 7. **Web-only later?** Not needed to go online: the same Python can run in the back end's container (Coolify, the `coolify-app` pipeline). Running the Python in the browser (Pyodide with IfcOpenShell's WebAssembly build) is possible later if a no-server version is wanted; the front end would not change because it only sees the JSON.
-8. ~~Split the bundle~~: done 2026-12-22 (web-ifc and three on demand). WebKit (Safari's engine) tested 2026-12-23; Firefox not yet.
+8. ~~Split the bundle~~: done 2026-12-22 (web-ifc and three on demand). WebKit (Safari's engine) and Firefox tested 2026-12-23.
 9. **Left from the UI review (2026-12-20)**, all minor: a summary with many items wraps the header to more rows (a "+3" overflow would keep its height; five items fit); tooltips wait 500 ms even when moving along a row of them; the element list is not virtualised (1,376 elements still select in about 100 ms); a narrow window wraps the toolbar onto two lines. All four are in the 2026-12-21 review (item 10).
 10. **Modules and hierarchy (review of 2026-12-21)**: five full reports, the target structure (shell plus Project, Design, Build, Model and Link, Views, Inspect, Outcome, Compare, Help and Integrations, each owning one slice of state and one screen region, only the shell touching dockview), the six problems fixed first (P1 to P6) and a 13-step migration. Plan and status: [reviews/2026-12-21/README.md](reviews/2026-12-21/README.md). All steps and the leftovers done 2026-12-22; Safari and Firefox are still untested.
 
