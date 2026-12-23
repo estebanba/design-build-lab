@@ -84,3 +84,68 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+QTO = {  # class -> its IFC4 base quantity set
+    "IfcWall": "Qto_WallBaseQuantities", "IfcSlab": "Qto_SlabBaseQuantities", "IfcSpace": "Qto_SpaceBaseQuantities",
+    "IfcDoor": "Qto_DoorBaseQuantities", "IfcWindow": "Qto_WindowBaseQuantities", "IfcBeam": "Qto_BeamBaseQuantities",
+    "IfcMember": "Qto_MemberBaseQuantities", "IfcColumn": "Qto_ColumnBaseQuantities", "IfcPlate": "Qto_PlateBaseQuantities",
+    "IfcCovering": "Qto_CoveringBaseQuantities",
+}
+
+
+def add_base_quantities(model) -> dict[str, int]:
+    """Base quantities (IFC4 Qto_*BaseQuantities) for walls, slabs, spaces, doors, windows, beams, members,
+    columns, plates and coverings, measured from each element's triangulated body: lengths along its own axes
+    (the longer horizontal one is the length), the volume and areas of the mesh (net of openings, as the body
+    is cut), gross values from the extents. Units are the model's. Returns how many sets per class."""
+    import ifcopenshell.api.pset
+    import ifcopenshell.util.shape as us
+    import numpy as np
+
+    s = ifcopenshell.geom.settings()
+    done: dict[str, int] = {}
+    for cls, qto in QTO.items():
+        for e in model.by_type(cls):
+            if not e.Representation or any(q.RelatingPropertyDefinition.Name == qto for q in getattr(e, "IsDefinedBy", [])
+                                           if q.is_a("IfcRelDefinesByProperties")):
+                continue
+            try:
+                g = ifcopenshell.geom.create_shape(s, e).geometry
+            except Exception:
+                continue
+            v = np.array(g.verts, float).reshape(-1, 3)
+            if not len(v):
+                continue
+            dx, dy, dz = v.max(axis=0) - v.min(axis=0)
+            L, W = max(dx, dy), min(dx, dy)
+            vol = float(us.get_volume(g))
+            foot = float(us.get_footprint_area(g))
+            r = lambda x: round(float(x), 4)  # noqa: E731
+            if cls == "IfcWall":
+                q = {"Length": r(L), "Width": r(W), "Height": r(dz), "GrossFootprintArea": r(L * W), "NetFootprintArea": r(foot),
+                     "GrossSideArea": r(L * dz), "NetSideArea": r(us.get_max_side_area(g)), "GrossVolume": r(L * W * dz), "NetVolume": r(vol)}
+            elif cls == "IfcSlab":
+                q = {"Length": r(L), "Width": r(W), "Depth": r(dz), "Perimeter": r(us.get_footprint_perimeter(g)),
+                     "GrossArea": r(foot), "NetArea": r(foot), "GrossVolume": r(vol), "NetVolume": r(vol)}
+            elif cls == "IfcSpace":
+                q = {"Height": r(dz), "NetFloorArea": r(foot), "GrossFloorArea": r(foot),
+                     "NetPerimeter": r(us.get_footprint_perimeter(g)), "GrossVolume": r(vol), "NetVolume": r(vol)}
+            elif cls in ("IfcDoor", "IfcWindow"):
+                w = float(e.OverallWidth or L)
+                h = float(e.OverallHeight or dz)
+                q = {"Width": r(w), "Height": r(h), "Perimeter": r(2 * (w + h)), "Area": r(w * h)}
+            elif cls in ("IfcBeam", "IfcMember", "IfcColumn"):
+                length = max(dx, dy, dz)
+                q = {"Length": r(length), "CrossSectionArea": r(vol / length if length else 0),
+                     "OuterSurfaceArea": r(us.get_outer_surface_area(g)), "GrossVolume": r(vol), "NetVolume": r(vol)}
+            elif cls == "IfcPlate":
+                t = min(dx, dy, dz)
+                area = vol / t if t else 0
+                q = {"Width": r(t), "GrossArea": r(area), "NetArea": r(area), "GrossVolume": r(vol), "NetVolume": r(vol)}
+            else:  # IfcCovering
+                q = {"Width": r(dz), "GrossArea": r(foot), "NetArea": r(foot)}
+            qs = ifcopenshell.api.pset.add_qto(model, product=e, name=qto)
+            ifcopenshell.api.pset.edit_qto(model, qto=qs, properties=q)
+            done[cls] = done.get(cls, 0) + 1
+    return done

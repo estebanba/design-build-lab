@@ -32,7 +32,7 @@ import numpy as np
 import ifcopenshell
 import ifcopenshell.api as api
 
-from lab.ifc import stamp_guids
+from lab.ifc import add_base_quantities, stamp_guids
 import ifcopenshell.api.aggregate  # noqa: F401  (submodules must be imported explicitly)
 import ifcopenshell.api.context  # noqa: F401
 import ifcopenshell.api.feature  # noqa: F401
@@ -468,6 +468,8 @@ api.pset.edit_pset(f, pset=pset, properties={
            "routed to fit the reconstructed plan. Gravity drains drawn level.",
 })
 
+# base quantities (Qto_*BaseQuantities), measured from the bodies: lengths, areas and volumes for estimates
+print("quantities:", ", ".join(f"{k[3:]} {v}" for k, v in add_base_quantities(f).items()))
 # stable GlobalIds: the same element keeps its id from build to build (selections and links survive a rebuild)
 stamp_guids(f, uuid.UUID("5c2f8e0a-9b1d-4a7e-8f3c-2d6b1e4a9c70"))
 OUT.parent.mkdir(exist_ok=True)

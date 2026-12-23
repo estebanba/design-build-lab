@@ -96,3 +96,24 @@ def test_stamped_ids_are_stable_and_unique():
 
     a, b = build(), build()
     assert a == b and len(set(a)) == len(a) and "0123456789012345678901" in a
+
+
+def test_base_quantities_from_the_body():
+    import ifcopenshell.api as api
+    import ifcopenshell.util.element as ue
+    for mod in ("root", "unit", "context", "geometry", "project"):
+        __import__(f"ifcopenshell.api.{mod}")
+    from lab.ifc import add_base_quantities
+    f = api.project.create_file(version="IFC4")
+    api.root.create_entity(f, ifc_class="IfcProject")
+    api.unit.assign_unit(f, length={"is_metric": True, "raw": "METERS"})
+    body = api.context.add_context(f, context_type="Model", context_identifier="Body", target_view="MODEL_VIEW",
+                                   parent=api.context.add_context(f, context_type="Model"))
+    w = api.root.create_entity(f, ifc_class="IfcWall", name="W")
+    api.geometry.edit_object_placement(f, product=w)
+    api.geometry.assign_representation(f, product=w, representation=api.geometry.add_wall_representation(
+        f, context=body, length=4.0, height=3.0, thickness=0.2))
+    assert add_base_quantities(f) == {"IfcWall": 1}
+    q = ue.get_psets(w, qtos_only=True)["Qto_WallBaseQuantities"]
+    assert (q["Length"], q["Width"], q["Height"], q["NetVolume"]) == (4.0, 0.2, 3.0, 2.4)
+    assert add_base_quantities(f) == {}                       # a second run adds nothing
