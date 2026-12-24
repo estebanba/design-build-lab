@@ -5,6 +5,7 @@ import { useDesign } from "../design/state";
 import { useModel } from "../model/state";
 import { useProject } from "../project/state";
 import { useBlender } from "./blender";
+import { refreshDrawings } from "../views/drawings/source";
 import { MenuButton } from "../../ui/Menu";
 import { BlenderIcon, DownloadIcon, ModelIcon, RebuildIcon, ReceiveIcon, SendIcon } from "../../ui/icons";
 
@@ -112,6 +113,22 @@ export function ModelMenu() {
                 return `Made a fresh ${r.file} and opened it in Bonsai`;
               }); },
               children: <><RebuildIcon /> {busy === "fresh" ? "Copying…" : "Start a fresh Bonsai copy"}</>,
+            })}
+            {!project.parametric && item({
+              disabled: !up || !modelFile || !!busy, reason: !up ? undefined : !modelFile ? "no model yet" : undefined,
+              onClick: () => { close(false); if (modelFile) run("draw", async () => {
+                const now = await api.blenderInfo().catch(() => null);
+                if (!now?.file?.endsWith(`/${modelFile}`)) return `Open ${modelFile} in Bonsai first (Open in Bonsai), then make its drawings`;
+                const r = await api.makeDrawings(project.id, modelFile);
+                refreshDrawings(project.id, modelFile);
+                const parts = [
+                  r.added.length ? `Set up ${r.added.length} drawings (plans and sections) and saved them in the IFC.` : "",
+                  r.made.length ? `Bonsai made ${r.made.length}: ${r.made.join(", ")}.` : "",
+                  r.failed.length ? `Failed: ${r.failed.join("; ")}` : "",
+                ].filter(Boolean);
+                return parts.join(" ") || "Nothing to draw";
+              }); },
+              children: <><RebuildIcon /> {busy === "draw" ? "Bonsai is drawing…" : "Make the drawings in Bonsai"} <span className="muted">the file open there</span></>,
             })}
             {item({
               disabled: !up || !selection.length || !!busy, reason: !up ? undefined : !selection.length ? "select something first" : undefined,

@@ -74,6 +74,8 @@ export async function loadIfc(url: string, signal: AbortSignal, opts: { keepOpen
   };
 
   ifc.StreamAllMeshes(modelID, (mesh) => {
+    // a Bonsai drawing is an annotation whose body is its camera's box: it belongs on the Drawings tab, not in 3D
+    if (ifc.GetLineType(modelID, mesh.expressID) === WebIFC.IFCANNOTATION) return;
     const guid = describe(mesh.expressID);
     const placed = mesh.geometries;
     for (let i = 0; i < placed.size(); i++) {

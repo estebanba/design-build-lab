@@ -80,7 +80,8 @@ export function ToolPage({ id }: { id: string }) {
               <li>In a project, <strong>Open in Bonsai</strong> loads the model the app shows (for a parametric project, the current build) into Bonsai, replacing what it had open.</li>
               <li>Select elements in the app and press <strong>To Bonsai</strong>: Bonsai selects the same elements, matched by GlobalId.</li>
               <li>Select elements in Bonsai and press <strong>From Bonsai</strong>: the app selects them in the 3D view, the drawings and the tables.</li>
-              <li>Edits made in Bonsai stay in Bonsai: change the design in the project's inputs or its build.py, then open it again. (Round-tripping edits is an open item.)</li>
+              <li>For a parametric project, <strong>Edit in Bonsai</strong> opens a working copy; move parts there, save, then <strong>Bring changes back</strong>: what an input can express comes back as input values.</li>
+              <li>For a model, <strong>Make the drawings in Bonsai</strong> (with the model open there) has Bonsai draw the plans and sections set up in it, or a standard set if it has none; the Drawings tab shows them.</li>
               <li>Claude Code can work in the same Blender at the same time through its own connection to the MCP server (for example to inspect or render).</li>
             </ol>
           </section>

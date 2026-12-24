@@ -22,7 +22,7 @@ Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<
 
 **Analysis of a model.** A project that opens as a model can have an `analyse.py` with `analyse(ifc_path) -> {tables, checks, summary}`: the app shows them in Sheets, Checks and the header, read from whatever model the project has (made in Bonsai, say). An outside folder names its script in the allow-list (`"analyse": "sandbox/bench-rig/analyse.py"`). See `sandbox/bench-rig/`.
 
-**Models from outside the lab.** Another repo's models open as a project when they're listed in `local/workbench-external.json` (git-ignored: the paths are this machine's): `{"clinic": {"title": "Medical-Dental Clinic", "subtitle": "…", "models": "~/GitHub/ids-review/models"}}`. Nothing else outside the repo is served. They open as models, with drawings cut from them.
+**Models from outside the lab.** Another repo's models open as a project when they're listed in `local/workbench-external.json` (git-ignored: the paths are this machine's): `{"clinic": {"title": "Medical-Dental Clinic", "subtitle": "…", "models": "~/GitHub/ids-review/models"}}`. Nothing else outside the repo is served. They open as models; their drawings are Bonsai's (see Drawings below), which needs the IFC rewritten, so the Clinic has none yet.
 
 | Part | Port | Stack |
 | --- | --- | --- |
@@ -36,7 +36,8 @@ browser (5430)                    workbench-back (4200)            the lab's Pyt
 React, dockview windows  --/api-->  src/routes/: projects,  --spawn-->  uv run python -m lab.workbench
 3D: web-ifc + three.js              build (+ cache in .cache/),         list | describe | build
 2D: the build's SVG                 files, variants,                    projects/<name>/build.py: WORKBENCH, workbench()
-                                    integrations, docs, drawings     drawings <project> --file <ifc>: lab.workbench.cut
+                                    integrations, docs, drawings,    analyse <project> --file <ifc>
+                                    analysis      --spawn-->  Blender MCP: Bonsai (open, select, make drawings)
 ```
 
 1. The Python does all design, checks, drawings and IFC writing. The app adds no engineering of its own.
@@ -87,13 +88,14 @@ Add to its `build.py` (see `projects/kitchen-niche/build.py`, section "workbench
 4. **Bonsai**: nothing to add: every project's model can be opened in Bonsai from the toolbar, and selections move both ways by GlobalId (needs Blender with the MCP add-on server started). A parametric project can also be edited there: Model, Edit in Bonsai opens a working copy, and Bring changes back turns what you moved into input values (needs `GRIPS`, `NS` and `_boxes_of` in `build.py`, as for drag editing). See [SPEC.md](SPEC.md) section 2b.
 5. **Editing in the views** (optional): name the elements you grab to change an input (`GRIPS` in `projects/kitchen-niche/build.py`), and return `handles=lab.workbench.handles(boxes_of, values, GRIPS, guid_of, params)`, where `boxes_of(values)` runs the build's element code against `lab.furniture.ifc.ShapeRecorder`. Give each drawing that is a view its `axes` (`"xz"`, `"yz"`). See [SPEC.md](SPEC.md) section 2d.
 6. **Help**: give a summary item a `help` id and add the entry to the result's `help` (tooltip sentence, modal sections, this build's numbers, and a 3D diagram's data). See [SPEC.md](SPEC.md) section 2a.
+6. **Drawings of a model** come from Bonsai (2026-12-24): the drawings set up in the IFC (Bonsai's Drawings panel) are made by Bonsai into `drawings/` next to the IFC, and the app shows those SVGs, linked by `ifc:guid`. **Model, Make the drawings in Bonsai** asks Bonsai to make them, with the model open there; a model without drawings first gets a standard set (a plan per storey, two sections, frames fitted to the building; `src/lab/blender/drawings.py`), saved into the IFC. Change or add drawings in Bonsai, as in Revit's views.
 7. **Images**: pictures and drawing exports in the project's `images/` or `drawings/` (PNG, JPEG, WebP, SVG, PDF) open as tiles. They stay git-ignored where the repo ignores them; the app serves them locally only.
 
 The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.md](SPEC.md) section 4.
 
 ## Known limits
 
-1. One parametric project so far. Drawings are cut from any model (plans per storey with room names and areas, two sections, an elevation), with door swings and hatching by material, but without dashed hidden lines, and the architecture plans have only overall dimensions (the kitchen niche's drawings are fully dimensioned).
+1. One parametric project so far. A model project's drawings are Bonsai's own SVGs: they exist only once the model has drawings set up and Bonsai has made them (Model, Make the drawings in Bonsai, with the model open there). A model rebuilt by its script (Casa ATO) loses the drawings set up in it; make them again after a rebuild.
 2. Editing in the views changes inputs only, one at a time, through the grips a project names (ten in the kitchen niche). There is no free moving of elements, and nothing for models that come from CAD yet. Untested on touch screens.
 3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
 4. The front end loads about 0.7 MB first; three.js and web-ifc (about 4 MB and a 1.7 MB wasm) follow with the first 3D view or model.

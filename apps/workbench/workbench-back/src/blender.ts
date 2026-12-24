@@ -75,6 +75,25 @@ import bpy, json
 bpy.ops.bim.load_project(filepath=${lit(path)}, should_start_fresh_session=True)
 print("WB_JSON=" + json.dumps({"loaded": ${lit(path)}}))
 `,
+  /** Bonsai makes every drawing of the model, only if this file is the one open. A model with no drawings first
+   * gets a standard set (plans per storey, two sections; `src/lab/blender/drawings.py`), saved into the IFC. */
+  makeDrawings: (path: string) => `
+import bpy, json
+out = {"made": [], "failed": [], "added": [], "open": None}
+try:
+    import bonsai.tool as tool
+    out["open"] = tool.Ifc.get_path() if tool.Ifc.get() else None
+    if out["open"] == ${lit(path)}:
+        ns = {}
+        exec(open(${lit(`${ROOT}/src/lab/blender/drawings.py`)}).read(), ns)
+        out["added"] = ns["setup"]().get("added", [])
+        if out["added"]:
+            bpy.ops.bim.save_project()
+        out.update(ns["make"]())
+except Exception as e:
+    out["failed"].append(str(e)[:200])
+print("WB_JSON=" + json.dumps(out))
+`,
   /** Saves the IFC open in Bonsai, only if it is this file (the app's working copy). */
   saveIfOpen: (path: string) => `
 import bpy, json

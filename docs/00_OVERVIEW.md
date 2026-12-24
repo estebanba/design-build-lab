@@ -43,7 +43,7 @@ App (`apps/`):
 
 | App | Status | What it is |
 | --- | --- | --- |
-| [workbench](../apps/workbench/README.md) | Working; restructured into modules after the review of 2026-12-21 (all of it done 2026-12-22) | The lab's one app: every project's IFC in a 3D viewer; parametric projects (kitchen niche) with inputs, editing by dragging in the views, saved variants, Compare, plans and sections cut from any model, drawings, tables and checks, all linked by GlobalId. Local only |
+| [workbench](../apps/workbench/README.md) | Working; restructured into modules after the review of 2026-12-21 (all of it done 2026-12-22) | The lab's one app: every project's IFC in a 3D viewer; parametric projects (kitchen niche) with inputs, editing by dragging in the views, saved variants, Compare, Bonsai's drawings of any model, tables and checks, all linked by GlobalId. Local only |
 
 Sandbox notebooks (`sandbox/notebooks/`):
 

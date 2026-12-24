@@ -7,15 +7,28 @@ import { useProject } from "../../project/state";
 
 // one request per model file, shared by the picker and the sheet (and kept for the session)
 const cache = new Map<string, Promise<Drawing[]>>();
+const REFRESH = "wb-drawings-refresh";
 
-/** The drawings to show: a parametric project's come with each build; a project that opens as a model gets
- * plans, sections and an elevation cut from the model file shown (the back end cuts it once). */
+/** Forget a model's drawings and load them again (after Bonsai made them anew). */
+export function refreshDrawings(projectId: string, file: string) {
+  cache.delete(`${projectId}/${file}`);
+  window.dispatchEvent(new Event(REFRESH));
+}
+
+/** The drawings to show: a parametric project's come with each build; a project that opens as a model shows
+ * the drawings Bonsai made from the model file shown (the drawings set up in it, as SVGs next to the IFC). */
 export function useDrawings(): { drawings: Drawing[]; state: "ready" | "loading" | "error"; error: string } {
   const { project } = useProject();
   const { result } = useBuild();
   const { modelFile } = useModel();
   const key = project && !project.parametric && modelFile ? `${project.id}/${modelFile}` : null;
   const [got, setGot] = useState<{ key: string; drawings: Drawing[]; error: string } | null>(null);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const bump = () => setRound((r) => r + 1);
+    window.addEventListener(REFRESH, bump);
+    return () => window.removeEventListener(REFRESH, bump);
+  }, []);
   useEffect(() => {
     if (!key || !project || !modelFile) return;
     let live = true;
@@ -32,7 +45,7 @@ export function useDrawings(): { drawings: Drawing[]; state: "ready" | "loading"
     return () => {
       live = false;
     };
-  }, [key, project, modelFile]);
+  }, [key, project, modelFile, round]);
   if (project?.parametric) return { drawings: result?.drawings ?? [], state: result ? "ready" : "loading", error: "" };
   if (!key) return { drawings: [], state: "ready", error: "" };
   if (!got || got.key !== key) return { drawings: [], state: "loading", error: "" };

@@ -109,8 +109,10 @@ export const api = {
   bonsaiSync: (id: string) => request<BonsaiSync>("POST", `/projects/${id}/bonsai/sync`, {}),
   /** a model project's tables, checks and summary, read from one of its models by its analysis */
   modelAnalysis: (id: string, file: string) => request<{ tables: Table[]; checks: Table[]; summary: SummaryItem[] }>("GET", `/projects/${id}/analysis/${encodeURIComponent(file)}`),
-  /** plans, sections and an elevation cut from a project's own model (cut once, then cached) */
+  /** the drawings Bonsai made from the drawings set up in a model (its SVGs, next to the IFC) */
   modelDrawings: (id: string, file: string) => request<{ drawings: Drawing[] }>("GET", `/projects/${id}/drawings/${encodeURIComponent(file)}`),
+  /** Bonsai (re)makes the model's drawings (a standard set first if it has none); the model must be open in Bonsai */
+  makeDrawings: (id: string, file: string) => request<{ made: string[]; failed: string[]; added: string[]; open: string | null }>("POST", `/projects/${id}/drawings/${encodeURIComponent(file)}/make`, {}),
   fileUrl: (id: string, folder: string, file: string) =>
     `/api/projects/${id}/files/${folder}/${encodeURIComponent(file)}`,
 };

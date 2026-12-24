@@ -135,9 +135,6 @@ def main() -> int:
     p.add_argument("project")
     p.add_argument("--values", default="{}", help="JSON object: input key to value")
     p.add_argument("--out", required=True, help="folder for the model")
-    p = sub.add_parser("drawings", help="plans, sections and an elevation cut from one of the project's models")
-    p.add_argument("project")
-    p.add_argument("--file", required=True, help="a model in the project's models/ folder")
     p = sub.add_parser("analyse", help="a model project's tables and checks, read from one of its models")
     p.add_argument("project")
     p.add_argument("--file", required=True, help="a model in the project's models/ folder")
@@ -152,12 +149,6 @@ def main() -> int:
             result = {"projects": list_projects()}
         elif a.cmd == "describe":
             result = _load(a.project).WORKBENCH
-        elif a.cmd == "drawings":
-            from .cut import model_drawings
-            path = models_dir(a.project) / Path(a.file).name
-            if not path.is_file():
-                raise ValueError(f"no model {a.file} in {a.project}")
-            result = {"drawings": model_drawings(path)}
         elif a.cmd == "analyse":
             script = analysis_script(a.project)
             if script is None:

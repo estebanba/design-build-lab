@@ -9,7 +9,7 @@ import { ImagePanel } from "../images/ImagePanel";
 const fileTitle = (file: string) => `${file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")} · ${file.split(".").pop()!.toUpperCase()}`;
 
 /** One view for every drawing: the build's drawings (grouped by sub-project), or for a project that opens as
- * a model the plans, sections and elevation cut from it; then the project's saved exports and pictures. The
+ * a model the drawings Bonsai made from it; then the project's saved exports and pictures. The
  * sheet shown is kept per project. */
 export function DrawingsView() {
   const { project } = useProject();
@@ -25,7 +25,7 @@ export function DrawingsView() {
   if (!options.length) {
     return (
       <p className={`panel-note${state === "error" ? " error" : ""}`}>
-        {state === "loading" ? (project.parametric ? "Building…" : "Cutting plans and sections from the model…") : state === "error" ? `No drawings: ${error}` : "No drawings in this project"}
+        {state === "loading" ? (project.parametric ? "Building…" : "Reading the drawings Bonsai made…") : state === "error" ? `No drawings: ${error}` : project.parametric ? "No drawings in this project" : "No drawings yet. Set up plans and sections in Bonsai (Drawings), then Model, Make the drawings in Bonsai."}
       </p>
     );
   }

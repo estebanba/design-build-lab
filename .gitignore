@@ -54,3 +54,5 @@ local/
 
 # the workbench's Bonsai working copies: which inputs each copy was built from (this machine's state)
 projects/*/models/*-bonsai.json
+# drawings Bonsai makes from a model (SVGs, their assets and cache), next to the IFC
+projects/*/models/drawings/
