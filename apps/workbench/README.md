@@ -20,6 +20,8 @@ cd apps/workbench
 
 Open http://127.0.0.1:5430. `#/<project>` opens a project, `#/<project>?select=<GlobalId>,<GlobalId>` also selects those elements once the model has loaded (so another tool can point at elements), and `model=<file>` picks which of the project's models to show. An id without geometry selects what it stands for (a stair its flights, a storey what it contains). ids-review's report links its issues this way.
 
+**Analysis of a model.** A project that opens as a model can have an `analyse.py` with `analyse(ifc_path) -> {tables, checks, summary}`: the app shows them in Sheets, Checks and the header, read from whatever model the project has (made in Bonsai, say). An outside folder names its script in the allow-list (`"analyse": "sandbox/bench-rig/analyse.py"`). See `sandbox/bench-rig/`.
+
 **Models from outside the lab.** Another repo's models open as a project when they're listed in `local/workbench-external.json` (git-ignored: the paths are this machine's): `{"clinic": {"title": "Medical-Dental Clinic", "subtitle": "…", "models": "~/GitHub/ids-review/models"}}`. Nothing else outside the repo is served. They open as models, with drawings cut from them.
 
 | Part | Port | Stack |

@@ -30,7 +30,8 @@ def external() -> dict[str, dict]:
     for pid, v in json.loads(EXTERNAL.read_text()).items():
         d = Path(os.path.expanduser(v.get("models", ""))).resolve()
         if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,59}", pid) and d.is_dir() and not (PROJECTS / pid).exists():
-            out[pid] = {**v, "models": d}
+            a = (ROOT / v["analyse"]).resolve() if v.get("analyse") else None
+            out[pid] = {**v, "models": d, "analyse": a if a and a.is_file() and a.is_relative_to(ROOT) else None}
     return out
 
 
@@ -58,6 +59,16 @@ def _project_dir(pid: str) -> Path:
     return d
 
 
+def analysis_script(pid: str) -> Path | None:
+    """A model project's analysis (`analyse(ifc_path) -> {tables, checks, summary}`): `analyse.py` in the
+    project, or the script the allow-list names for an outside folder. It reads the model; it makes nothing."""
+    ext = external().get(pid)
+    if ext:
+        return ext["analyse"]
+    p = PROJECTS / pid / "analyse.py"
+    return p if p.is_file() else None
+
+
 def list_projects() -> list[dict]:
     out = []
     for d in sorted(p for p in PROJECTS.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
@@ -70,12 +81,13 @@ def list_projects() -> list[dict]:
                   for sub in IMAGE_DIRS if (d / sub).is_dir()
                   for f in sorted((d / sub).iterdir()) if f.is_file() and f.suffix.lower() in IMAGE_TYPES]
         out.append({"id": d.name, "title": title, "subtitle": subtitle, "status": status,
-                    "parametric": parametric, "models": models, "images": images})
+                    "parametric": parametric, "models": models, "images": images,
+                    "analysis": not parametric and (d / "analyse.py").is_file()})
     for pid, v in external().items():
         models = [{"file": f.name, "bytes": f.stat().st_size} for f in sorted(v["models"].glob("*.ifc"))]
         out.append({"id": pid, "title": v.get("title", pid), "subtitle": v.get("subtitle", ""),
                     "status": "outside the lab: models only", "parametric": False, "models": models,
-                    "images": [], "external": True})
+                    "images": [], "external": True, "analysis": v["analyse"] is not None})
     return out
 
 
@@ -108,6 +120,8 @@ def _json_default(o):
         d = dataclasses.asdict(o)
         return {k: v for k, v in d.items() if k in
                 ("key", "name", "brand", "spec", "unit", "price", "price_status", "price_date", "supplier", "url")}
+    if hasattr(o, "item") and callable(o.item):          # a NumPy scalar (a check's result computed with NumPy)
+        return o.item()
     raise TypeError(f"not JSON: {type(o).__name__}")
 
 
@@ -122,6 +136,9 @@ def main() -> int:
     p.add_argument("--values", default="{}", help="JSON object: input key to value")
     p.add_argument("--out", required=True, help="folder for the model")
     p = sub.add_parser("drawings", help="plans, sections and an elevation cut from one of the project's models")
+    p.add_argument("project")
+    p.add_argument("--file", required=True, help="a model in the project's models/ folder")
+    p = sub.add_parser("analyse", help="a model project's tables and checks, read from one of its models")
     p.add_argument("project")
     p.add_argument("--file", required=True, help="a model in the project's models/ folder")
     p = sub.add_parser("sync", help="the input values that explain the changes in an edited copy of a build")
@@ -140,6 +157,17 @@ def main() -> int:
             if not path.is_file():
                 raise ValueError(f"no model {a.file} in {a.project}")
             result = {"drawings": model_drawings(path)}
+        elif a.cmd == "analyse":
+            script = analysis_script(a.project)
+            if script is None:
+                raise ValueError(f"{a.project} has no analysis")
+            path = models_dir(a.project) / Path(a.file).name
+            if not path.is_file():
+                raise ValueError(f"no model {a.file} in {a.project}")
+            spec = importlib.util.spec_from_file_location(f"analyse_{a.project.replace('-', '_')}", script)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            result = mod.analyse(path)
         elif a.cmd == "sync":
             from .sync import from_ifc
             path = models_dir(a.project) / Path(a.file).name

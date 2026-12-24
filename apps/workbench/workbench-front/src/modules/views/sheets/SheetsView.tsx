@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useBuild } from "../../build/state";
+import { useOutcome } from "../../analysis/source";
 import { useProject } from "../../project/state";
 import { read, write } from "../../../core/storage";
 import { SheetPicker, splitTitle } from "../../../ui/SheetPicker";
@@ -9,12 +9,12 @@ import { TablePanel } from "./TablePanel";
  * sub-project. The table shown is kept per project. */
 export function SheetsView() {
   const { project } = useProject();
-  const { result } = useBuild();
+  const { tables, state } = useOutcome();
   const key = `workbench.sheet.tables.${project?.id}`;
   const [chosen, setChosen] = useState<string>(() => read(key, ""));
   useEffect(() => setChosen(read(key, "")), [key]);
-  const options = (result?.tables ?? []).map((t) => ({ id: t.id, ...splitTitle(t.title, "Tables") }));
-  if (!options.length) return <p className="panel-note">{result ? "This build has no tables" : "Building…"}</p>;
+  const options = tables.map((t) => ({ id: t.id, ...splitTitle(t.title, "Tables") }));
+  if (!options.length) return <p className="panel-note">{state === "loading" ? "Building…" : "No tables"}</p>;
   const id = options.some((o) => o.id === chosen) ? chosen : options[0].id;
   return (
     <div className="sheet-view">

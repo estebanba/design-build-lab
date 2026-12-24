@@ -1,9 +1,27 @@
 import { useBuild } from "../build/state";
+import { useOutcome } from "../analysis/source";
+import { useProject } from "../project/state";
 import { TableView } from "../views/sheets/TableView";
 
 /** The structural checks of the build, the lab's model check, and the assumptions behind them. */
 export function ChecksPanel() {
   const { result } = useBuild();
+  const { project } = useProject();
+  const { checks, state, error } = useOutcome();
+  if (!project?.parametric) {
+    // a model project: its analysis's checks, read from the model
+    if (state !== "ready") return <p className={`panel-note${state === "error" ? " error" : ""}`}>{state === "error" ? error : "Reading the model…"}</p>;
+    return (
+      <div className="panel-scroll checks">
+        {checks.map((t) => (
+          <section key={t.id}>
+            <h2>{t.title}</h2>
+            <TableView table={t} />
+          </section>
+        ))}
+      </div>
+    );
+  }
   if (!result) return <p className="panel-note">Building…</p>;
   const c = result.check;
   return (

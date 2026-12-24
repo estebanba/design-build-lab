@@ -21,7 +21,7 @@ Each project's own doc is its `projects/<name>/README.md`.
 CLAUDE.md          rules for Claude, pointers to these docs
 docs/              lab-wide docs (this folder)
 projects/          real work, one folder each
-sandbox/           experiments: notebooks/, data/, models/
+sandbox/           experiments: notebooks/, data/, models/, bench-rig/ (rules in Blender, analysis from the IFC)
 src/lab/           shared Python tooling (CADCraft and Blender MCP clients, IFC helpers, Blender scripts, furniture, workbench bridge)
 apps/              Node apps (Vite + Express, TypeScript): workbench, the lab's one app
 scripts/           repo maintenance (check_notebooks.py)

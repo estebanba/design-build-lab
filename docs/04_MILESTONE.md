@@ -1,6 +1,6 @@
 # Session milestone
 
-Stand: 2026-12-23. Read this first when a session starts with "continue" or similar; update it at the end of each session. Nothing here is decided unless it's also in [01_DECISIONS.md](01_DECISIONS.md).
+Stand: 2026-12-24. Read this first when a session starts with "continue" or similar; update it at the end of each session. Nothing here is decided unless it's also in [01_DECISIONS.md](01_DECISIONS.md).
 
 ## 1. Where we are
 
@@ -21,7 +21,7 @@ Stand: 2026-12-23. Read this first when a session starts with "continue" or simi
 2. workbench: the 2026-12-21 review is done, leftovers included ([its plan](../apps/workbench/reviews/2026-12-21/README.md)); Tested in Chrome, WebKit and Firefox (2026-12-23). Editing in the views works for parametric projects (2026-12-22: drag a grip, preview in every view, undo and redo; SPEC.md 2d). Drawings for architecture models done 2026-12-22 (cut from any IFC). The ids-review link works (2026-12-23: the Clinic opens from ids-review's models; its report links issues when IDS_REVIEW_VIEWER is set; those ids-review changes wait for Esteban's commit). Next in the app: grips for more inputs, drawing refinements (hatching, hidden lines; SPEC.md section 7). Then: flag the next values that need a tooltip and a modal (SPEC.md 2a).
 3. Sample apartment: agree the layer and block conventions; confirm the real heights; then editing it from the app (the round trip and handle tests passed 2026-12-23).
 4. Casa ATO: real dimensions and the real MEP if they can be had (stable GlobalIds, base quantities, penetrations and drain falls since 2026-12-23) (also needed before it can be parametric in the workbench or an ids-review subject).
-5. Next project (announced 2026-12-19): a deck in the garden, as its own parametric project in the workbench.
+5. Next project (announced 2026-12-19): a deck in the garden, as its own parametric project in the workbench; or, if the bench proof of concept's route is chosen, modelled in Bonsai with a rig and an analysis.
 6. Housekeeping: add `design-build-lab` to the home server's GitHub token; try a first phone session through Remote Control.
 
 ## 3. Session log
@@ -61,3 +61,4 @@ Stand: 2026-12-23. Read this first when a session starts with "continue" or simi
 | 2026-12-23 | Casa ATO base quantities (`lab.ifc.add_base_quantities`, 71 sets) |
 | 2026-12-23 | Casa ATO penetrations (`lab.ifc.add_penetrations`: 123 openings; 290 embedded runs) and drain falls (1 %; the rainwater runs no longer rise into the cistern) |
 | 2026-12-23 | Bonsai to the app: the niche opened in Bonsai with six views (plans at 0.60 and 1.80, the niche elevation, sections A–A, B–B, L–L) in a working copy; Edit in Bonsai and Bring changes back in the Model menu turn moves made in Bonsai into input values (`lab.workbench.sync`) |
+| 2026-12-24 | Bench proof of concept (`sandbox/bench-rig/`): the bench's rules as Blender drivers and Bonsai arrays, a generic commit (`src/lab/blender/rig.py`) writes them into a clean IFC with stable GlobalIds; an analysis reads the IFC (cut list, nesting, lid check) and the workbench shows it. The lid check reproduces `build.py`'s finding from the model alone. Whether this route replaces `build.py` is open (decisions A6, B1) |

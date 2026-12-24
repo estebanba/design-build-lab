@@ -1,4 +1,4 @@
-import type { BuildResult, Description, Drawing, Project, Values, Variant } from "./types";
+import type { BuildResult, Description, Drawing, Project, SummaryItem, Table, Values, Variant } from "./types";
 
 /** Every back-end call, newest first, for the Dev Panel (development only). */
 export interface CallLog {
@@ -107,6 +107,8 @@ export const api = {
   bonsaiEdit: (id: string, body: { build: string; file: string; values: Values; fresh?: boolean }) =>
     request<{ file: string; made: boolean; opened: boolean }>("POST", `/projects/${id}/bonsai/edit`, body),
   bonsaiSync: (id: string) => request<BonsaiSync>("POST", `/projects/${id}/bonsai/sync`, {}),
+  /** a model project's tables, checks and summary, read from one of its models by its analysis */
+  modelAnalysis: (id: string, file: string) => request<{ tables: Table[]; checks: Table[]; summary: SummaryItem[] }>("GET", `/projects/${id}/analysis/${encodeURIComponent(file)}`),
   /** plans, sections and an elevation cut from a project's own model (cut once, then cached) */
   modelDrawings: (id: string, file: string) => request<{ drawings: Drawing[] }>("GET", `/projects/${id}/drawings/${encodeURIComponent(file)}`),
   fileUrl: (id: string, folder: string, file: string) =>

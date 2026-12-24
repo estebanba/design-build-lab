@@ -17,6 +17,8 @@ export interface Project {
   subtitle: string;
   status: string;
   parametric: boolean;
+  /** a model project whose `analyse.py` reads tables, checks and a summary from its model */
+  analysis?: boolean;
   models: ModelFile[];
   images: ImageFile[];
 }

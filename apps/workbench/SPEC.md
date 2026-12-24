@@ -126,6 +126,7 @@ The back end only answers on 127.0.0.1:4200; the front end proxies `/api`.
 | `PATCH /api/projects/:id/variants/:vid` `{name?, notes?}` | Renames or annotates |
 | `DELETE /api/projects/:id/variants/:vid` | Removes the file (git keeps what was committed) |
 | `GET /api/projects` | also the allow-listed outside model folders (`external: true`) |
+| `GET /api/projects/:id/analysis/:file` | a model project's `{tables, checks, summary}` from its analysis, kept per file version |
 | `GET /api/projects/:id/bonsai` | the working copy for Bonsai: exists, made, last brought back |
 | `POST /api/projects/:id/bonsai/edit` `{build, file, values, fresh?}` | opens the working copy in Bonsai (made from that build when there is none, or `fresh`) |
 | `POST /api/projects/:id/bonsai/sync` | saves the copy in Bonsai if it is open there, then `{values, changes, unmapped, removed, added}` |
@@ -149,7 +150,7 @@ model     "kitchen-niche.ifc"          in the build folder
 check     {schema, issues, triangulated, failed, ok, messages}   lab.ifc validate + triangulate
 ```
 
-CLI behind it: `uv run python -m lab.workbench list | describe <project> | build <project> --values '<json>' --out <dir> | drawings <project> --file <model.ifc> | sync <project> --file <copy.ifc> --values '<json>'`; exit 2 with `{"error"}` for refused input.
+CLI behind it: `uv run python -m lab.workbench list | describe <project> | build <project> --values '<json>' --out <dir> | drawings <project> --file <model.ifc> | sync <project> --file <copy.ifc> --values '<json>' | analyse <project> --file <model.ifc>`; exit 2 with `{"error"}` for refused input.
 
 ## 5. Status
 
@@ -161,6 +162,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-24 | Analysis for model projects: a project's `analyse.py` (or the script its allow-list entry names) reads tables, checks and a summary from its model; the app shows them in Sheets, Checks and the header like a build's (`GET /api/projects/:id/analysis/:file`, `lab.workbench analyse`). First user: the bench rig proof of concept in `sandbox/bench-rig/` (rules in Blender, analysis reading the IFC) |
 | 2026-12-23 | Bonsai to the app: Edit in Bonsai opens a working copy, Bring changes back turns what was moved there into input values (the drag handles' measure read backwards), as one undo step, and lists what no input expresses. Tested live: a shelf moved 70 mm up, a second 50 mm, the tower's side 100 mm across came back as S2 1720, S3 2130, tower width 500; a bracket moved sideways was listed |
 | 2026-12-23 | Hatching: what a plane cuts is hatched by its material's name (concrete, masonry, plaster, insulation, timber, steel; German and English keywords), else filled as before |
 | 2026-12-23 | Sample apartment round trip (its README): handles survive move, stretch, undo and reopening, and walls and openings are now keyed by the drawn lines along their edges, so a stretched wall keeps its GlobalId |
