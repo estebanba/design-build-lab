@@ -11,6 +11,7 @@ import argparse
 import multiprocessing
 import sys
 import uuid
+from pathlib import Path
 
 import ifcopenshell
 import ifcopenshell.geom
@@ -221,3 +222,25 @@ def add_penetrations(model, clearance: float = 0.01) -> int:
         ifcopenshell.api.feature.add_feature(model, feature=op, element=p["host"])
         n += 1
     return n
+
+
+PARTS = "IfcElement, ! IfcWall, ! IfcSlab, ! IfcOpeningElement, ! IfcMechanicalFastener"
+
+
+def clashes(path, selector: str = PARTS, depth: float = 0.0005) -> list[dict]:
+    """Parts that run into each other, by IfcClash on one model: intersections deeper than `depth` (m), so
+    parts that only touch pass. The default selector leaves out the room (walls, slabs), openings and fasteners
+    (an anchor passes through its bracket's hole by design, closer than triangulated circles keep). Each clash:
+    a_global_id, b_global_id, a_name, b_name, type, distance. The report goes next to the model (.clash.json)."""
+    import logging
+
+    import ifcclash.ifcclash as ic
+
+    s = ic.ClashSettings()
+    s.output = str(Path(path).with_suffix(".clash.json"))
+    s.logger = logging.getLogger("ifcclash")
+    c = ic.Clasher(s)
+    side = [{"file": str(path), "mode": "i", "selector": selector}]
+    c.clash_sets = [{"name": "parts", "mode": "intersection", "tolerance": depth, "check_all": True, "a": side, "b": side}]
+    c.clash()
+    return list(c.clash_sets[0].get("clashes", {}).values())

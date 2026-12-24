@@ -138,7 +138,7 @@ def test_ifcclash_finds_a_bracket_bend_in_a_shelf(tmp_path):
 
     here = Path(__file__).resolve().parents[1] / "projects" / "kitchen-niche"
     sys.path.insert(0, str(here))
-    spec = importlib.util.spec_from_file_location("niche_build_clash", here / "build.py")
+    spec = importlib.util.spec_from_file_location("niche_build_clash", here / "seed" / "build.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     d = m.DECIDED

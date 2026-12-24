@@ -8,8 +8,8 @@ Read `docs/00_OVERVIEW.md` first (map, reading order, projects), then `docs/01_D
 
 1. **Public repo.** No addresses, districts or other identifying details of real places or people in tracked files, commits or branch names. Real names live only in git-ignored `local/` (decisions A3, A4).
 2. **No Claude co-author or attribution** in commits or PRs (A5). Ask before committing or pushing.
-3. **No models or drawings in git.** They're ignored by file type and live next to their project (A6).
-4. **Generate models with scripts** in the project folder, and run `uv run python -m lab.ifc check <model.ifc>` after every build: 0 issues, everything triangulates (B1, B2).
+3. **No models or drawings in git**, except a Bonsai-first project's model, named in `.gitignore` (A6). Everything else is ignored by file type and lives next to its project.
+4. **The design lives in Bonsai**; project code reads the model (`analyse.py`), and a seed script never overwrites it (B1). Run `uv run python -m lab.ifc check <model.ifc>` after every build or save: 0 issues, everything triangulates (B2).
 5. **Blender MCP:** telemetry stays off, localhost only, external integrations off. Don't call `generate_3d`, `search_assets` or `import_asset` without asking. Versions stay pinned (C1 to C4).
 6. **Where things go:** real work in `projects/<name>/` (its `README.md` is its doc), experiments in `sandbox/`, shared Python in `src/lab/`, Node apps in `apps/`, outside material in `reference/`. A helper used by two projects moves into `src/lab`.
 7. **Docs:** each project README has Status, the design or model, Checks (dated), Known limits and numbered Open items. Write down what's estimated or proposed, not only what was built. When work changes, update the project README, its line in `docs/00_OVERVIEW.md` and the root README, and `docs/04_MILESTONE.md`.

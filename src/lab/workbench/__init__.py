@@ -2,25 +2,21 @@
 
 A project joins the app in one of two ways:
 
-1. **Viewer only**: it has IFC files in `projects/<name>/models/`. The app lists them and opens them in its 3D view.
+1. **Model**: it has IFC files in `projects/<name>/models/`. The app opens them in its 3D view and shows the
+   drawings Bonsai made of them; an `analyse.py` with `analyse(path) -> dict` (tables, checks, summary) gives
+   its Sheets, Checks and header from the model shown (the kitchen niche since 2026-12-24).
 2. **Parametric**: its `build.py` also defines `WORKBENCH` (title, summary, the inputs as `params`) and
    `workbench(values, out_dir) -> dict`. The app draws the inputs form from `params`, and on every change
    calls `workbench()`, which builds into `out_dir` (never into the project's own shop/ or models/) and
    returns the views as data: `elements`, `tables`, `checks`, `drawings` (SVG text), `summary`, `notes`
    and the `model` file name; optionally `handles`, the inputs that can be dragged in the views (`handles()`).
-   Drawings can be cut from the model just written (`lab.workbench.cut`), as the kitchen niche does.
-
-A project that opens as a model shows the drawings Bonsai made from it (SVGs next to the IFC; the app serves them).
 
 Every element, table row and drawing shape carries the element's IFC GlobalId (`ids`, `data-id`), so a
 selection in one view shows in all the others.
 
     uv run python -m lab.workbench list
-    uv run python -m lab.workbench describe kitchen-niche
-    uv run python -m lab.workbench build kitchen-niche --values '{"shelf_d": 250}' --out /tmp/wb
+    uv run python -m lab.workbench analyse kitchen-niche --file kitchen-niche.ifc
 """
-
-from .drawing import ortho_svg  # noqa: F401
 
 
 def row(cells: list, ids: list[str] | None = None, ok: bool | None = None, link: str | None = None) -> dict:

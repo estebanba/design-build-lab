@@ -36,14 +36,14 @@ local/             files with real names or addresses (git-ignored)
 | --- | --- | --- |
 | [casa-ato](../projects/casa-ato/README.md) | Built (2026-11-10); stable GlobalIds (2026-12-23) | Casa ATO (IR arquitectura) rebuilt as IFC from photos, with a schematic MEP of 15 systems |
 | [sample-apartment](../projects/sample-apartment/README.md) | First model (2026-11-10) | The CADCraft → Blender interior workflow: an apartment plan read live over MCP and built as IFC |
-| [kitchen-niche](../projects/kitchen-niche/README.md) | Design stage (2026-12-19) | Kitchen niche (DIY), carried over from claude.ai web chats (folder `niche-shelving` until 2026-12-19). One `build.py` with `lab.furniture`, two sub-projects: shelves (decided) and bench and corner (proposal: five corner options, the bench on a timber frame with working lids), with the wall as context |
+| [kitchen-niche](../projects/kitchen-niche/README.md) | Design stage (2026-12-24: Bonsai-first) | Kitchen niche (DIY), carried over from claude.ai web chats (folder `niche-shelving` until 2026-12-19). The design is `models/kitchen-niche.ifc`, edited in Bonsai and tracked; `analyse.py` reads it (cut lists, shopping, checks); `seed/build.py` made the first version. Two sub-projects: shelves (decided) and bench and corner (proposal: five corner options, the bench on a timber frame with working lids), with the wall as context |
 | [fzk-haus-edits](../projects/fzk-haus-edits/README.md) | Done (2026-11-09) | First Bonsai-over-MCP test on FZK-Haus: compare, edit, barrel roof |
 
 App (`apps/`):
 
 | App | Status | What it is |
 | --- | --- | --- |
-| [workbench](../apps/workbench/README.md) | Working; restructured into modules after the review of 2026-12-21 (all of it done 2026-12-22) | The lab's one app: every project's IFC in a 3D viewer; parametric projects (kitchen niche) with inputs, editing by dragging in the views, saved variants, Compare, Bonsai's drawings of any model, tables and checks, all linked by GlobalId. Local only |
+| [workbench](../apps/workbench/README.md) | Working; restructured into modules after the review of 2026-12-21 (all of it done 2026-12-22) | The lab's one app: every project's IFC in a 3D viewer with Bonsai's drawings, and an analysis read from the model (kitchen niche, bench rig): tables, checks, summary, all linked by GlobalId; parametric projects (inputs, dragging in the views, saved variants, Compare) supported, none at the moment. Local only |
 
 Sandbox notebooks (`sandbox/notebooks/`):
 

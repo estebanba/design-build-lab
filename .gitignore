@@ -19,6 +19,8 @@ apps/*/*-back/.cache/
 
 # Models and drawings: large binaries, kept next to their project but never committed
 *.ifc
+# ...except a Bonsai-first project's model, the design itself (decision A6, revised 2026-12-24)
+!projects/kitchen-niche/models/kitchen-niche.ifc
 *.ifczip
 *.ifcxml
 *.bcf
@@ -55,4 +57,4 @@ local/
 # the workbench's Bonsai working copies: which inputs each copy was built from (this machine's state)
 projects/*/models/*-bonsai.json
 # drawings Bonsai makes from a model (SVGs, their assets and cache), next to the IFC
-projects/*/models/drawings/
+**/models/drawings/

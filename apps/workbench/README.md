@@ -1,8 +1,8 @@
 # workbench
 
-The lab's one app: it opens every project in `projects/`. A parametric project (one whose `build.py` defines the workbench interface) gets an inputs form and rebuilds on every change: 3D model, drawings, tables and checks, all linked by the elements' IFC GlobalIds. Any other project with an IFC in its `models/` opens in the 3D viewer with its element list and properties.
+The lab's one app: it opens every project in `projects/`. A project with an IFC in its `models/` opens in the 3D viewer with its element list, properties and Bonsai's drawings; with an `analyse.py` it also gets tables, checks and a summary read from the model (the kitchen niche, since 2026-12-24: the design lives in Bonsai, decision B1). A parametric project (one whose `build.py` defines the workbench interface) gets an inputs form and rebuilds on every change; there is none at the moment, the machinery stays.
 
-Status: **first version working** (2026-12-18; layout reworked and sub-projects added 2026-12-19). Local only (127.0.0.1), no login, no database. The kitchen niche is the first parametric project (shelves, bench and corner, wall as context); Casa ATO, the sample apartment and FZK-Haus open as models. Screens, rules, API and the change log: [SPEC.md](SPEC.md).
+Status: **first version working** (2026-12-18; layout reworked and sub-projects added 2026-12-19). Local only (127.0.0.1), no login, no database. The kitchen niche was the first parametric project (2026-12-18 to 12-24) and is now a model with an analysis; Casa ATO, the sample apartment and FZK-Haus open as models, the bench rig too, with its analysis. Screens, rules, API and the change log: [SPEC.md](SPEC.md).
 
 ## Run
 
@@ -80,7 +80,7 @@ Rules:
 
 ## Make a project parametric
 
-Add to its `build.py` (see `projects/kitchen-niche/build.py`, section "workbench app"):
+Add to its `build.py` (see `projects/kitchen-niche/seed/build.py`, section "workbench app"; it is no longer at the project's root, so the app doesn't list it as parametric):
 
 1. `WORKBENCH = {"title", "summary", "params": [...]}`: each input has `key`, `label`, `group`, `unit`, `step`, `min`, `max`, `note`, `type` (`number` or `choice`), `choices` and `default` (the decided value).
 2. `workbench(values: dict, out_dir: Path) -> dict`: builds into `out_dir` and returns `elements`, `tables`, `checks`, `drawings`, `summary`, `notes` and `model` (the IFC file name). Helpers: `lab.workbench.row`, `table` (with `link_col` for the column that shows each row's link), `stat` (a summary value as a number, unit and limit; the app formats it), `ortho_svg`. Refuse bad input with `ValueError("message for the user")`.
@@ -95,7 +95,7 @@ The interface is described in full in `src/lab/workbench/__init__.py` and [SPEC.
 
 ## Known limits
 
-1. One parametric project so far. A model project's drawings are Bonsai's own SVGs: they exist only once the model has drawings set up and Bonsai has made them (Model, Make the drawings in Bonsai, with the model open there). A model rebuilt by its script (Casa ATO) loses the drawings set up in it; make them again after a rebuild.
+1. No parametric project at the moment (the kitchen niche moved to Bonsai, 2026-12-24). A model project's drawings are Bonsai's own SVGs: they exist only once the model has drawings set up and Bonsai has made them (Model, Make the drawings in Bonsai, with the model open there). A model rebuilt by its script (Casa ATO) loses the drawings set up in it; make them again after a rebuild.
 2. Editing in the views changes inputs only, one at a time, through the grips a project names (ten in the kitchen niche). There is no free moving of elements, and nothing for models that come from CAD yet. Untested on touch screens.
 3. Each build starts a Python process (about 0.4 s plus the model check). Fine for furniture; a large model would want a long-running Python worker.
 4. The front end loads about 0.7 MB first; three.js and web-ifc (about 4 MB and a 1.7 MB wasm) follow with the first 3D view or model.

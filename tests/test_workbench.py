@@ -1,13 +1,7 @@
-"""The workbench bridge: drag handles measured from a build's shapes, and drawings cut from a model."""
+"""The workbench bridge: drag handles measured from a build's shapes, outside model folders, the Bonsai round trip."""
 
-import uuid
-
-import ifcopenshell
-import pytest
-
-from lab.furniture.ifc import FurnitureModel, ShapeRecorder
+from lab.furniture.ifc import ShapeRecorder
 from lab.workbench import handles, stat, table
-from lab.workbench.cut import View, draw, meshes
 
 PARAMS = [{"key": "h", "label": "Height", "default": 400, "min": 100, "max": 900},
           {"key": "w", "label": "Width", "default": 600, "min": 300, "max": 1200}]
@@ -47,34 +41,6 @@ def test_stat_and_table_carry_numbers_and_the_link_column():
     assert table("t", "T", ["A", "Where"], [], link_col="Where")["link_col"] == 1
 
 
-@pytest.fixture(scope="module")
-def model(tmp_path_factory):
-    m = FurnitureModel("test", uuid.uuid4())
-    m.material("board", "board", "wood", (0.8, 0.7, 0.5))
-    populate(m, {"h": 400, "w": 600})
-    path = tmp_path_factory.mktemp("ifc") / "m.ifc"
-    m.write(path)
-    return m, ifcopenshell.open(str(path))
-
-
-def test_a_section_cuts_and_an_elevation_does_not(model):
-    m, f = model
-    ms = meshes(f)
-    guid = {e["key"]: e["guid"] for e in m.elements}
-    elev = draw(ms, View("e", "Elevation", (1, 0, 0), (0, 0, 1)))
-    assert 'class="el cut' not in elev and f'data-id="{guid["shelf"]}"' in elev
-    # a section at x = 0.3 m looking along +x cuts the shelf; the side, at x = 0.6, is seen beyond
-    sec = draw(ms, View("s", "Section", (0, -1, 0), (0, 0, 1), cut=0.3))
-    assert sec.count('class="el cut') == 1 and f'data-id="{guid["shelf"]}" class="el cut' in sec
-    assert f'data-id="{guid["side"]}" class="el beyond' in sec     # seen beyond the plane
-
-
-def test_dimensions_are_drawn_in_mm(model):
-    _, f = model
-    svg = draw(meshes(f), View("e", "E", (1, 0, 0), (0, 0, 1), dims=[((0, 0, 0), (0.6, 0, 0), -0.1)]))
-    assert '>600</text>' in svg
-
-
 def test_outside_model_folders_come_only_from_the_list(tmp_path, monkeypatch):
     import json
     import lab.workbench.__main__ as wb
@@ -109,7 +75,7 @@ def test_changes_in_an_ifc_come_back_as_inputs(tmp_path):
 
     here = Path(__file__).resolve().parents[1] / "projects" / "kitchen-niche"
     sys.path.insert(0, str(here))
-    spec = importlib.util.spec_from_file_location("niche_build", here / "build.py")
+    spec = importlib.util.spec_from_file_location("niche_build", here / "seed" / "build.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     base = {p["key"]: p["default"] for p in m.WORKBENCH["params"]}

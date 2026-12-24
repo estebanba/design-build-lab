@@ -1,17 +1,20 @@
-"""Kitchen niche, from one source: the shelves (sub-project 1), the bench and corner (sub-project 2),
-and the wall around them as context.
+"""Kitchen niche, the seed: the script that made the first model of the shelves (sub-project 1), the bench and
+corner (sub-project 2), and the wall around them as context. Since 2026-12-24 the design is the model,
+`models/kitchen-niche.ifc`, edited in Bonsai, and `analyse.py` reads it (decisions A6, B1, revised). This
+script stays to compare options from inputs (the corner's five, in `variants/`) and to make a fresh start;
+what it writes never replaces the model.
 
-    uv run python projects/kitchen-niche/build.py
-    uv run python -m lab.ifc check projects/kitchen-niche/models/kitchen-niche.ifc
+    uv run python projects/kitchen-niche/seed/build.py
+    uv run python -m lab.ifc check projects/kitchen-niche/seed/out/kitchen-niche-seed.ifc
 
 Writes:
     shop/shelves.md            shop sheet: assumptions, cut list, cutting plan, shopping list, checks,
-                               positions, steps (generated: edit this script, not the file)
+                               positions, steps (as the seed designs it; the model's own lists: analyse.py)
     shop/shelves-cutlist.csv   the cut list
     shop/shelves-cutting.svg   the cutting diagram
     shop/bench.md              the same for the bench and corner (tray bay, tower, counter, bench, back blade)
     shop/bench-cutlist.csv, shop/bench-cutting.svg
-    models/kitchen-niche.ifc  the whole niche: shelves, brackets and anchors, the base panels, and the walls
+    seed/out/kitchen-niche-seed.ifc  the whole niche: shelves, brackets and anchors, the base panels, the walls
                                and floor as context, each sub-project an IfcGroup (git-ignored)
 
 Coordinates (mm): x along the wall as in the elevation drawing (x = 0 on the main wall, the niche
@@ -32,9 +35,9 @@ from lab.furniture.nesting import cut_linear, nest
 from lab.furniture.outputs import (CUT_HEADER, cut_rows, md_table, mm, shopping_lines, shopping_md,
                                    write_cutlist_csv, write_cutting_svg)
 
-HERE = Path(__file__).resolve().parent
-SHOP = HERE / "shop"
-IFC = HERE / "models" / "kitchen-niche.ifc"
+HERE = Path(__file__).resolve().parent                   # projects/kitchen-niche/seed
+SHOP = HERE.parent / "shop"
+IFC = HERE / "out" / "kitchen-niche-seed.ifc"           # never the model itself: models/kitchen-niche.ifc is edited in Bonsai
 NS = uuid.UUID("8d3f5a61-2c7e-4b0a-9e51-4f0c3b9d7a22")
 
 # ---------------------------------------------------------------- the room (as drawn; context, not built)
@@ -587,23 +590,9 @@ def lid_opening(d: Design) -> float:
 
 
 def clashes(ifc_path) -> list[dict]:
-    """Parts that run into each other, by IfcClash on the model as written (its triangulated bodies, openings cut):
-    intersections deeper than 0.5 mm, so parts that only touch (a shelf on its arm, a stay on its post) pass.
-    Fasteners are left out: an anchor passes through its bracket's hole by design, with less clearance than the
-    triangulated circles keep. The room (walls, floor) is not a part."""
-    import logging
-
-    import ifcclash.ifcclash as ic
-
-    s = ic.ClashSettings()
-    s.output = str(Path(ifc_path).with_suffix(".clash.json"))
-    s.logger = logging.getLogger("ifcclash")
-    c = ic.Clasher(s)
-    parts = "IfcElement, ! IfcWall, ! IfcSlab, ! IfcOpeningElement, ! IfcMechanicalFastener"
-    side = [{"file": str(ifc_path), "mode": "i", "selector": parts}]
-    c.clash_sets = [{"name": "parts", "mode": "intersection", "tolerance": 0.0005, "check_all": True, "a": side, "b": side}]
-    c.clash()
-    return list(c.clash_sets[0].get("clashes", {}).values())
+    """Parts that run into each other: IfcClash (`lab.ifc.clashes`) on the model as written."""
+    from lab.ifc import clashes as ifc_clashes
+    return ifc_clashes(ifc_path)
 
 
 def fit_checks(d: Design, ifc_path) -> dict:
@@ -922,6 +911,7 @@ def main():
     blayout = nest(bparts)
     bres = base_checks(d)
     SHOP.mkdir(exist_ok=True)
+    IFC.parent.mkdir(exist_ok=True)
     write_cutlist_csv(parts, SHOP / "shelves-cutlist.csv")
     write_cutting_svg(layout, SHOP / "shelves-cutting.svg", "Niche shelving: shelves, cutting plan")
     (SHOP / "shelves.md").write_text(shop_sheet(d, parts, hardware, layout, results))
@@ -939,7 +929,7 @@ def main():
     print(f"bench: {len(panels)} panels, {len(frame)} battens ({len(bars)} lengths), {len(blayout.sheets)} sheets, waste {blayout.waste:.0%}; lid {lid.deflection_mm} mm "
           f"(limit {lid.deflection_limit_mm}), {lid.stress_design} of {lid.stress_limit} N/mm2, {mass:.1f} kg, "
           f"{torque:.1f} Nm; ok={lid.ok}")
-    print(f"wrote {SHOP.relative_to(HERE.parent.parent)}/ and {IFC.relative_to(HERE.parent.parent)}")
+    print(f"wrote {SHOP.relative_to(HERE.parent.parent.parent)}/ and {IFC.relative_to(HERE.parent.parent.parent)}")
 
 
 # ---------------------------------------------------------------- workbench app (apps/workbench)
@@ -1322,7 +1312,6 @@ def workbench(values: dict, out_dir: Path) -> dict:
                               shopping_lines({"board": layout}, hardware, cat.ZUSCHNITT_CUT),
                               {"Sheet": shelves, "Cuts": shelves, "Bracket": brackets, "Anchor": anchors,
                                "Screw, bracket to shelf": brackets, "Finish": shelves})
-    xs = bracket_xs(d)
     pos = table("positions", "Shelves: positions",
                 ["Shelf", "Underside", "Arm underside", "Anchor hole", "Top of upstand"],
                 [row([r, z, z - d.bar_stock.thickness, z - d.bar_stock.thickness + d.anchor_at,
@@ -1393,46 +1382,9 @@ def workbench(values: dict, out_dir: Path) -> dict:
 
     piece_ids = {"S": [shelf[r][0] for r in d.undersides]}
     bpiece_ids = {code: by(f"base/{code}/") for code in {p.code for p in panels}}
-    xb0, xb1 = d.bench_x
-    cut_a = NICHE_X0 + d.standoff + xs[0]
-    in_bench = [NICHE_X0 + d.standoff + x for x in xs if xb0 + 200 < NICHE_X0 + d.standoff + x < xb1 - 200]
-    cut_b = in_bench[len(in_bench) // 2] if in_bench else (xb0 + xb1) / 2
-    # elevation and sections cut from the model as written (lab.workbench.cut): every shaped edge, hole and
-    # fitting shows; the room is drawn but Fit frames the build
-    from lab.workbench.cut import View, draw, meshes
-    import ifcopenshell
-    ms = meshes(ifcopenshell.open(str(out_dir / "kitchen-niche.ifc")))
-    room = {e["guid"] for e in els if e["key"].startswith("wall/")}
-    W = lambda x, y, z: (x / 1000, -y / 1000, z / 1000)          # noqa: E731  project mm to IFC world m
-    xr = NICHE_X0 + d.standoff + d.shelf_l + 40
-    levels = [(W(xr, 0, z), f"{r}") for r, z in d.undersides.items()]
-    xb0, xb1 = d.bench_x
-    xn1 = NICHE_X0 + d.niche_w
-    chain = lambda pts: [(pts[i], pts[i + 1], 0.0) for i in range(len(pts) - 1)]   # noqa: E731
-    xd = xr + 120
-    edims = [(W(NICHE_X0, 0, d.s4 + 260), W(xn1, 0, d.s4 + 260), 0.0)]               # between the reveals
-    edims += chain([W(xd, 0, z) for z in (0, d.s2, d.s3, d.s4)])                     # shelf undersides
-    edims += chain([W(x, 0, -160) for x in (STEP_X0, NICHE_X0, NICHE_X0 + d.tower_w, xb1, xn1)])
-    edims += chain([W(STEP_X0 - 120, 0, z) for z in (0, d.front_z, d.counter_top)])  # the 450 and 869 lines
-    elev = View("elevation", "Front elevation, looking at the niche's back wall", (1, 0, 0), (0, 0, 1),
-                axes="xz", labels=levels, dims=edims, context=room)
-
-    def sec(vid, title, x):
-        y0 = d.wall_gap
-        dims = chain([W(x, y, d.s4 + 120) for y in (0, y0, y0 + d.shelf_d)])               # wall gap, shelf depth
-        dims += [(W(x, 0, d.s2 - 200), W(x, d.arm, d.s2 - 200), 0.0)]                        # bracket arm
-        dims += [(W(x, 0, -160), W(x, MAIN_WALL_Y, -160), 0.0)]                              # bench and counter depth
-        dims += chain([W(x, MAIN_WALL_Y + 120, z) for z in (0, d.front_z, d.counter_top)])
-        return View(vid, title, (0, -1, 0), (0, 0, 1), cut=x / 1000, axes="yz", context=room, dims=dims,
-                    labels=[(W(x, d.shelf_d + d.wall_gap + 40, z), r) for r, z in d.undersides.items()])
-    plan = View("plan", "Plan at 600, looking down", (1, 0, 0), (0, 1, 0), cut=-0.6, context=room)
+    # the elevation, sections and plans are Bonsai's now, set up in the model (models/kitchen-niche.ifc);
+    # the seed keeps only the cutting plans
     drawings = [
-        {"id": "elevation", "title": "Elevation", "axes": "xz", "svg": draw(ms, elev)},
-        {"id": "section", "title": "Section A–A", "axes": "yz",
-         "svg": draw(ms, sec("section", f"Section A–A through the tower and the first bracket (x = {mm(round(cut_a))})", cut_a))},
-        {"id": "section-b", "title": "Section B–B", "axes": "yz",
-         "svg": draw(ms, sec("section-b", f"Section B–B through the bench and a bracket (x = {mm(round(cut_b))})", cut_b))},
-        {"id": "plan", "title": "Plan", "svg": draw(ms, plan)},
         {"id": "cutting", "title": "Shelves: cutting plan",
          "svg": cutting_svg(layout, "Shelves: cutting plan", piece_ids=piece_ids, app=True)},
         {"id": "bench-cutting", "title": "Bench: cutting plan",
