@@ -145,6 +145,7 @@ def main() -> int:
     p.add_argument("project")
     p.add_argument("--file", required=True, help="the edited copy, in the project's models/ folder")
     p.add_argument("--values", required=True, help="JSON: the inputs the copy was built from")
+    p.add_argument("--base", default=None, help="the copy as it was made (ifcdiff then says what changed)")
     a = ap.parse_args()
     try:
         if a.cmd == "list":
@@ -176,7 +177,8 @@ def main() -> int:
             values = json.loads(a.values)
             if not isinstance(values, dict):
                 raise ValueError("--values must be a JSON object")
-            result = from_ifc(_load(a.project), values, path)
+            base = models_dir(a.project) / Path(a.base).name if a.base else None
+            result = from_ifc(_load(a.project), values, path, base)
         else:
             values = json.loads(a.values)
             if not isinstance(values, dict):

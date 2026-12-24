@@ -20,7 +20,7 @@ export const bonsai = Router();
 
 const files = (id: string) => {
   const dir = path.join(PROJECTS, id, "models");
-  return { dir, ifc: path.join(dir, `${id}-bonsai.ifc`), meta: path.join(dir, `${id}-bonsai.json`) };
+  return { dir, ifc: path.join(dir, `${id}-bonsai.ifc`), base: path.join(dir, `${id}-bonsai.base.ifc`), meta: path.join(dir, `${id}-bonsai.json`) };
 };
 type Meta = { values: Record<string, number | string>; build: string; at: string; synced?: string };
 const readMeta = async (f: string): Promise<Meta | null> => (existsSync(f) ? (JSON.parse(await readFile(f, "utf8")) as Meta) : null);
@@ -48,13 +48,14 @@ bonsai.post(
     const id = projectId(req);
     const b = Copy.safeParse(req.body);
     if (!b.success) throw new LabError(400, "bad request", b.error.message);
-    const { ifc, meta, dir } = files(id);
+    const { ifc, base, meta, dir } = files(id);
     let made = false;
     if (b.data.fresh || !existsSync(ifc) || !existsSync(meta)) {
       const src = path.join(CACHE, id, b.data.build, b.data.file);
       if (!existsSync(src)) throw new LabError(404, "that build is no longer in the cache: rebuild first");
       await mkdir(dir, { recursive: true });
       await copyFile(src, ifc);
+      await copyFile(src, base); // the copy as it was made: ifcdiff compares against it on Bring back
       await writeFile(meta, JSON.stringify({ values: b.data.values, build: b.data.build, at: new Date().toISOString() }, null, 2) + "\n");
       made = true;
     }
@@ -68,13 +69,14 @@ bonsai.post(
   "/projects/:id/bonsai/sync",
   wrap(async (req, res) => {
     const id = projectId(req);
-    const { ifc, meta } = files(id);
+    const { ifc, base, meta } = files(id);
     const m = await readMeta(meta);
     if (!m || !existsSync(ifc)) throw new LabError(404, "no copy to bring back: use Edit in Bonsai first");
     let saved = false;
     if (await reachable()) saved = (await runInBlender<{ saved: boolean }>(scripts.saveIfOpen(ifc))).saved;
     const r = parseLab<{ values: Record<string, number | string>; changes: unknown[] }>(
-      await runLab(["sync", id, "--file", path.basename(ifc), "--values", JSON.stringify(m.values)], { timeoutMs: 180_000 }));
+      await runLab(["sync", id, "--file", path.basename(ifc), "--values", JSON.stringify(m.values),
+        ...(existsSync(base) ? ["--base", path.basename(base)] : [])], { timeoutMs: 180_000 }));
     // always measured from the inputs the copy was built from: the copy holds only what was moved in Bonsai, not
     // what follows from it (the brackets under a raised shelf), so each bring-back gives the whole result so far
     await writeFile(meta, JSON.stringify({ ...m, synced: new Date().toISOString() }, null, 2) + "\n");

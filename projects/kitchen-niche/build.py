@@ -533,7 +533,8 @@ def fittings(m, d: Design, panels: list[BoxPanel]):
     lids = [p for p in panels if p.code == "R"]
     xb0, _ = d.bench_x
     seat = d.front_z - T
-    joints = sorted({p.box[0] - LID_GAP / 2 for p in lids if p.box[0] > xb0 + 1})
+    xb1 = d.bench_x[1]
+    joints = [xb0 + k * (xb1 - xb0) / d.lids for k in range(1, d.lids)]   # the frame's joints, where the posts are
     for k, p in enumerate(lids, 1):
         x, y = p.box[0], p.box[1]
         piano(f"hinge/R/{k}", f"Lid hinge R{k}", x + 5, p.box[3] - 10, y - LID_GAP / 2, seat + T)
@@ -585,20 +586,37 @@ def lid_opening(d: Design) -> float:
     return 180.0
 
 
-def fit_checks(d: Design, shapes: dict) -> dict:
-    """Do the parts fit: no two run into each other (the shapes as modelled, holes and bores taken out); the
-    shelf clears the bracket's bend; a finger gets under a lid; a lid opens far enough before it leans on the
-    back blade."""
-    from lab.furniture.clash import clashes
+def clashes(ifc_path) -> list[dict]:
+    """Parts that run into each other, by IfcClash on the model as written (its triangulated bodies, openings cut):
+    intersections deeper than 0.5 mm, so parts that only touch (a shelf on its arm, a stay on its post) pass.
+    Fasteners are left out: an anchor passes through its bracket's hole by design, with less clearance than the
+    triangulated circles keep. The room (walls, floor) is not a part."""
+    import logging
+
+    import ifcclash.ifcclash as ic
+
+    s = ic.ClashSettings()
+    s.output = str(Path(ifc_path).with_suffix(".clash.json"))
+    s.logger = logging.getLogger("ifcclash")
+    c = ic.Clasher(s)
+    parts = "IfcElement, ! IfcWall, ! IfcSlab, ! IfcOpeningElement, ! IfcMechanicalFastener"
+    side = [{"file": str(ifc_path), "mode": "i", "selector": parts}]
+    c.clash_sets = [{"name": "parts", "mode": "intersection", "tolerance": 0.0005, "check_all": True, "a": side, "b": side}]
+    c.clash()
+    return list(c.clash_sets[0].get("clashes", {}).values())
+
+
+def fit_checks(d: Design, ifc_path) -> dict:
+    """Do the parts fit: no two run into each other (IfcClash on the model as written); the shelf clears the
+    bracket's bend; a finger gets under a lid; a lid opens far enough before it leans on the back blade."""
     from lab.workbench import row, table
 
-    found = clashes(shapes, ignore=lambda a, b: a.startswith("anchor/") and b.startswith("wall/"))
-    names = {k: k for k in shapes}
-    rows = [row(["Parts running into each other", "none" if not found else f"{len(found)} pairs", "none",
+    found = clashes(ifc_path)
+    rows = [row(["Parts running into each other (IfcClash)", "none" if not found else f"{len(found)} pairs", "none",
                  not found], [], ok=not found)]
     for c in found[:12]:
-        rows.append(row([f"  {names[c['a']]} into {names[c['b']]}", " × ".join(f"{v:g}" for v in c["size"]) + " mm",
-                         "", False], [], ok=False))
+        rows.append(row([f"  {c['a_name']} into {c['b_name']}", f"{c['type']}, {c['distance'] * 1000:.1f} mm", "", False],
+                        [c["a_global_id"], c["b_global_id"]], ok=False))
     ch = shelf_chamfer(d)
     t = d.bar_stock.thickness
     rows.append(row(["Shelf clear of the bracket's bend (r " + f"{BEND_R:g} inside)",
@@ -1420,7 +1438,7 @@ def workbench(values: dict, out_dir: Path) -> dict:
         {"id": "bench-cutting", "title": "Bench: cutting plan",
          "svg": cutting_svg(blayout, "Bench and corner: cutting plan", piece_ids=bpiece_ids, app=True)},
     ]
-    fit = fit_checks(d, _boxes_of(values_in_full(values)))
+    fit = fit_checks(d, out_dir / "kitchen-niche.ifc")
     fit_ok = all(r["ok"] is not False for r in fit["rows"])
     ok_all = books.ok and heavy.ok and br_books.ok and br_heavy.ok and lid.ok and fit_ok
     summary = [

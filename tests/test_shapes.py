@@ -7,7 +7,6 @@ import ifcopenshell
 import ifcopenshell.geom
 import pytest
 
-from lab.furniture.clash import clashes
 from lab.furniture.ifc import FurnitureModel, ShapeRecorder
 
 L = [(0, 0), (200, 0), (200, 10), (20, 10), (10, 20), (10, 135), (0, 135)]   # a bracket's side, (y, z)
@@ -59,24 +58,6 @@ def test_a_hole_is_an_opening_and_is_cut(written):
     assert tri(holed) > tri(plain) + 20
 
 
-def test_clash_sees_shapes_and_holes():
-    m = ShapeRecorder()
-    m.element("x", "bracket", "bracket", [m.subtract(m.profile("yz", L, 0, 30), [m.cylinder("y", (15, -1, 95), 10.5, 12)])], "s")
-    m.element("x", "anchor", "anchor", [m.cylinder_into_wall((15, 10, 95), 10, 120)], "s")       # through its hole
-    m.element("x", "shelf", "shelf", [m.profile("yz", [(22, 10), (250, 10), (250, 29), (12, 29), (12, 20)], 0, 300)], "s")
-    assert clashes(m.shapes) == []                      # the chamfer clears the bend, the anchor its hole
-    m.element("x", "square shelf", "square", [m.box((0, 12, 10), (300, 238, 19))], "s")
-    found = clashes(m.shapes, ignore=lambda a, b: {a, b} == {"shelf", "square"})
-    assert [(c["a"], c["b"]) for c in found] == [("bracket", "square")]
-
-
-def test_touching_is_not_a_clash():
-    m = ShapeRecorder()
-    m.element("x", "a", "a", [m.box((0, 0, 0), (100, 100, 19))], "s")
-    m.element("x", "b", "b", [m.box((0, 0, 19), (100, 100, 19))], "s")
-    assert clashes(m.shapes) == []
-
-
 def test_stamped_ids_are_stable_and_unique():
     """Two identical builds get the same GlobalIds; ids made from keys are kept."""
     import ifcopenshell.api as api
@@ -98,12 +79,13 @@ def test_stamped_ids_are_stable_and_unique():
     assert a == b and len(set(a)) == len(a) and "0123456789012345678901" in a
 
 
-def test_base_quantities_from_the_body():
+def test_ifc5d_quantities_for_a_wall():
+    """Quantities come from ifc5d (IfcOpenShell's take-off): a wall along its own x axis, 4 m long."""
     import ifcopenshell.api as api
     import ifcopenshell.util.element as ue
+    import ifc5d.qto
     for mod in ("root", "unit", "context", "geometry", "project"):
         __import__(f"ifcopenshell.api.{mod}")
-    from lab.ifc import add_base_quantities
     f = api.project.create_file(version="IFC4")
     api.root.create_entity(f, ifc_class="IfcProject")
     api.unit.assign_unit(f, length={"is_metric": True, "raw": "METERS"})
@@ -113,11 +95,9 @@ def test_base_quantities_from_the_body():
     api.geometry.edit_object_placement(f, product=w)
     api.geometry.assign_representation(f, product=w, representation=api.geometry.add_wall_representation(
         f, context=body, length=4.0, height=3.0, thickness=0.2))
-    assert add_base_quantities(f) == {"IfcWall": 1}
+    ifc5d.qto.edit_qtos(f, ifc5d.qto.quantify(f, {w}, ifc5d.qto.rules["IFC4QtoBaseQuantities"]))
     q = ue.get_psets(w, qtos_only=True)["Qto_WallBaseQuantities"]
-    assert (q["Length"], q["Width"], q["Height"], q["NetVolume"]) == (4.0, 0.2, 3.0, 2.4)
-    assert add_base_quantities(f) == {}                       # a second run adds nothing
-
+    assert (round(q["Length"], 3), round(q["Width"], 3), round(q["Height"], 3), round(q["NetVolume"], 3)) == (4.0, 0.2, 3.0, 2.4)
 
 def test_a_pipe_through_a_wall_is_a_penetration_and_one_along_it_is_embedded():
     import ifcopenshell.api as api
@@ -147,3 +127,25 @@ def test_a_pipe_through_a_wall_is_a_penetration_and_one_along_it_is_embedded():
     assert found["across"]["kind"] == "penetration" and found["along"]["kind"] == "embedded"
     assert abs(float(((found["across"]["end"] - found["across"]["start"]) ** 2).sum() ** 0.5) - 0.3) < 1e-6
     assert add_penetrations(f) == 1 and len(w.HasOpenings) == 1
+
+
+def test_ifcclash_finds_a_bracket_bend_in_a_shelf(tmp_path):
+    """The kitchen niche's fit check uses IfcClash: without the shelf's chamfer, every bracket's bend runs into
+    its shelf, and IfcClash says so; with it, nothing clashes."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parents[1] / "projects" / "kitchen-niche"
+    sys.path.insert(0, str(here))
+    spec = importlib.util.spec_from_file_location("niche_build_clash", here / "build.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    d = m.DECIDED
+    panels, frame, *_ = m.base_design(d)
+    m.build_ifc(d, *m.design(d), tmp_path / "ok.ifc", base=panels, frame=frame)
+    assert m.clashes(tmp_path / "ok.ifc") == []
+    m.shelf_chamfer = lambda d: 0.0
+    m.build_ifc(d, *m.design(d), tmp_path / "bad.ifc", base=panels, frame=frame)
+    found = m.clashes(tmp_path / "bad.ifc")
+    assert len(found) >= 6 and all({c["a_name"].split()[0], c["b_name"].split()[0]} == {"Bracket", "Shelf"} for c in found)

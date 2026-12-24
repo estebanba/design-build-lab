@@ -15,7 +15,11 @@ How the developer wants Claude to work in this lab, gathered from the sessions s
 3. Structural answers come with the numbers behind them (span, load, sag) and a clear recommendation.
 4. The design stays open until the developer closes it: record proposals as proposals.
 
-## 3. Git and privacy
+## 3. Tools
+
+1. Use what already works out of the box (Bonsai, IfcOpenShell's tools such as ifc5d, IfcClash, ifcdiff, IfcTester, Bonsai drawings and sheets, Blender) before writing lab code. Write code only for what no tool does, or as thin glue between tools; check first, and say which tool was considered and why it didn't do (2026-12-24).
+
+## 4. Git and privacy
 
 1. No Claude co-author or attribution lines, ever (decision A5).
 2. The repo is public: check every tracked change for names, addresses and districts before committing (decision A3).

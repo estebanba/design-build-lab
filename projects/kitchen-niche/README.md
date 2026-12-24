@@ -85,7 +85,7 @@ Modelling the real shapes found four things the boxes hid (proposed, 2026-12-22)
 3. **The lift-up counter (corner option 4) had nothing to hinge on.** It ran to the wall, so the hinge's back leaf would have gone on the wall. It now hinges on a fixed 60 mm strip, like the bench lids (no change in price: the strip is board the lid no longer needs).
 4. **The tower door and the drawer fronts (options 2 and 3) had no grip:** flush fronts with 2 to 3 mm gaps and no handles. Each now gets a routed finger pocket (Griffmulde) 100 × 30, 10 deep; a knob or push-to-open would also do.
 
-A **fit check** runs with every build (table "Fit and clearances" in the workbench, and the header's Checks): no two parts run into each other, tested on the exact shapes with their holes and bores (`lab.furniture.clash`); the shelf clears the bend; the finger room; and how far a lid opens before it leans on the back blade (101°, the stay holds it at about 95°).
+A **fit check** runs with every build (table "Fit and clearances" in the workbench, and the header's Checks): no two parts run into each other (since 2026-12-24 by IfcClash on the model as written, deeper than 0.5 mm, fasteners left out); the shelf clears the bend; the finger room; and how far a lid opens before it leans on the back blade (101°, the stay holds it at about 95°).
 
 ## The wall (as drawn; mm, left to right)
 
@@ -220,6 +220,7 @@ The CADCraft plan (`projects/sample-apartment/drawings/sample_apartment.dwg`) sh
 | 2026-12-22 | `build_ifc` split into `populate()` for the workbench's drag handles: the IFC compared with the previous build; then `build.py` and `lab.ifc check` | The same apart from the random ids of relationships and property sets; 0 issues, 76 triangulated |
 | 2026-12-22 | Real shapes and fittings, all five corner options: `workbench` build, fit check, `lab.ifc check` | 82 to 101 elements; no parts run into each other (checked to catch a missing shelf chamfer: 18 clashes, and missing hinge bores: 2); 0 issues, all triangulate |
 | 2026-12-22 | A bench lid opening, turned about its hinge | Leans on the back blade at 101° |
+| 2026-12-24 | Fit check by IfcClash instead of the lab's own | Found a real overlap the lab's check missed: lid stay R2 0.5 mm into post FP1 (the stays were placed from the lids' joints, the posts sit at the frame's); fixed. All five options: no clashes. Without the shelf chamfer IfcClash reports the bracket bends in the shelves |
 
 
 ## Known limits

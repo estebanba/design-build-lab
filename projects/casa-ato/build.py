@@ -32,7 +32,9 @@ import numpy as np
 import ifcopenshell
 import ifcopenshell.api as api
 
-from lab.ifc import add_base_quantities, add_penetrations, stamp_guids
+import ifc5d.qto
+
+from lab.ifc import add_penetrations, stamp_guids
 import ifcopenshell.api.aggregate  # noqa: F401  (submodules must be imported explicitly)
 import ifcopenshell.api.context  # noqa: F401
 import ifcopenshell.api.feature  # noqa: F401
@@ -471,8 +473,11 @@ api.pset.edit_pset(f, pset=pset, properties={
 # where pipes, ducts and cables pass through walls, slabs and roofs: a round opening 10 mm wider than the
 # service in the host (runs along inside a host, like the radiant loops in the screed, are embedded: no opening)
 print(f"penetrations: {add_penetrations(f)} openings")
-# base quantities (Qto_*BaseQuantities), measured from the bodies: lengths, areas and volumes for estimates
-print("quantities:", ", ".join(f"{k[3:]} {v}" for k, v in add_base_quantities(f).items()))
+# base quantities (Qto_*BaseQuantities) with ifc5d, IfcOpenShell's own take-off: lengths, areas and volumes
+QTO_CLASSES = ("IfcWall", "IfcSlab", "IfcSpace", "IfcWindow", "IfcDoor", "IfcBeam", "IfcMember", "IfcColumn", "IfcPlate", "IfcCovering")
+_qto = ifc5d.qto.quantify(f, {e for c in QTO_CLASSES for e in f.by_type(c)}, ifc5d.qto.rules["IFC4QtoBaseQuantities"])
+ifc5d.qto.edit_qtos(f, _qto)
+print(f"quantities (ifc5d): {len(_qto)} elements")
 # stable GlobalIds: the same element keeps its id from build to build (selections and links survive a rebuild)
 stamp_guids(f, uuid.UUID("5c2f8e0a-9b1d-4a7e-8f3c-2d6b1e4a9c70"))
 OUT.parent.mkdir(exist_ok=True)

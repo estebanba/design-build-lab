@@ -162,6 +162,7 @@ Not built yet: see section 7.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-24 | Out of the box first (working preferences 3): IfcClash does the kitchen niche's clash check (the lab's `lab.furniture.clash` removed), ifc5d Casa ATO's quantities (`lab.ifc.add_base_quantities` removed), ifcdiff tells the Bonsai round trip which parts changed (Edit in Bonsai keeps the copy as made). IfcClash found a 0.5 mm overlap the lab's check had missed |
 | 2026-12-24 | Analysis for model projects: a project's `analyse.py` (or the script its allow-list entry names) reads tables, checks and a summary from its model; the app shows them in Sheets, Checks and the header like a build's (`GET /api/projects/:id/analysis/:file`, `lab.workbench analyse`). First user: the bench rig proof of concept in `sandbox/bench-rig/` (rules in Blender, analysis reading the IFC) |
 | 2026-12-23 | Bonsai to the app: Edit in Bonsai opens a working copy, Bring changes back turns what was moved there into input values (the drag handles' measure read backwards), as one undo step, and lists what no input expresses. Tested live: a shelf moved 70 mm up, a second 50 mm, the tower's side 100 mm across came back as S2 1720, S3 2130, tower width 500; a bracket moved sideways was listed |
 | 2026-12-23 | Hatching: what a plane cuts is hatched by its material's name (concrete, masonry, plaster, insulation, timber, steel; German and English keywords), else filled as before |

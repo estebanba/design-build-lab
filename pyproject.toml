@@ -5,7 +5,10 @@ description = "Design-build lab: openBIM, CAD and 3D, LLMs and MCP, for construc
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "ifc5d>=0.9.0",
+    "ifcclash>=0.9.0",
     "ifccsv>=0.9.0",
+    "ifcdiff>=0.9.0",
     "ifcopenshell>=0.9.0",
     "numpy>=2.5",
     "openpyxl>=3.1.5",

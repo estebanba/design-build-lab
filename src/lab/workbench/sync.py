@@ -65,9 +65,22 @@ def _snap(p: dict, v: float) -> float:
     return float(round(v, 6))
 
 
-def from_ifc(mod, values: dict, path: Path) -> dict:
+def diff(base: Path, path: Path) -> dict:
+    """What changed between the copy as it was made and as it is now, by ifcdiff (IfcOpenShell's model
+    comparison: attributes, property sets and geometry): {changed, added, deleted} GlobalIds."""
+    import ifcdiff
+    import ifcopenshell
+
+    d = ifcdiff.IfcDiff(ifcopenshell.open(str(base)), ifcopenshell.open(str(path)),
+                        relationships=["geometry", "attributes", "property"])
+    d.diff()
+    return {"changed": set(d.change_register), "added": set(d.added_elements), "deleted": set(d.deleted_elements)}
+
+
+def from_ifc(mod, values: dict, path: Path, base: Path | None = None) -> dict:
     """{values, changes: [{key, label, unit, from, to}], unmapped: [{guid, name, by}], removed: [names],
-    added: [names]} for an edited copy of the build made from `values`."""
+    added: [names]} for an edited copy of the build made from `values`. With `base` (the copy as it was made),
+    ifcdiff says which parts changed, and only those are measured."""
     params = mod.WORKBENCH["params"]
     by_key = {p["key"]: p for p in params}
     full = {p["key"]: values.get(p["key"], p["default"]) for p in params}
@@ -76,6 +89,12 @@ def from_ifc(mod, values: dict, path: Path) -> dict:
     key_of = {g: k for k, g in guid_of.items()}
     before = {k: _bbox(v) for k, v in before_shapes.items() if v}
     edited = ifc_boxes(path)
+    changed = None
+    if base and Path(base).is_file():
+        dd = diff(Path(base), path)
+        changed = dd["changed"] | dd["added"]
+        # parts ifcdiff finds unchanged are as they were built: measure only the changed ones
+        edited = {g: v for g, v in edited.items() if g in changed or g not in key_of}
 
     # each input from its grips: the face a grip moves most, measured, divided by how far it moves per unit
     new = dict(full)
@@ -118,10 +137,11 @@ def from_ifc(mod, values: dict, path: Path) -> dict:
             continue
         if np.abs(box - before[k]).max() <= TOL:
             continue
-        diff = np.abs(box - after[k])
-        if diff.max() > TOL:
-            unmapped.append({"guid": g, "name": name, "by": round(float(diff.max()), 1)})
-    removed = sorted(k for k in before if guid_of[k] not in edited and not k.startswith("wall/"))
+        delta = np.abs(box - after[k])
+        if delta.max() > TOL:
+            unmapped.append({"guid": g, "name": name, "by": round(float(delta.max()), 1)})
+    removed = sorted(k for k in before if guid_of[k] not in edited and not k.startswith("wall/")) if changed is None else \
+        sorted(k for k in before if guid_of[k] in dd["deleted"] and not k.startswith("wall/"))
     added = sorted(name for g, (_, name) in edited.items() if g not in key_of)
     return {"values": new, "changes": changes, "unmapped": sorted(unmapped, key=lambda u: -u["by"]),
             "removed": removed, "added": added}
