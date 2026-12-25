@@ -106,7 +106,7 @@ h1, h2, h3 { text-wrap: balance; }
 .loading-line.on { opacity: 1; animation: load 1.1s linear infinite; transition: opacity .2s .15s; }
 @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* the build's verdict as a drawing sheet's title block: ruled cells, the values large, a failing cell tinted */
-.summary { display: flex; margin: 0; border: 1.5px solid var(--fg); background: var(--panel); flex-wrap: wrap; }
+.summary { display: flex; margin: 0; background: var(--panel); flex-wrap: wrap; }
 .summary > div { display: flex; flex-direction: column; align-items: stretch; border-left: 1px solid var(--line); }
 .summary > div:first-child { border-left: 0; }
 .summary > div > .sum-label, .summary > div > .sum-value { padding: 0 var(--space-6); }
